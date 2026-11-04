@@ -1,1 +1,277 @@
 \section{表示学习}
+
+在机器学习中，原始数据的数值形式未必能够直接反映其内在结构与关系。例如，在图像分类任务中，即使两张图像包含相同的物体，也可能由于拍摄角度、光照条件或背景环境的不同，在像素空间中表现出显著的差异。因此，若直接依赖原始数据的数值特征进行学习，模型可能需要同时处理大量与目标任务无关的变化，从而增加学习的难度。
+\begin{definition}
+	\gls{RepresentationLearning}是指通过数据学习一个映射：
+	\begin{equation*}
+		f_\theta:X\rightarrow Z
+	\end{equation*}
+	将原始数据$x\in X$转换为新的表示$z=f_\theta(x)\in Z$，使其能够有效刻画数据中有意义的结构与特征并有利于后续学习任务的完成。其中$Z$被称为\textbf{表示空间}，$\theta$为映射的可学习参数。当$Z$为欧氏空间时，学习到的向量表示$z$通常称为\gls{Embedding}。
+\end{definition}
+理想的表示应当尽可能保留与目标任务相关的信息，同时减少无关因素的干扰，使原始数据中复杂的结构与关系在表示空间中更容易被描述和利用。因此，表示学习有三个值得始终思考的问题：\textbf{我们希望表示保留什么信息？我们希望表示忽略什么变化？我们应该设计什么学习目标，才能使模型学到这样的表示？}
+
+\subsection{语言表示学习}
+在\gls{NLP}任务中，通常将收集到的用于模型训练的文本数据称为\gls{Corpus}。经过分词处理后，文本可以表示为由词语按照原始顺序排列而成的序列。例如，句子“我喜欢学习机器学习”可以被划分为“我”“喜欢”“学习”“机器学习”四个词语。一般地，将训练文本中的词语序列记为$w_1,w_2,\dots,w_T$，其中$T$表示词语总数，$w_t$表示序列中第$t$个位置的词语。\par
+由于计算机无法直接处理文字，因此需要首先将词语转换为数值向量。传统的词语表示方法之一是\gls{OneHotEncoding}，即首先为词汇表中的每个词分配一个唯一的整数编号，再将其表示为一个维度等于词汇表大小的向量，其中词语对应编号所在位置的元素为$1$，其余元素均为$0$。然而，这种表示方式存在两个明显的局限性：首先，向量维度等于词汇表的大小，表示是高维且稀疏的；其次，不同词语对应的向量相互正交，无法反映词语之间的语义联系。例如，尽管“猫”和“狗”在语义上具有较高的相似性，但在独热编码下，它们与“猫”和“汽车”之间的距离完全相同。因此，我们希望通过数据学习一种低维、稠密且能够刻画词语语义关系的向量表示。\par
+以下约定词汇表为$\mathcal{V}$，其大小为$V$，词嵌入维度为$d$。
+\subsubsection{Word2Vec}
+Word2Vec通过预测词语与其上下文之间的关系构造训练任务，使模型在预测过程中自动学习有意义的词嵌入。Word2Vec主要包含两种经典架构：\gls{CBOW}和\gls{SkipGram}，两者的主要区别在于上下文预测任务的方向不同。
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[
+		font=\small,
+		>=Latex,
+		node distance=6mm,
+		block/.style={
+			draw=black!45,
+			rounded corners=3pt,
+			minimum height=9mm,
+			minimum width=43mm,
+			align=center
+		},
+		input/.style={block,fill=yellow!13},
+		embed/.style={block,fill=blue!12},
+		rep/.style={block,fill=cyan!9},
+		linear/.style={block,fill=green!12},
+		softmax/.style={block,fill=orange!12},
+		loss/.style={block,fill=red!10},
+		arrow/.style={->,thick,draw=black!65}
+		]
+		
+		% =========================
+		% Skip-gram
+		% =========================
+		\node[font=\bfseries] at (-3.5,1.1)
+		{(a) Skip-gram};
+		
+		\node[input] (s1) at (-3.5,0)
+		{Center Word $w_t$};
+		\node[embed,below=of s1] (s2)
+		{Embedding Layer};
+		\node[rep,below=of s2] (s3)
+		{Word Vector $h=v_{w_t}$};
+		\node[linear,below=of s3] (s4)
+		{Linear Layer};
+		\node[softmax,below=of s4] (s5)
+		{Softmax};
+		\node[loss,below=of s5] (s6)
+		{Cross-Entropy Loss\\Target: $w_{t+j}$};
+		
+		\draw[arrow] (s1) -- (s2);
+		\draw[arrow] (s2) -- (s3);
+		\draw[arrow] (s3) -- (s4);
+		\draw[arrow] (s4) -- (s5);
+		\draw[arrow] (s5) -- (s6);
+		
+		% =========================
+		% CBOW
+		% =========================
+		\node[font=\bfseries] at (3.5,1.1)
+		{(b) CBOW};
+		
+		\node[input] (c1) at (3.5,0)
+		{Context Words $C_t$};
+		\node[embed,below=of c1] (c2)
+		{Embedding Layer};
+		\node[rep,below=of c2] (c3)
+		{Mean Pooling};
+		\node[linear,below=of c3] (c4)
+		{Linear Layer};
+		\node[softmax,below=of c4] (c5)
+		{Softmax};
+		\node[loss,below=of c5] (c6)
+		{Cross-Entropy Loss\\Target: $w_t$};
+		
+		\draw[arrow] (c1) -- (c2);
+		\draw[arrow] (c2) -- (c3);
+		\draw[arrow] (c3) -- (c4);
+		\draw[arrow] (c4) -- (c5);
+		\draw[arrow] (c5) -- (c6);
+		
+		% =========================
+		% Grouping boxes
+		% =========================
+		\begin{scope}[on background layer]
+			\node[
+			draw=blue!50,dashed,
+			rounded corners=5pt,
+			inner sep=5pt,
+			fit=(s2)(s3)
+			] {};
+			\node[
+			draw=blue!50,dashed,
+			rounded corners=5pt,
+			inner sep=5pt,
+			fit=(c2)(c3)
+			] {};
+		\end{scope}
+		
+		% =========================
+		% Separator
+		% =========================
+		\draw[gray!35,dashed]
+		(0,1.45) -- (0,-7.4);
+		
+	\end{tikzpicture}
+	\caption{Word2Vec的两种经典训练架构}
+	\label{fig:word2vec}
+\end{figure}
+Skip-gram的核心思想是通过中心词预测其上下文，从而学习词语的向量表示。设语料中的词序列为$w_1,w_2,\dots,w_T$，上下文窗口大小为$c$。对于时间步$t$的中心词$w_t$，模型以其前后各$c$个词作为预测目标，因此在不考虑序列边界时，每个中心词对应$2c$个上下文词。\par
+Skip-gram包含两个可学习的参数矩阵：输入嵌入矩阵$E\in\mathbb{R}^{V\times d}$和输出权重矩阵$U\in\mathbb{R}^{V\times d}$。对于中心词$w_t$，设其One-hot向量为$x_t\in\mathbb{R}^V$，首先通过Embedding层得到词向量：
+\begin{equation*}
+	v_{w_t}=E^\top x_t\in\mathbb{R}^d
+\end{equation*}
+由于$x_t$为One-hot向量，上述运算实际上是提取$E$中对应的行向量，因此$E$的每一行都可以理解为一个词语的Embedding。随后，通过输出权重矩阵$U$计算词汇表中所有候选上下文词的预测得分：
+\begin{equation*}
+	a=Uv_{w_t}\in\mathbb{R}^V
+\end{equation*}
+再利用Softmax函数将预测得分转换为条件概率：
+\begin{equation*}
+	P(w_o\mid w_t;\theta)=\frac{\exp[a_{i(w_o)}]}{\sum\limits_{k=1}^{V}\exp(a_k)}
+\end{equation*}
+其中$i(w_o)$表示候选上下文词$w_o$在词汇表中的编号，$\theta=(E,U)$为模型参数。模型以实际出现的上下文词作为预测目标，通过最小化交叉熵损失来学习参数。对于整个词序列，设$\mathcal{N}_t=\{j:-c\leqslant j\leqslant c,j\neq0,1\leqslant t+j\leqslant T\}$，则损失函数为：
+\begin{equation*}
+	\mathcal{L}(\theta)=-\sum_{t=1}^{T}\sum_{j\in\mathcal{N}_t}\log P(w_{t+j}\mid w_t;\theta)
+\end{equation*}
+其中，外层求和遍历所有中心词，内层求和遍历其上下文窗口内的有效词语。通过最小化上述交叉熵损失，模型不断优化参数矩阵$E$和$U$，使中心词能够更准确地预测其上下文。\par
+与Skip-gram相反，CBOW通过上下文词语预测中心词。对于时间步$t$的中心词$w_t$，模型首先提取其上下文窗口内的词向量，并通过平均操作将其合成为一个上下文表示，即：
+\begin{equation*}
+	\bar{v}_t=\frac{1}{|\mathcal{N}_t|}\sum_{j\in\mathcal{N}_t}E^\top x_{t+j}
+\end{equation*}
+随后，模型通过输出权重矩阵计算预测得分$a=U\bar{v}_t$，并利用Softmax得到中心词的条件概率。记$C_t$为时间步$t$的上下文词语集合，则整个词序列的交叉熵损失为：
+\begin{equation*}
+	\mathcal{L}(\theta)=-\sum_{t=1}^{T}\log P(w_t\mid C_t;\theta)
+\end{equation*}
+与Skip-gram类似，CBOW同样通过最小化交叉熵损失来学习模型参数。训练完成后，CBOW也保留输入嵌入矩阵$E$作为最终的词嵌入矩阵。
+\begin{note}
+	Word2Vec建立在分布式假设之上，即出现在相似上下文中的词语往往具有相近的语义。因此，Word2Vec通过学习词语之间的局部共现关系来构造Embedding，而不直接依赖词语的语义标签。需要注意的是，CBOW和Skip-gram都没有显式建模上下文词语的顺序：CBOW通过平均操作聚合上下文词向量，而Skip-gram虽然分别预测各个上下文词，但并不区分这些词在窗口中的相对时间步。因此，两者主要利用局部共现信息学习词语表示，难以直接捕捉语序及复杂的句法结构。
+\end{note}
+\subsubsection{自注意力}
+Word2Vec虽然利用上下文训练词向量，但训练完成后，每个词语都对应一个固定的向量，无法根据具体语境动态调整。例如，“苹果”在“我买了一个苹果”和“苹果发布了新手机”中具有不同含义，但Word2Vec会为两处“苹果”提供相同的词向量。为了解决这一问题，我们希望词语的表示能够随上下文变化，即得到\gls{ContextualEmbedding}。要实现这一目标，就不能仅依赖固定的词向量查找表，而需要构建一个能够处理上下文信息的模型，使其根据输入的文本动态生成每个词语的表示。\par
+\gls{SelfAttention}提供了一种根据上下文更新序列中元素表示的机制。设输入序列中第$i$个时间步的初始表示为$x_i\in\mathbb{R}^d$。对于每个时间步，计算：
+\begin{equation*}
+	q_i=W_Qx_i,\quad k_i=W_Kx_i,\quad v_i=W_Vx_i
+\end{equation*}
+其中$W_Q,W_K\in M_{d_k\times d}(\mathbb{R}),\;W_V\in M_{d_v\times d}(\mathbb{R})$为权重矩阵，$q_i$和$k_i$是查询向量与键向量，称$v_i$为\textbf{值向量}。通过计算$q_i$与所有键向量的内积，可以得到第$i$个时间步对其他时间步的注意力权重：
+\begin{equation*}
+	\alpha_{ij}=\frac{\exp(q_i^\top k_j/\sqrt{d_k})}{\sum\limits_{l=1}^{T}\exp(q_i^\top k_l/\sqrt{d_k})}
+\end{equation*}
+随后根据这些权重对所有时间步的值向量进行加权求和得到第$i$个时间步的新表示：
+\begin{equation*}
+	z_i=\sum_{j=1}^{T}\alpha_{ij}v_j
+\end{equation*}
+于是每个时间步的新表示$z_i$都能够综合整个序列的信息，即使同一个词语在不同文本中具有相同的初始词嵌入，其注意力权重和被汇总的上下文也可以不同，从而得到不同的$z_i$。设输入文本的表示矩阵为$X\in\mathbb{R}^{T\times d}$，其中第$i$行为$x_i^{\top}$。将各个时间步的查询向量、键向量和值向量分别按行排列，可以得到：
+\begin{equation*}
+	Q=XW_Q^\top,\quad K=XW_K^\top,\quad V=XW_V^\top
+\end{equation*}
+其中$Q,K\in\mathbb{R}^{T\times d_k}$，$V\in\mathbb{R}^{T\times d_v}$\footnote{这里的$V$表示值矩阵，不同于前文表示词汇表大小的标量$V$，请读者注意区分。}。注意到矩阵$QK^\top\in\mathbb{R}^{T\times T}$的第$(i,j)$个元素恰好为$q_i^\top k_j$，因此可以通过一次矩阵乘法计算所有时间步之间的注意力分数。对该矩阵的每一行应用Softmax函数，即可得到所有时间步的注意力权重。进一步将上述结果与值矩阵$V$相乘，便得到整个序列的新表示：
+\begin{equation*}
+	Z=\operatorname{Softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+\end{equation*}
+其中$Z\in\mathbb{R}^{T\times d_v}$，其第$i$行对应第$i$个时间步的输出向量$z_i^\top$。
+\begin{note}
+	需要注意，并非所有任务都允许每个时间步访问整个序列的信息。例如，在根据当前及历史信息预测后续结果的任务中，第$i$个时间步只能利用当前位置及之前的信息，否则便会造成未来信息泄漏。为此可以引入\gls{CausalAttentionMask}，在防止未来信息泄漏的同时保留自注意力机制基于矩阵运算的并行计算优势。其实现方式是在Softmax计算之前对注意力分数施加如下限制：
+	\begin{equation*}
+		Z=\operatorname{Softmax}\left(\frac{QK^\top}{\sqrt{d_k}}+B\right)V
+	\end{equation*}
+	其中掩码矩阵$B\in\mathbb{R}^{T\times T}$定义为：
+	\begin{equation*}
+		B_{ij}=
+		\begin{cases}
+			0,&j\leqslant i\\
+			-\infty,&j>i
+		\end{cases}
+	\end{equation*}
+	由于$\exp(-\infty)=0$，经过Softmax后，第$i$个时间步对所有后续时间步$j>i$的注意力权重均为$0$，从而保证当前时间步只能利用自身及此前的信息。
+\end{note}
+\begin{note}
+	除了因果注意力掩码之外，另一种常见的掩码是\gls{PaddingAttentionMask}。由于不同序列的长度往往并不相同，为了按批进行模型训练，我们会在较短序列的末尾添加填充时间步，使同一批次中的所有序列具有相同的长度。由于这些填充时间步并不包含实际信息，如果直接参与注意力计算，就可能影响有效位置的注意力权重及其最终表示。\par
+	为此，可以通过填充注意力掩码排除这些无效位置。设$\mathcal{I}_{\mathrm{valid}}$表示序列中有效位置的索引集合，定义掩码矩阵$P\in\mathbb{R}^{T\times T}$为：
+	\begin{equation*}
+		P_{ij}=
+		\begin{cases}
+			0,&j\in\mathcal{I}_{\mathrm{valid}}\\
+			-\infty,&j\notin\mathcal{I}_{\mathrm{valid}}
+		\end{cases}
+	\end{equation*}
+	与因果注意力掩码类似，将$P$加到注意力分数矩阵后，填充位置对应的注意力权重便为$0$，从而保证有效位置的表示仅由真实的序列信息构成。\par
+	对于填充时间步对应的$z_t$，通常还需要在后续损失计算中予以忽略。
+\end{note}
+\subsubsection{多头注意力}
+在自注意力机制中，每个时间步虽然能够根据自身的信息需求从整个序列中提取相关信息，但对于固定的时间步$i$，模型只能生成一组注意力权重，然而序列中不同时间步之间可能同时存在多种关联关系，单一的注意力权重未必能够充分刻画这些关系。因此，可以考虑同时构造多个独立的注意力机制，学习序列中各个时间步之间的多种关联，最后将这些信息综合起来。这种方法称为\gls{MultiHeadAttention}。\par
+假设使用$M$个\gls{AttentionHead}，对于第$m$个注意力头，引入与其它注意力头独立的权重矩阵$W_Q^{(m)},W_K^{(m)}\in M_{d_k\times d}(\mathbb{R})$和$W_V^{(m)}\in M_{d_v\times d}(\mathbb{R})$，构造：
+\begin{gather*}
+	Q^{(m)}=X(W_Q^{(m)})^\top,\quad K^{(m)}=X(W_K^{(m)})^\top,\quad V^{(m)}=X(W_V^{(m)})^\top \\ Z^{(m)}=\operatorname{Softmax}\left(\frac{Q^{(m)}(K^{(m)})^\top}{\sqrt{d_k}}\right)V^{(m)}
+\end{gather*}
+在得到所有注意力头的输出后，将它们进行拼接并通过一个可学习的线性映射进行融合，得到最终输出：
+\begin{equation*}
+	Z=\operatorname{Concat}\left(Z^{(1)},Z^{(2)},\dots,Z^{(M)}\right)W_O^\top
+\end{equation*}
+其中$W_O\in M_{d\times Md_v}(\mathbb{R})$。
+\subsubsection{旋转位置编码}
+尽管自注意力机制能够捕捉词语之间的依赖关系，但它们本身并不具备识别词语顺序的能力。以“你爱我”和“我爱你”为例，两句话的含义截然不同，但对于自注意力机制而言它们仅仅是相同词语的不同排列。由于注意力计算只依赖词语本身的表示，因此，同一个字在这两句话中经过自注意力计算后得到的上下文Embedding完全相同，区别仅在于这些向量在输出序列中的排列顺序。
+\begin{note}
+	有人可能认为，既然向量所在的位置发生了变化，模型仍然能够据此区分这两个句子。然而，对于需要处理变长序列的分类或回归任务，通常需要将整个序列的信息汇总为一个固定维度的表示。若采用取均值、取最大值或注意力加权求和等常见方式，无论词语如何排列，最终得到的结果都完全相同。尽管也可以通过显式区分不同位置的汇总方式保留顺序信息，但这实际上是由后续操作额外引入了位置依赖，并未改变自注意力机制本身无法感知顺序的事实。
+\end{note}
+为了使模型能够感知词语之间的位置关系，需要进一步引入额外的机制，其中一种广泛使用的方法便是\gls{RoPE}。\par
+
+%\subsubsection{BERT}
+%\textbf{BERT（Bidirectional Encoder Representations from Transformers）}便是实现这一目标的一种模型。\par
+%记经过分词并加入特殊词元后的完整输入为$s=(w_1,w_2,\dots,w_T)$，则BERT所学习的映射可以写为：
+%\begin{equation*}
+%	H=f_\theta(s)=
+%	\begin{pmatrix}
+%		h_1^{\top}\\
+%		h_2^{\top}\\
+%		\vdots\\
+%		h_T^{\top}
+%	\end{pmatrix}
+%	\in\mathbb{R}^{T\times d}
+%\end{equation*}
+%其中$\theta$为编码器的全部可学习参数，$h_t\in\mathbb{R}^d$是第$t$个位置的上下文表示。与静态词向量$v_{w_t}$不同，$h_t$取决于整个输入$s$；即使两个输入中的目标词元相同，其输出表示也可以不同。\par
+%对于两个文本片段$A$和$B$，BERT将输入组织为：
+%\begin{equation*}
+%	\texttt{[CLS]}\quad A\quad\texttt{[SEP]}\quad B\quad\texttt{[SEP]}
+%\end{equation*}
+%其中\texttt{[CLS]}是用于汇总序列信息的特殊词元，\texttt{[SEP]}用于分隔文本片段或标记片段的结束。只有一个文本片段时，则使用\texttt{[CLS]}、该片段和\texttt{[SEP]}组成输入。对于每个位置$t$，初始表示由三部分相加得到：
+%\begin{equation*}
+%	x_t=e_{w_t}+p_t+a_{g(t)}\in\mathbb{R}^d
+%\end{equation*}
+%其中$e_{w_t}\in\mathbb{R}^d$是词元嵌入，$p_t\in\mathbb{R}^d$是位置$t$的可学习位置嵌入，$g(t)\in\{A,B\}$标记该位置所属的文本片段，$a_{g(t)}\in\mathbb{R}^d$是相应的片段嵌入。位置嵌入向模型提供语序信息，片段嵌入则区分两个文本片段。\par
+%随后，将各个位置的初始表示输入多层Transformer编码器。每一层都包含前面介绍的多头自注意力，以及对各个位置分别施加的前馈网络，并结合残差连接和层归一化。在自注意力计算中，每个有效位置都可以关注输入中左右两侧的有效位置，从而逐层更新其表示；这便是BERT中“双向”的含义。它不使用限制后续信息的因果注意力掩码，但在批量处理不同长度的序列时，仍需使用填充注意力掩码。最终一层的输出就是$h_1,h_2,\dots,h_T$。
+%\begin{note}
+%	BERT的输入层仍然包含一个静态的词元嵌入表；上下文相关性来自后续编码器对整个输入的联合计算。因此，使用BERT获取上下文表示时，需要把当前文本输入模型并取出相应位置的隐藏状态，而不能仅提取输入嵌入表中的一行。
+%\end{note}
+%
+%\paragraph{掩码语言模型}
+%有了能够融合上下文的网络结构，还需要设计训练目标，使网络确实学会利用上下文。若将完整文本输入双向编码器，再要求每个位置预测自己原本的词元，模型就可能直接复制输入，而不必学习词元之间的关系。BERT为此构造了\gls{MLM}任务：遮盖或扰动部分词元，再根据保留下来的上下文恢复这些位置原本的词元。\par
+%具体地，原始BERT从输入中除特殊词元和填充位置之外的词元位置随机选取约$15\%$作为预测目标，记这些位置组成的集合为$\mathcal{M}$。对于每个$t\in\mathcal{M}$，以$80\%$的概率将$w_t$替换为特殊词元\texttt{[MASK]}，以$10\%$的概率替换为词元表中的一个随机词元，以$10\%$的概率保持原词元不变；未被选中的位置保持不变。这里的三个比例均以\textbf{已经被选中的位置}为范围，而不是以全部输入位置为范围。\par
+%记扰动后的输入为$\widetilde{s}$，编码器在该输入上输出的第$t$个位置表示为$\widetilde{h}_t$。在编码器之后增加一个参数为$\varphi$的词元预测网络$g_\varphi:\mathbb{R}^d\rightarrow\mathbb{R}^V$，再通过Softmax得到：
+%\begin{equation*}
+%	\pi_t=\operatorname{Softmax}[g_\varphi(\widetilde{h}_t)]\in\mathbb{R}^V
+%\end{equation*}
+%其中$\pi_{t,k}$表示第$t$个位置原本的词元为词元表中第$k$个词元的预测概率。沿用$i(w)$表示词元$w$在词元表中的编号，当$|\mathcal{M}|\geqslant1$时，单个训练输入的掩码语言模型损失为：
+%\begin{equation*}
+%	L_{\mathrm{MLM}}(\theta,\varphi;s,\mathcal{M},\widetilde{s})
+%	=-\frac{1}{|\mathcal{M}|}\sum_{t\in\mathcal{M}}\log\pi_{t,i(w_t)}
+%\end{equation*}
+%无论选中位置的输入被怎样处理，预测目标始终是\textbf{扰动前的原始词元}。损失只在$\mathcal{M}$中的位置计算，包括被选中但保持原词元不变的位置；其余位置虽然不直接作为预测目标，仍通过自注意力为预测提供上下文，并参与梯度传播。\par
+%例如，将“I deposited money in the bank”中的“bank”替换为\texttt{[MASK]}后，模型需要结合“deposited”“money”等上下文预测被遮盖的词元。为了降低预测误差，模型必须学习如何从上下文提取语义与句法信息。随机替换和保持不变的两种处理方式，则可以减轻预训练时出现\texttt{[MASK]}、实际使用时通常没有该词元所造成的输入差异。
+%\begin{note}
+%	掩码语言模型中的“掩码”是对\textbf{输入词元}的遮盖或扰动，与注意力掩码限制\textbf{位置之间的信息传递}是不同的操作。BERT中的\texttt{[MASK]}位置仍然可以关注两侧上下文，其他位置也可以关注该位置。
+%\end{note}
+%
+%\paragraph{下一句预测与联合预训练}
+%除掩码语言模型外，原始BERT还使用\gls{NSP}任务学习文本片段之间的关系。构造训练输入时，以$50\%$的概率令$B$为语料中紧接在$A$之后的文本片段，并令标签$y=1$；以$50\%$的概率从语料中随机抽取另一片段作为$B$，并令标签$y=0$。这里的“句”可以是连续的一段文本，并不要求恰好是语言学意义上的一个句子；该任务是判断给定片段是否来自真实的相邻关系，而不是生成下一句话。\par
+%记扰动后输入的\texttt{[CLS]}位置输出为$\widetilde{h}_{\mathrm{CLS}}\in\mathbb{R}^d$，在其后增加参数为$\psi$的二分类网络，输出预测概率$q_{\theta,\psi}(\widetilde{s})\in(0,1)$，则相应的交叉熵损失为：
+%\begin{equation*}
+%	L_{\mathrm{NSP}}(\theta,\psi;\widetilde{s},y)
+%	=-y\log q_{\theta,\psi}(\widetilde{s})
+%	-(1-y)\log[1-q_{\theta,\psi}(\widetilde{s})]
+%\end{equation*}
+%两个任务共享同一个BERT编码器，分别连接词元预测网络和二分类网络。预训练时，将一个批次内的词元预测交叉熵取平均，再与该批次的下一句预测平均交叉熵相加，通过反向传播共同更新编码器参数$\theta$及两个预测网络的参数$\varphi,\;\psi$。因此，训练更新的不只是输入嵌入表，也包括位置嵌入、片段嵌入、自注意力和前馈网络等参数。\par
+%上述预测目标都可以直接从原始语料构造，无需人工逐词标注语义或逐句标注类别，这种由数据自身提供监督信号的学习方式称为\gls{SelfSupervisedLearning}。这里的两个任务描述的是原始BERT的预训练方案；其中掩码语言模型主要推动词元上下文表示的学习，下一句预测则提供片段关系的训练信号。
+%
+%\paragraph{预训练后的使用}
+%预训练完成后，对于一段新文本，通常保留其正常词元输入BERT，直接提取各个位置的$h_t$作为上下文表示，无需再次随机遮盖词元。可以固定编码器参数，将这些表示作为其他模型的输入；也可以在BERT后增加适合具体任务的输出网络，利用该任务的标注数据共同调整编码器与输出网络的参数，这一过程称为\textbf{微调}。例如，词元分类可以使用各个位置的$h_t$，文本分类可以使用\texttt{[CLS]}位置的表示并进行任务微调。\par
+%因此，从Word2Vec到BERT，表示学习的变化在于：Word2Vec通过上下文预测学到一张静态词向量表，而BERT通过自监督预训练学到一个能够根据当前上下文自动计算表示的模型。同一个预训练模型可以处理新的文本，并为后续不同任务提供可进一步调整的表示。
