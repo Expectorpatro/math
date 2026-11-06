@@ -1007,14 +1007,14 @@ GRU得到最终输出值的方法与RNN和LSTM一样。
 \end{equation*}
 $q$与$a_{\theta}$一般的具体形式为：
 \begin{equation*}
-	q=W_Qh_T,\quad a_\theta(q,h_t)=\frac{(W_Qh_T)^\top(W_Kh_t)}{\sqrt{d_k}}
+	q=W_Qh_T,\quad a_\theta(q,h_t)=\frac{(W_Qh_T)^{\top}(W_Kh_t)}{\sqrt{d_k}}
 \end{equation*}
 其中$W_Q,W_K\in M_{d_k\times d}(\mathbb{R})$为权重矩阵。称$k_t=W_Kh_t$为\textbf{键向量}。这里使用最后一个隐藏状态$h_T$构造查询向量，是因为查询向量$q$表示模型当前的信息需求，其构造应当基于当前可获得的全部信息，而$h_T$恰好整合了整个输入序列的信息。评分函数$a_\theta$采用内积形式，是因为向量内积可以用于衡量向量之间的相似程度。由于内积运算要求两个向量具有相同的维度，于是引入键向量$k_t$。
 \begin{note}
 	评分函数中的缩放因子$\sqrt{d_k}$用于控制内积随向量维度增大而产生的数值波动。\par
 	假设查询向量$q$与键向量$k_t$的各分量是$L_2(X,\mathscr{F},P)$上相互独立的随机变量且均具有零均值和单位方差，$(q_i,k_{ti})$相互独立。由\cref{prop:Independent}(4)、\cref{prop:CovMat}(7)、\cref{prop:Variance}(3)(1)和\cref{prop:Expectation}(2)可知：
 	\begin{align*}
-		&\operatorname{Var}(q^\top k_t)=\operatorname{Var}\left(\sum_{i=1}^{d_k}q_ik_{ti}\right)=\sum_{i=1}^{d_k}\operatorname{Var}(q_ik_{ti})=\sum_{i=1}^{d_k}\{\operatorname{E}[(q_ik_{ti})^2]-[\operatorname{E}(q_ik_{ti})]^2\} \\
+		&\operatorname{Var}(q^{\top} k_t)=\operatorname{Var}\left(\sum_{i=1}^{d_k}q_ik_{ti}\right)=\sum_{i=1}^{d_k}\operatorname{Var}(q_ik_{ti})=\sum_{i=1}^{d_k}\{\operatorname{E}[(q_ik_{ti})^2]-[\operatorname{E}(q_ik_{ti})]^2\} \\
 		=&\sum_{i=1}^{d_k}\{\operatorname{E}(q_i^2)\operatorname{E}(k_{ti}^2)-[\operatorname{E}(q_i)\operatorname{E}(k_{ti})]^2\}=\sum_{i=1}^{d_k}\{\operatorname{Var}(q_i)+[\operatorname{E}(q_i)]^2\}\{\operatorname{Var}(k_{ti})+[\operatorname{E}(k_{ti})]^2\}=d_k
 	\end{align*}
 	因此随着向量维度$d_k$的增加，注意力分数的数值尺度也会增大。当不同时间步的内积分数并非高度相关时，这种尺度增长也会使它们之间的绝对差异倾向于增大。\par
@@ -1039,7 +1039,7 @@ $q$与$a_{\theta}$一般的具体形式为：
 	当时间步$i$的注意力分数显著高于其他时间步时，$\alpha_i$趋近于$1$，其余时间步的权重则趋近于$0$。此时，无论$i=j$还是$i\neq j$，上述偏导数都将趋近于$0$。这意味着即使当前的注意力分配并不合理，模型的预测误差仍然较大，损失函数也可能难以通过注意力分数向评分函数的参数传播有效梯度。\par
 	由\cref{prop:MeasurableIntegral}(6)可知：
 	\begin{equation*}
-		\operatorname{Var}\left(\frac{q^\top k_t}{\sqrt{d_k}}\right)=1
+		\operatorname{Var}\left(\frac{q^{\top} k_t}{\sqrt{d_k}}\right)=1
 	\end{equation*}
 	所以缩放后的注意力分数具有不随维度增长的方差，从而可以使得注意力权重的分配更多地由模型学习到的相关性决定，而非单纯受到向量维度的影响。
 \end{note}
