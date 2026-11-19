@@ -173,7 +173,7 @@
 	\label{fig:DecisionTreeExample}
 \end{figure}\par
 在\cref{fig:DecisionTreeExample}中，最上方的问题是整个判断过程的起点，称为\gls{RootNode}；中间包含判断规则的节点称为内部节点；每个问题的不同答案对应从该节点出发的一条分支；不再提出新问题、而是直接给出预测结果的节点称为\gls{LeafNode}。从根节点出发，沿着每次判断所选择的分支，最终到达某个叶节点，这一系列连续的判断构成一条路径。每条路径都可以看作一组判断规则的组合，而每个叶节点则对应满足这些规则的一类样本。\par
-决策树正是将这种基于连续提问的经验判断转化为一种可以从数据中学习的预测方法。给定训练数据集$\mathcal{D}=\{(x_i,y_i)\}_{i=1}^{n}$，决策树需要完成两个任务：首先，从样本特征中选择适当的判断问题；其次，根据训练样本决定每条判断路径最终应当给出什么预测结果。\par
+决策树正是将这种基于连续提问的经验判断转化为一种可以从数据中学习的预测方法。给定训练数据集$\mathcal{D}=\{(x_i,y_i)\}_{i=1}^{n}$，决策树需要完成三个任务：首先，从样本特征中选择适当的判断问题；其次，决定何时停止进一步划分，并将当前节点作为叶节点；最后，根据训练样本决定每条判断路径最终应当给出什么预测结果。\par
 对于数值型特征，第$j$个特征和阈值$\tau$可以构成一个二元判断问题：
 \begin{equation*}
 	x_j\leqslant\tau\;?
@@ -491,7 +491,7 @@
 	\sum_{b=1}^{B}I[T_b(x)=k]
 \end{equation*}
 下面的性质说明了这种聚合能够有效地改善预测精度。
-\begin{property}\label{prop:TreeEnsemble}
+\begin{property}\label{prop:Ensemble}
 	在固定样本点$x$处，树的集成模型具有如下性质\footnote{从证明可以看出下面两条性质没有用到任何有关树模型的知识，因此它们适用于所有类似的集成方法。}：
 	\begin{enumerate}
 		\item 若任意一棵树的预测均满足$\operatorname{Var}[T_b(x)]=\sigma^2$，且任意两棵不同的树均满足$\operatorname{Corr}[T_b(x),T_{b'}(x)]=\rho$，则平均预测的方差为：
@@ -526,33 +526,17 @@
 	重复采样还可以为模型提供内部验证。对于某棵树，没有被其样本集选中的训练样本称为该树的\gls{OOB}。对每个训练样本，只聚合所有未使用该样本进行训练的树所给出的预测，便可得到相应的OOB预测；将OOB预测与真实响应比较，可以在不另外划分验证集的情况下估计模型的真实误差。
 \end{note}
 仅通过对训练样本进行随机抽样，虽然可以使各棵决策树接触不同的数据，但未必能够充分降低树与树之间的相关性。特别是当少数特征具有显著较强的预测能力时，这些特征可能在不同的训练样本上仍然反复成为靠近根节点的最优划分特征，使不同树形成相似的结构。为进一步增加树之间的差异，随机森林在划分每个节点时，会从全部$p$个特征中随机抽取$q$个候选特征，并且只在这些特征上寻找当前节点的最优划分。候选特征集合在每个节点处重新独立抽取，因此，即使某个强特征在全部特征中通常能够产生最优划分，它也并非在每个节点都能参与竞争。这样可以促使不同的树使用不同的特征形成划分，从而降低树之间的相关性，并通过集成平均获得更显著的方差缩减或错误率下降。
-\begin{note}
-	随机森林使用决策树作为基本模型，但这种“分别训练多个模型，再对预测进行平均或投票”的思想并不局限于决策树。只要单个模型具有一定的预测能力，并且能够通过训练样本或模型结构的随机化产生足够不同的预测，就可以采用类似的集成方法。
-\end{note}
-\begin{definition}
-	设集成模型由$B$个分别训练得到的预测模型$\seq{f}{B}$组成。称其中每个$f_b$为该集成模型的\gls{BaseLearner}。
-\end{definition}
-\begin{definition}
-	设训练数据集为$\mathcal{D}$。对$b=1,2,\dots,B$，分别从$\mathcal{D}$中进行有放回的随机抽样得到$\mathcal{D}^{(b)}$，并在$\mathcal{D}^{(b)}$上训练基模型$f_b$。将这些基模型的预测结果进行聚合所得的集成模型$f_{\mathrm{bag}}$称为\gls{BaggingEnsembleModel} ，即：
-	\begin{equation*}
-		f_{\mathrm{bag}}(x)\coloneq\operatorname{Agg}\left[f_1(x),f_2(x),\dots,f_B(x)\right]
-	\end{equation*}
-	其中$\operatorname{Agg}$表示聚合算子：回归任务中通常取平均，分类任务中通常采用多数投票。
-\end{definition}
 
 \subsection{GBDT}
 \subsubsection{逐步修正已有预测}
 \gls{GBDT}采用逐步构建加法模型的方式：先给出一个简单的初始预测，再依次加入若干棵回归树，使每棵新树针对当前模型预测不足的部分进行修正。因此，随着回归树逐棵加入，模型的预测结果也不断得到改进。\par
-在加入任何回归树之前，模型尚未利用样本特征，因而无法对不同样本作出区分。此时，最自然的做法是令所有样本共享同一个常数预测，并选择使训练集经验损失最小的常数作为模型的初始值：
+在加入任何回归树之前，模型尚未利用样本特征，因而无法对不同样本作出区分。此时，最自然的做法是令所有样本共享同一个常数预测，并选择使训练集经验风险最小的常数作为模型的初始值：
 \begin{equation*}
-	F_0(x)\equiv c_0,\quad c_0\in\underset{c\in\mathbb{R}}{\arg\min}\sum_{i=1}^{n}L(y_i,c)
+	F_0(x)\equiv c_0,\quad c_0\in\underset{c\in\mathbb{R}}{\arg\min}\frac{1}{n}\sum_{i=1}^{n}L(y_i,c)
 \end{equation*}\par
 设第$b$轮开始时已有模型为$F_{b-1}$，新树将特征空间划分为$J_b$个叶节点区域$\{R_{jb}\}_{j=1}^{J_b}$。若$x_i\in R_{jb}$，则新树为样本$x_i$提供同一个新增值$\gamma_{jb}$，使其预测由$F_{b-1}(x_i)$变为$F_{b-1}(x_i)+\gamma_{jb}$。由于该区域中的所有样本必须共享这个新增值，$\gamma_{jb}$应当使这些样本更新后的总损失最小，即：
 \begin{equation*}
-	\gamma_{jb}\in
-	\underset{\gamma\in\mathbb{R}^{}}{\arg\min}
-	\sum_{x_i\in R_{jb}}
-	L[y_i,F_{b-1}(x_i)+\gamma]
+	\gamma_{jb}\in\underset{\gamma\in\mathbb{R}}{\arg\min}\sum_{x_i\in R_{jb}}L[y_i,F_{b-1}(x_i)+\gamma]
 \end{equation*}
 因此，第$b$棵树可以写为：
 \begin{equation*}
@@ -578,16 +562,16 @@
 	r_{ib}=-\left.\frac{\partial L(y_i,F(x_i))}{\partial F(x_i)}\right|_{F=F_{b-1}}
 \end{equation*}
 称为第$i$个样本在第$b$轮的\textbf{伪残差}。\par
-伪残差刻画了当前预测应当修正的局部方向及相对强度。若$r_{ib}>0$，增大预测值可以使损失下降；若$r_{ib}<0$，则应减小预测值；而$|r_{ib}|$越大，说明当前损失对相应方向的修正越敏感。因此，两个样本的伪残差相近，意味着它们在当前模型下需要沿相同方向、以相近的相对强度进行修正。GBDT正是利用这种相似性来组织样本：在第$b$轮回归树的生长中，$\operatorname{BuildTree}(\mathcal{D},d)$接收的数据集为$\mathcal{D}=\{(x_i,r_{ib})\}_{i=1}^n$。对于每个候选划分，算法根据划分后各子节点内伪残差的离散程度评价其优劣，并选择能够使节点内伪残差更加集中的划分。这与普通决策树依据节点不纯度选择划分的思想相同。需要注意的是，伪残差在这里仅用于确定树的划分结构，即决定哪些样本进入同一个叶节点，并不等同于叶节点最终输出想要拟合的新增值。待树结构确定后，各叶节点的新增值还需要通过最小化原损失函数另行计算。\par
+伪残差刻画了当前预测应当修正的局部方向及相对强度。若$r_{ib}>0$，增大预测值可以使损失下降；若$r_{ib}<0$，则应减小预测值；而$|r_{ib}|$越大，说明当前损失对相应方向的修正越敏感。因此，两个样本的伪残差相近，意味着它们在当前模型下需要沿相同方向、以相近的相对强度进行修正。GBDT正是利用这种相似性来组织样本：在第$b$轮回归树的生长中，$\operatorname{BuildTree}(\mathcal{D},d)$接收的数据集为$\mathcal{D}=\{(x_i,r_{ib})\}_{i=1}^n$。对于每个候选划分，算法根据划分后各子节点内伪残差的离散程度评价其优劣，并选择能够使节点内伪残差更加集中的划分。这与普通决策树依据节点不纯度选择划分的思想相同。\par
 对于分类任务，响应变量$y_i$虽然是离散类别，由损失函数导数得到的伪残差$r_{ib}$却是实数，因此每一轮拟合的基学习器仍然是回归树。此时GBDT实际上将分类训练转化成了回归问题：加法模型$F_b(x)$逐步学习连续的分类得分，再根据该得分与给定阈值确定类别。
 \subsubsection{完整算法}
-综上，GBDT的每一轮训练依次完成三件事：根据当前预测计算伪残差，使用伪残差拟合回归树的划分结构，再根据原损失函数计算各叶节点的最优新增值。最后将经过学习率收缩的新树加入当前模型。完整过程如下。
+综上，GBDT的每一轮训练依次完成三件事：根据当前预测计算伪残差，使用伪残差拟合回归树的划分结构，再根据原损失函数计算各叶节点的最优新增值，最后将经过学习率收缩的新树加入当前模型。完整过程如下。
 \begin{algorithm}[H]
 	\caption{Gradient Boosting Decision Tree}
 	\begin{algorithmic}[1]
 		\Require Training set $\mathcal{D}_{\mathrm{train}}=\{(x_i,y_i)\}_{i=1}^n$,
 		validation set $\mathcal{D}_{\mathrm{val}}=\{(x_i^{(v)},y_i^{(v)})\}_{i=1}^{n_v}$,
-		loss function $L(y,F(x))$,
+		loss function $L[y,F(x)]$,
 		number of boosting iterations $B$,
 		learning rate $\eta$,
 		early-stopping patience $P$,
@@ -595,9 +579,9 @@
 		
 		\Ensure Additive model $F_{\hat{b}}(x)$
 		
-		\State Initialize the model prediction with an optimal constant $F_0(x)\equiv c_0$ for all samples, which means that $c_0\in\underset{c\in\mathbb{R}}{\arg\min}\sum\limits_{i=1}^nL(y_i,c)$
+		\State Initialize the model prediction with an optimal constant $F_0(x)\equiv c_0$ for all samples, which means that $c_0\in\underset{c\in\mathbb{R}}{\arg\min}\dfrac{1}{n}\sum\limits_{i=1}^nL(y_i,c)$
 		
-		\State $\hat{b}\gets 0$, $c_{\mathrm{stop}}\gets 0$, $L_{\mathrm{best}}\gets +\infty$
+		\State $\hat{b}\gets 0$, $c_{\mathrm{stop}}\gets 0$, $R_{\mathrm{best}}\gets +\infty$
 		
 		\For{$b=1,2,\dots,B$}
 		\State Compute pseudo-residuals for all training samples
@@ -606,9 +590,7 @@
 			\quad i=1,2,\dots,n
 		\end{equation*}
 		
-		\State Fit a regression tree $T_b\gets\Call{BuildTree}{\{(x_i,r_{ib})\}_{i=1}^n, 0}$
-		
-		\State Let the leaf regions of $T_b$ be $\{R_{jb}\}_{j=1}^{J_b}$
+		\State Fit a regression tree $T_b\gets\Call{BuildTree}{\{(x_i,r_{ib})\}_{i=1}^n, 0}$. Let the leaf regions of $T_b$ be $\{R_{jb}\}_{j=1}^{J_b}$
 
 		\For{$j=1,2,\dots,J_b$}
 		\State Compute the optimal leaf output on region $R_{jb}$
@@ -622,11 +604,11 @@
 		
 		\State Define the $b$-th base learner $f_b(x)\gets\sum\limits_{j=1}^{J_b}\gamma_{jb}I(x\in R_{jb})$ and update the additive model $F_b(x)\gets F_{b-1}(x)+\eta f_b(x)$
 		
-		\State Evaluate the validation loss $L_b\gets
+		\State Evaluate the validation risk $R_b\gets
 		\dfrac{1}{n_v}\sum\limits_{i=1}^{n_v}L[y_i^{(v)},F_b(x_i^{(v)})]$
 	
-		\If{$L_b<L_{\mathrm{best}}-\varepsilon$}
-		\State $L_{\mathrm{best}}\gets L_b$, $\hat b\gets b$, $c_{\mathrm{stop}}\gets 0$
+		\If{$R_b<R_{\mathrm{best}}-\varepsilon$}
+		\State $R_{\mathrm{best}}\gets R_b$, $\hat b\gets b$, $c_{\mathrm{stop}}\gets 0$
 		\Else
 		\State $c_{\mathrm{stop}}\gets c_{\mathrm{stop}}+1$
 		\EndIf
@@ -642,7 +624,7 @@
 上述算法引入了\gls{EarlyStopping}机制。树的数量$B$通常无法预先确定，$B$过小时模型可能尚未充分拟合，$B$过大时后续树又会逐渐拟合训练数据中的噪声，导致过拟合。因此，算法将$B$仅作为最大迭代次数，并根据验证损失决定实际拟合的树数。
 
 \subsection{XGBoost}
-XGBoost继承了Boosting模型和GBDT逐步加法优化的基本思想，但进一步对每一轮新增树的学习过程进行了更精细的刻画。\par
+XGBoost继承了GBDT逐步加法优化的基本思想，但进一步对每一轮新增树的学习过程进行了更精细的刻画。\par
 \subsubsection{正则化}
 与传统GBDT主要关注经验损失的下降不同，XGBoost在目标函数中显式加入了对新增树复杂度的正则化惩罚，从而将第$b$轮的优化目标写为：
 \begin{equation*}
@@ -652,7 +634,7 @@ XGBoost继承了Boosting模型和GBDT逐步加法优化的基本思想，但进�
 \begin{equation*}
 	\Omega(f_b)=\gamma|T_b|+\frac{1}{2}\lambda\sum_{j=1}^{J_b}w_{jb}^2
 \end{equation*}
-这里，$|T_b|$表示第$b$棵树的叶节点个数，$w_{jb}$表示第$b$棵树第$j$个叶节点的输出值，参数$\gamma$用于惩罚树结构过于复杂的情形，参数$\lambda$用于约束叶节点输出的大小，避免输出太激进。\par
+这里，$|T_b|$表示第$b$棵树的叶节点个数，$w_{jb}$表示第$b$棵树第$j$个叶节点的输出值，参数$\gamma$用于惩罚树结构过于复杂的情形，参数$\lambda$用于约束叶节点输出的大小，避免输出太激进，使得下面的泰勒展开更加精确。\par
 \subsubsection{叶节点输出}
 由于直接对$f_b$进行优化仍然较困难，XGBoost在$F_{b-1}(x_i)$附近对损失函数作二阶近似。令：
 \begin{equation*}
@@ -660,7 +642,7 @@ XGBoost继承了Boosting模型和GBDT逐步加法优化的基本思想，但进�
 	\quad
 	h_{ib}=\left.\frac{\partial^2 L(y_i,F)}{\partial F^2}\right|_{F=F_{b-1}(x_i)}
 \end{equation*}
-其中，$g_{ib}$和$h_{ib}$分别表示第$i$个样本在第$b$轮迭代时损失函数关于当前预测的一阶导数和二阶导数。于是由\cref{theo:TaylorTheorem}(1)有近似展开\footnote{从这里也可以看出约束叶节点输出值的一个原因：使得泰勒展开更加精确。}：
+其中，$g_{ib}$和$h_{ib}$分别表示第$i$个样本在第$b$轮迭代时损失函数关于当前预测的一阶导数和二阶导数。于是由\cref{theo:TaylorTheorem}(1)有近似展开：
 \begin{equation*}
 	L[y_i,F_{b-1}(x_i)+f_b(x_i)]\approx L[y_i,F_{b-1}(x_i)]+g_{ib}f_b(x_i)+\frac{1}{2}h_{ib}f_b^2(x_i)
 \end{equation*}
@@ -683,7 +665,7 @@ XGBoost继承了Boosting模型和GBDT逐步加法优化的基本思想，但进�
 	\tilde{L}^{(b)}&=\sum_{j=1}^{J_b}\left(G_{jb}w_{jb}+\frac{1}{2}H_{jb}w_{jb}^2\right)+\gamma|T_b|+\frac{1}{2}\lambda\sum_{j=1}^{J_b}w_{jb}^2 \\
 	&=\sum_{j=1}^{J_b}\left[G_{jb}w_{jb}+\frac{1}{2}(H_{jb}+\lambda)w_{jb}^2\right]+\gamma|T_b|
 \end{align*}
-于是最优叶节点输出和给定树结构下的最优目标值分别为：
+因为一般使用的损失函数都是凸函数，由\cref{prop:ConvexFunction}(3)可知$h_{ib}\geqslant0$，于是$H_{jb}+\lambda>0$，从而上述二次函数一般都是开口向上的，最优叶节点输出和给定树结构下的最优目标值分别为：
 \begin{equation*}
 	w_{jb}^{\star}=-\frac{G_{jb}}{H_{jb}+\lambda},\quad\tilde{L}^{(b)\star}=-\frac{1}{2}\sum_{j=1}^{J_b}\frac{G_{jb}^2}{H_{jb}+\lambda}+\gamma|T_b|
 \end{equation*}
@@ -711,31 +693,14 @@ XGBoost继承了Boosting模型和GBDT逐步加法优化的基本思想，但进�
 \end{equation*}
 显然有$G=G_L+G_R,\;H=H_L+H_R$。分裂之后，原来的一个叶节点变成两个叶节点，因此这两个子结点对目标函数的贡献之和为：
 \begin{equation*}
-	-\frac{1}{2}\frac{G_L^2}{H_L+\lambda}
-	-\frac{1}{2}\frac{G_R^2}{H_R+\lambda}
-	+2\gamma
+	-\frac{1}{2}\frac{G_L^2}{H_L+\lambda}-\frac{1}{2}\frac{G_R^2}{H_R+\lambda}+2\gamma
 \end{equation*}
 因此，分裂前后目标函数的变化量可写为：
 \begin{align*}
-	\Delta
-	&=
-	\left(
-	-\frac{1}{2}\frac{G_L^2}{H_L+\lambda}
-	-\frac{1}{2}\frac{G_R^2}{H_R+\lambda}
-	+2\gamma
-	\right)
-	-
-	\left(
-	-\frac{1}{2}\frac{G^2}{H+\lambda}
-	+\gamma
-	\right) \\
-	&=
-	-\frac{1}{2}\frac{G_L^2}{H_L+\lambda}
-	-\frac{1}{2}\frac{G_R^2}{H_R+\lambda}
-	+\frac{1}{2}\frac{G^2}{H+\lambda}
-	+\gamma
+	\Delta&=\left(-\frac{1}{2}\frac{G_L^2}{H_L+\lambda}-\frac{1}{2}\frac{G_R^2}{H_R+\lambda}+2\gamma\right)-\left(-\frac{1}{2}\frac{G^2}{H+\lambda}+\gamma\right) \\
+	&=-\frac{1}{2}\frac{G_L^2}{H_L+\lambda}-\frac{1}{2}\frac{G_R^2}{H_R+\lambda}+\frac{1}{2}\frac{G^2}{H+\lambda}+\gamma
 \end{align*}
-由于我们希望目标函数尽可能小，因此只有当$\Delta<0$时，分裂才会使目标函数下降，也才是有利的分裂。\par
+由于我们的目标是最小化目标函数，因此需要在所有候选特征$F$及其分裂阈值$\tau$中，寻找使$\Delta$最小的分裂方案。进一步地，只有当最优分裂方案对应的$\Delta<0$时，分裂才能使目标函数下降，此时才应继续分裂；否则，应当停止分裂，并将当前节点作为叶节点。\par
 这就是XGBoost中用于评估一个候选分裂是否值得采用的分裂增益公式。XGBoost将树结构的生长过程直接纳入了统一的优化框架之中（GBDT是分开的），使得每一次分裂都具有明确的目标函数解释。
 \subsubsection{完整算法}
 \begin{algorithm}[H]
@@ -753,9 +718,9 @@ XGBoost继承了Boosting模型和GBDT逐步加法优化的基本思想，但进�
 		
 		\Ensure Additive model $\hat y_{\hat b}(x)$
 		
-		\State Initialize the model prediction with an optimal constant $F_0(x)\equiv c_0$ for all samples, which means that $c_0\in\underset{c\in\mathbb{R}}{\arg\min}\sum\limits_{i=1}^nL(y_i,c)$
+		\State Initialize the model prediction with an optimal constant $F_0(x)\equiv c_0$ for all samples, which means that $c_0\in\underset{c\in\mathbb{R}}{\arg\min}\frac{1}{n}\sum\limits_{i=1}^nL(y_i,c)$
 		
-		\State $\hat b\gets 0$, $c_{\mathrm{stop}}\gets 0$, $L_{\mathrm{best}}\gets +\infty$
+		\State $\hat b\gets 0$, $c_{\mathrm{stop}}\gets 0$, $R_{\mathrm{best}}\gets +\infty$
 		
 		\For{$b=1,2,\dots,B$}
 		\State Compute first- and second-order statistics for all training samples:
@@ -777,10 +742,10 @@ XGBoost继承了Boosting模型和GBDT逐步加法优化的基本思想，但进�
 		
 		\State Define the $b$-th base learner $f_b(x)\gets\sum\limits_{j=1}^{J_b}w_{jb}I(x\in R_{jb})$ and update the additive model $F_b(x)\gets F_{b-1}(x)+\eta f_b(x)$
 		
-		\State Evaluate the validation loss $L_b\gets\dfrac{1}{n_v}\sum\limits_{i=1}^{n_v}L[y_i^{(v)},F_b(x_i^{(v)})]$
+		\State Evaluate the validation risk $R_b\gets\dfrac{1}{n_v}\sum\limits_{i=1}^{n_v}L[y_i^{(v)},F_b(x_i^{(v)})]$
 		
-		\If{$L_b<L_{\mathrm{best}}-\varepsilon$}
-		\State $L_{\mathrm{best}}\gets L_b$, $\hat b\gets b$, $c_{\mathrm{stop}}\gets 0$
+		\If{$R_b<R_{\mathrm{best}}-\varepsilon$}
+		\State $R_{\mathrm{best}}\gets R_b$, $\hat b\gets b$, $c_{\mathrm{stop}}\gets 0$
 		\Else
 		\State $c_{\mathrm{stop}}\gets c_{\mathrm{stop}}+1$
 		\EndIf
@@ -809,3 +774,31 @@ Column Block避免了重复排序，但精确贪心算法仍需考察连续特�
 无论采用精确切分还是Histogram近似切分，算法都需要沿当前特征扫描样本并累计梯度统计量。在实际数据中，一个特征可能仅在部分样本上具有显式记录：一部分位置是真实的缺失值，另一部分则可能由于稀疏存储而被省略，例如One-hot Encoding中大量取值为零的未激活位置。\par
 为此，XGBoost采用稀疏感知的切分搜索。对于每个特征，算法只扫描显式记录的非缺失取值，并据此完成排序、分箱以及梯度统计量的累计；未显式记录样本（包含缺失值与稀疏值）的统计量则可以由当前结点的总统计量减去显式观测部分的统计量得到，因而无须逐个访问这些样本。这样，切分搜索的计算量主要取决于非缺失元素的数量，而不是稠密矩阵的总元素数量。\par
 对于未显式记录的样本，算法无法直接根据特征值与切分点的大小关系确定其所属分支。因此，在评估每个候选切分时，XGBoost分别计算将这些样本全部分配至左子结点和全部分配至右子结点时的切分增益，并将增益较大的方向记录为该切分的默认方向。预测时，若样本在当前切分特征上的取值缺失或未显式记录，便沿所学习的默认方向继续向下传播。
+
+\subsection{树模型补充}
+前文并未专门讨论随机森林与GBDT的正则化方法，这是因为这两种模型主要通过限制单棵决策树的复杂度来控制整个集成模型的复杂度。XGBoost除了对单棵树施加结构约束外，还在目标函数中显式引入正则化项，对叶节点数量及叶节点权重进行惩罚。此外，这三种模型均可以计算特征重要性，其基本思想与单棵决策树类似，但需要综合所有树中特征参与分裂所带来的收益。\par
+从更一般的角度来看，随机森林、GBDT与XGBoost都属于\gls{EnsembleModel}。集成学习的核心思想是将多个模型的预测结果进行组合，以获得比单个模型更好的预测性能。
+\begin{definition}
+	设集成模型由$B$个预测模型$\seq{f}{B}$组成，称其中每个$f_b$为该集成模型的\gls{BaseLearner}。
+\end{definition}
+在实际应用中，基学习器并不需要具有很强的预测能力，多个相对简单的弱学习器也可以通过集成构成具有较强预测能力的模型。
+\begin{definition}
+	设训练数据集为$\mathcal{D}$。对$b=1,2,\dots,B$，分别从$\mathcal{D}$中进行有放回的随机抽样得到$\mathcal{D}^{(b)}$，并在$\mathcal{D}^{(b)}$上训练基模型$f_b$。将这些基模型的预测结果进行聚合所得的集成模型$f_{\mathrm{bag}}$称为\gls{BaggingEnsembleModel}，即：
+	\begin{equation*}
+		f_{\mathrm{bag}}(x)\coloneq\operatorname{Agg}\left[f_1(x),f_2(x),\dots,f_B(x)\right]
+	\end{equation*}
+	其中$\operatorname{Agg}$表示聚合算子：回归任务中通常取平均，分类任务中通常采用多数投票。
+\end{definition}
+\begin{note}
+	从\cref{prop:Ensemble}的证明过程可以看出这个性质并不依赖于树模型，于是只要单个模型具有一定的预测能力，并且能够通过训练样本或模型结构的随机化产生足够异质的基模型，就可以采用Bagging的思想来降低预测方差或者提高预测准确率。
+\end{note}
+\begin{definition}
+	设训练数据集为$\mathcal{D}$，给定初始模型$F_0$。对$b=1,2,\dots,B$，根据当前集成模型$F_{b-1}$的预测表现训练新的基模型$f_b$，并将其加入已有模型，得到：
+	\begin{equation*}
+		F_b(x)=F_{b-1}(x)+\eta_bf_b(x)
+	\end{equation*}
+	其中$\eta_b$表示第$b$个基模型的权重。通过这种顺序训练方式得到的最终集成模型$F_B$称为\gls{BoostingEnsembleModel}，即：
+	\begin{equation*}
+		F_B(x)=F_0(x)+\sum_{b=1}^{B}\eta_bf_b(x)
+	\end{equation*}
+\end{definition}
