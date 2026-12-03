@@ -18,241 +18,241 @@
 \end{definition}
 上述定义包含两层随机机制：隐藏状态按照Markov链演化，而观测值由当前隐藏状态对应的概率分布生成。\par
 由于 HMM 本质上是一类隐变量模型，因此可以采用 EM 算法估计其模型参数（包括隐藏状态的初始分布、状态转移概率矩阵以及各隐藏状态对应的观测分布）并推断给定观测序列后隐藏状态的条件分布。
-\begin{property}\label{prop:HMM}
-	设$\{f_t\}_{t\in\mathbb{N}^+}$服从隐Markov模型，$\{Z_t\}_{t\in\mathbb{N}^+}$为隐藏状态空间$S=\{1,2,\dots,K\}$上的隐藏状态过程，初始分布为$\pi=(\seq{\pi}{K})$，转移概率矩阵为$A=(a_{ij})\in M_{K\times K}(\mathbb{R})$，概率测度$\seq{Q}{K}$分别由参数$\seq{\alpha}{K}$标识，$\theta=(\pi,A,\seq{\alpha}{K})$。固定$T\in\mathbb{N}^+$，记：
-	\begin{equation*}
-		Z_{1:T}\coloneq(\seq{Z}{T}),\quad f_{1:T}\coloneq(\seq{f}{T})
-	\end{equation*}
-	则：
-	\begin{enumerate}
-		\item 对任意的$\seq{z}{T}\in S$和$\seq{A}{T}\in\mathscr{A}$，有：
-		\begin{align*}
-			&P(f_1\in A_1,f_2\in A_2,\dots,f_T\in A_T,Z_1=z_1,Z_2=z_2,\dots,Z_T=z_T) \\
-			=&\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}Q_{z_t}(A_t)
-		\end{align*}
-		\item 若$\nu$是$(Y,\mathscr{A})$上的$\sigma$有限测度且$Q_k\ll\nu,\;k=1,2,\dots,K$，根据\cref{theo:RadonNikodym}，取非负有限的$p_k=\dfrac{\dif Q_k}{\dif\nu}$，设$\mu$为$(S,2^S)$上的计数测度，则$(Z_{1:T},f_{1:T})$具有相对于$\mu^T\times\nu^T$的联合密度：
-		\begin{equation*}
-			p(\seq{y}{T},\seq{z}{T})=\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
-		\end{equation*}
-		观测向量$f_{1:T}$具有相对于$\nu^T$的边际密度：
-		\begin{equation*}
-			p(\seq{y}{T})=\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
-		\end{equation*}
-		当$p(\seq{y}{T})>0$时EM算法E步的计算公式为：
-		\begin{equation*}
-			P(z_i\mid\seq{y}{T})=\frac{\sum\limits_{z_1=1}^{K}\cdots\sum\limits_{z_{i-1}=1}^{K}\sum\limits_{z_{i+1}=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}\prod\limits_{t=1}^{T}p_{z_t}(y_t)}{\sum\limits_{z_1=1}^{K}\sum\limits_{z_2=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}\prod\limits_{t=1}^{T}p_{z_t}(y_t)}
-		\end{equation*}
-		\item 当$p(\seq{y}{T})>0$时EM算法的$Q$函数为：
-		\begin{align*}
-			Q(\theta\mid\theta^{(m)})=\frac{\sum\limits_{z_1=1}^{K}\sum\limits_{z_2=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}^{(m)}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}^{(m)}\prod\limits_{t=1}^{T}p_{z_t}^{(m)}(y_t)\left[\ln\pi_{z_1}+\sum\limits_{t=2}^{T}\ln a_{z_{t-1}z_t}+\sum\limits_{t=1}^{T}\ln p_{z_t}(y_t)\right]}{\sum\limits_{z_1=1}^{K}\sum\limits_{z_2=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}^{(m)}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}^{(m)}\prod\limits_{t=1}^{T}p_{z_t}^{(m)}(y_t)}
-		\end{align*}
-	\end{enumerate}
-\end{property}
-\begin{proof}
-	(1)若满足\cref{prop:ConditionalProbability}(1)的条件，由\cref{prop:SigmaField}(2)、\cref{prop:SimpleFunction}(1)、\cref{theo:MeasurableCountableIntegral}、\cref{prop:ConditionalExpectation}(3)、\cref{theo:ConditionalExpectationPullOut}、\cref{prop:MeasurableIntegral}(8)和\cref{prop:ConditionalProbability}(1)可得：
-	\begin{align*}
-		&P(f_1\in A_1,f_2\in A_2,\dots,f_T\in A_T,Z_1=z_1,Z_2=z_2,\dots,Z_T=z_T) \\
-		=&\operatorname{E}\left\{I\left[x\in\left(\underset{i=1}{\overset{T}{\cap}}\{f_i\in A_i\}\right)\bigcap\left(\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\right]\right\} \\
-		=&\operatorname{E}\left[I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{f_i\in A_i\}\right)I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\right] \\
-		=&\operatorname{E}\left\{\operatorname{E}\left[I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{f_i\in A_i\}\right)I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\middle|\seq{Z}{T}\right]\right\} \\
-		=&\operatorname{E}\left\{\operatorname{E}\left[I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{f_i\in A_i\}\right)\middle|\seq{Z}{T}\right]I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\right\} \\
-		=&\operatorname{E}\left[P\left(\underset{i=1}{\overset{T}{\cap}}\{f_i\in A_i\}\mid\seq{Z}{T}\right)I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\right] \\
-		=&\operatorname{E}\left[\prod_{t=1}^{T}Q_{Z_t}(A_t)I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\right] \\
-		=&\prod_{t=1}^{T}Q_{z_t}(A_t)P\left(\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)=\prod_{t=1}^{T}Q_{z_t}(A_t)\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}
-	\end{align*}
-	若不满足\cref{prop:ConditionalProbability}(1)的条件，根据\cref{prop:Measure}(3)（单调性）即可得出结论。\par
-	(2)\info{有空证明}。\par
-%	(2)记$z=(\seq{z}{T})\in S^T,\;y=(\seq{y}{T})\in Y^T$。由\cref{prop:CountingMeasure}(1)和\cref{theo:Fubini}(1)可知$\mu^T\times\nu^T$是$(S^T\times Y^T,2^{S^T}\times\mathscr{A}^T)$上的$\sigma$有限测度。记：
+%\begin{property}\label{prop:HMM}
+%	设$\{f_t\}_{t\in\mathbb{N}^+}$服从隐Markov模型，$\{Z_t\}_{t\in\mathbb{N}^+}$为隐藏状态空间$S=\{1,2,\dots,K\}$上的隐藏状态过程，初始分布为$\pi=(\seq{\pi}{K})$，转移概率矩阵为$A=(a_{ij})\in M_{K\times K}(\mathbb{R})$，概率测度$\seq{Q}{K}$分别由参数$\seq{\alpha}{K}$标识，$\theta=(\pi,A,\seq{\alpha}{K})$。固定$T\in\mathbb{N}^+$，记：
 %	\begin{equation*}
-%		p(z,y)=\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
+%		Z_{1:T}\coloneq(\seq{Z}{T}),\quad f_{1:T}\coloneq(\seq{f}{T})
 %	\end{equation*}
-%	先证明$p$的可测性。固定$u=(\seq{u}{T})\in S^T$。对$t=1,2,\dots,T$定义：
-%	\begin{equation*}
-%		r_t:S^T\times Y^T\to Y,\quad r_t(z,y)=y_t
-%	\end{equation*}
-%	$r_t$是到$Y^T$的投影映射与到第$t$个坐标的投影映射的复合，由\cref{prop:ProductSpaceProjectionMapping}和\cref{prop:MeasurableMapping}(2)可知$r_t$是从$(S^T\times Y^T,2^{S^T}\times\mathscr{A}^T)$到$(Y,\mathscr{A})$的可测映射。因为$p_{u_t}$是$(Y,\mathscr{A})$上的非负有限的可测函数，所以再次由\cref{prop:MeasurableMapping}(2)可知：
-%	\begin{equation*}
-%		(z,y)\mapsto p_{u_t}[r_t(z,y)]=p_{u_t}(y_t)
-%	\end{equation*}
-%	是$(S^T\times Y^T,2^{S^T}\times\mathscr{A}^T)$上的非负有限值可测函数。于是，由\cref{prop:MeasurableFunction}(5.b)反复应用于有限个因子可知：
-%	\begin{equation*}
-%		(z,y)\mapsto\prod_{t=1}^{T}p_{u_t}(y_t)
-%	\end{equation*}
-%	也是该空间上的非负有限值可测函数。\par
-%	另一方面，因为$\{u\}\in2^{S^T}$且$Y^T\in\mathscr{A}^T$，由乘积$\sigma$域的定义可知$\{u\}\times Y^T\in2^{S^T}\times\mathscr{A}^T$。根据\cref{prop:SimpleFunction}(1)，该集合的指示函数：
-%	\begin{equation*}
-%		I_{\{u\}\times Y^T}(z,y)=I(z=u)
-%	\end{equation*}
-%	是可测函数。记常数$c_u\coloneq\pi_{u_1}\prod_{t=2}^{T}a_{u_{t-1}u_t}\in[0,1]$，常值函数$(z,y)\mapsto c_u$也是可测函数。因此，由\cref{prop:MeasurableFunction}(5.b)可知：
-%	\begin{equation*}
-%		(z,y)\mapsto I(z=u)c_u\prod_{t=1}^{T}p_{u_t}(y_t)
-%	\end{equation*}
-%	是该空间上的非负有限值可测函数。\par
-%	由于$S^T$只有$K^T$个元素，对任意固定的$(z,y)\in S^T\times Y^T$，下面的和式中只有$u=z$时指示函数为$1$，其余项均为$0$，所以：
-%	\begin{align*}
-%		&\sum_{u\in S^T}I(z=u)c_u\prod_{t=1}^{T}p_{u_t}(y_t)\\
-%		=&c_z\prod_{t=1}^{T}p_{z_t}(y_t)
-%		=\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)=p(z,y)
-%	\end{align*}
-%	这里所有因子均为有限值，因而指示函数为$0$的项确实为$0$。由\cref{prop:MeasurableFunction}(5.a)，有限个可测函数之和仍然可测，故$p$是$(S^T\times Y^T,2^{S^T}\times\mathscr{A}^T)$上的非负可测函数。\par
-%	下证$p$是$P(Z_{1:T},f_{1:T})^{-1}$关于$\mu^T\times\nu^T$的Radon-Nikodym导数。\par
-%	因为$\mu^T$是$S^T$上的计数测度，并且对任意的$k\in S$有$\int_Yp_k\dif\nu=Q_k(Y)=1$，所以由(1)可得：
-%	\begin{align*}
-%		&\int_{S^T\times Y^T}p(z,y)\dif(\mu^T\times\nu^T)\\
-%		=&\sum_{z\in S^T}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}
-%		\prod_{t=1}^{T}\int_Yp_{z_t}(y_t)\dif\nu\\
-%		=&\sum_{z\in S^T}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}
-%		=\sum_{z\in S^T}P(Z_{1:T}=z)=1
-%	\end{align*}
-%	第一式到第二式所用的乘积积分公式，可先对非负简单函数由\cref{theo:Fubini}(1)中的矩形集测度公式验证，再对各因子取单调递增的非负简单函数逼近，由\cref{theo:LeviTheorem}得到；此处各因子的积分均为$1$，所以乘积中不存在$0\cdot(+\infty)$的问题。于是$p$的积分存在。对任意的$C\in2^{S^T}\times\mathscr{A}^T$，定义：
-%	\begin{equation*}
-%		\varphi(C)\coloneq\int_Cp(z,y)\dif(\mu^T\times\nu^T)
-%	\end{equation*}
-%	由\cref{prop:NonnegativeMeasurableIntegral}(2)和\cref{theo:MeasurableCountableIntegral}可知$\varphi$是$(S^T\times Y^T,2^{S^T}\times\mathscr{A}^T)$上的测度，又因为$\varphi(S^T\times Y^T)=1$，所以$\varphi$是概率测度。\par
-%	任取$D\subseteq S^T$和$\seq{A}{T}\in\mathscr{A}$。由\cref{theo:Fubini}(2)、$p_k$的定义和(1)可得：
-%	\begin{align*}
-%		&\varphi(D\times A_1\times\cdots\times A_T)\\
-%		=&\int_{D\times A_1\times\cdots\times A_T}p(z,y)\dif(\mu^T\times\nu^T)\\
-%		=&\sum_{z\in D}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}
-%		\prod_{t=1}^{T}\int_{A_t}p_{z_t}(y_t)\dif\nu\\
-%		=&\sum_{z\in D}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}Q_{z_t}(A_t)\\
-%		=&\sum_{z\in D}P(Z_{1:T}=z,f_1\in A_1,\dots,f_T\in A_T)\\
-%		=&P(Z_{1:T}\in D,f_1\in A_1,\dots,f_T\in A_T)\\
-%		=&P(Z_{1:T},f_{1:T})^{-1}(D\times A_1\times\cdots\times A_T)
-%	\end{align*}
-%	其中倒数第二个等式使用了不同隐藏路径对应的事件两两不交，以及概率测度的可加性。\par
-%	由乘积$\sigma$域的定义，可测矩形集族：
-%	\begin{equation*}
-%		\{D\times A_1\times\cdots\times A_T:D\subseteq S^T,\;A_t\in\mathscr{A},\;t=1,2,\dots,T\}
-%	\end{equation*}
-%	是生成$2^{S^T}\times\mathscr{A}^T$的$\pi$系，并且包含$S^T\times Y^T$。$\varphi$与$P(Z_{1:T},f_{1:T})^{-1}$是两个概率测度，且在上述$\pi$系上一致，根据\cref{lem:PiExtensionMeasure}可知，对任意的$C\in2^{S^T}\times\mathscr{A}^T$有：
-%	\begin{equation*}
-%		P(Z_{1:T},f_{1:T})^{-1}(C)=\varphi(C)
-%		=\int_Cp(z,y)\dif(\mu^T\times\nu^T)
-%	\end{equation*}
-%	由$C$的任意性及\cref{theo:RadonNikodym}可知$p$是所述联合分布关于$\mu^T\times\nu^T$的密度，(2)得证。\par
-	由\cref{theo:MarginalDensity}和\cref{prop:CountingMeasure}(2)可得：
-	\begin{gather*}
-		\begin{aligned}
-			&p(\seq{y}{T})=\int_{S^T}p(\seq{y}{T},\seq{z}{T})\dif\mu^T \\
-			=&\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
-		\end{aligned} \\
-		\begin{aligned}
-			&p(\seq{y}{T},z_i)=\int_{S^{T-1}}p(\seq{y}{T},\seq{z}{T})\dif\mu^{T-1} \\
-			=&\sum_{z_1=1}^{K}\cdots\sum_{z_{i-1}=1}^{K}\sum_{z_{i+1}=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
-		\end{aligned}
-	\end{gather*}
-	根据\cref{prop:ConditionalProbabilityDensity}(1)可知：
-	\begin{align*}
-		&P(z_i\mid\seq{y}{T})=\frac{p(\seq{y}{T},z_i)}{p(\seq{y}{T})} \\
-		=&\frac{\sum\limits_{z_1=1}^{K}\cdots\sum\limits_{z_{i-1}=1}^{K}\sum\limits_{z_{i+1}=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}\prod\limits_{t=1}^{T}p_{z_t}(y_t)}{\sum\limits_{z_1=1}^{K}\sum\limits_{z_2=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}\prod\limits_{t=1}^{T}p_{z_t}(y_t)}
-	\end{align*}\par
-	(3)由(2)、\cref{prop:ConditionalProbabilityDensity}(1)和\cref{prop:CountingMeasure}(2)即可得到。
-\end{proof}
-
-\subsection{Forward算法}
-由\cref{prop:HMM}(2)(3)可知无论是计算隐藏状态的后验概率，还是构造$Q$函数，都需要计算：
-\begin{equation*}
-	\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
-\end{equation*}
-直接按照公式计算将导致时间复杂度随$T$呈指数增长，这使得EM算法在较长观测序列下难以实际应用。\par
-为了降低时间复杂度，我们提前计算重复项并保存。注意到：
-\begin{equation*}
-	\sum_{z_2=1}^{K}\sum_{z_3=1}^{K}\cdots\sum_{z_T=1}^{K}\left[\sum_{z_1=1}^{K}\pi_{z_1}a_{z_1z_2}p_{z_1}(y_1)\right]\prod_{t=3}^{T}a_{z_{t-1}z_t}\prod_{t=2}^{T}p_{z_t}(y_t)
-\end{equation*}
-由于方括号内的求和仅依赖于$z_2$，因此可以预先计算并保存其在$z_2=1,2,\dots,K$时的取值。上述过程需要$\operatorname{O}(K^2)$的计算量，而剩余的$T-1$重求和涉及$K^{T-1}$种状态组合，因此上述方法可以将时间复杂度由$\operatorname{O}(K^T)$降低至$\operatorname{O}(K^{T-1}+K^2)$。\par
-进一步考虑关于$z_2$的求和，类似地可以将原式整理为：
-\begin{equation*}
-	\sum_{z_3=1}^{K}\sum_{z_4=1}^{K}\cdots\sum_{z_T=1}^{K}\sum_{z_2=1}^{K}\left\{\left[\sum_{z_1=1}^{K}\pi_{z_1}a_{z_1z_2}p_{z_1}(y_1)\right]a_{z_2z_3}p_{z_2}(y_2)\right\}\prod_{t=4}^{T}a_{z_{t-1}z_t}\prod_{t=3}^{T}p_{z_t}(y_t)
-\end{equation*}
-若预先计算大括号内的求和并保存其在$z_3=1,2,\dots,K$时的取值，时间复杂度可以从$\operatorname{O}(K^{T-1}+K^2)$进一步降低至$\operatorname{O}(K^{T-2}+2K^2)$。\par
-根据上述推导可以得到\cref{alg:Forward}，其时间复杂度为$\operatorname{O}(TK^2)$。
-\begin{algorithm}[H]
-	\caption{Forward Algorithm}
-	\label{alg:Forward}
-	\begin{algorithmic}[1]
-		\Require Observations $\seq{y}{T}$, initial probabilities $\pi_k$, transition probabilities $a_{jk}$, probability densities $p_k$
-		\Ensure Marginal density $p(\seq{y}{T})$
-		\For{$k=1,2,\dots,K$}\Comment{Initialization}
-		\State $\alpha_1(k)\gets\pi_kp_k(y_1)$
-		\EndFor
-		\For{$t=2,3,\dots,T$}\Comment{Recursion}
-		\For{$k=1,2,\dots,K$}
-		\State $\alpha_t(k)\gets p_k(y_t)\sum\limits_{i=1}^{K}\alpha_{t-1}(i)a_{ik}$
-		\EndFor
-		\EndFor
-		\State \Return $p(\seq{y}{T})=\sum\limits_{k=1}^{K}\alpha_T(k)$
-	\end{algorithmic}
-\end{algorithm}
-
-\subsection{Backward算法}
-由\cref{prop:HMM}(2)可知计算$P(z_i\mid\seq{y}{T})$需要求：
-\begin{align*}
-	&\sum_{z_1=1}^{K}\cdots\sum_{z_{i-1}=1}^{K}\sum_{z_{i+1}=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t) \\
-	=&\left[\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_{i-1}=1}^{K}\pi_{z_1}\prod_{t=2}^{i}a_{z_{t-1}z_t}\prod_{t=1}^{i}p_{z_t}(y_t)\right] \\
-	&\cdot\left[\sum_{z_{i+1}=1}^{K}\sum_{z_{i+2}=1}^{K}\cdots\sum_{z_T=1}^{K}\prod_{t=i+1}^{T}a_{z_{t-1}z_t}\prod_{t=i+1}^{T}p_{z_t}(y_t)\right]
-\end{align*}
-前一式即为Forward算法中的$\alpha_{i-1}(z_i)$，后一式的计算仍有时间复杂度过高的问题。与Forward算法同理可知：
-\begin{align*}
-	&\sum_{z_{i+1}=1}^{K}\sum_{z_{i+2}=1}^{K}\cdots\sum_{z_T=1}^{K}\prod_{t=i+1}^{T}a_{z_{t-1}z_t}\prod_{t=i+1}^{T}p_{z_t}(y_t) \\
-	=&\sum_{z_{i+1}=1}^{K}\sum_{z_{i+2}=1}^{K}\cdots\sum_{z_{T-1}=1}^{K}\prod_{t=i+1}^{T-1}a_{z_{t-1}z_t}\prod_{t=i+1}^{T-1}p_{z_t}(y_t)\left[\sum_{z_T=1}^{K}a_{z_{T-1}z_T}p_{z_T}(y_T)\right] \\
-	=&\sum_{z_{i+1}=1}^{K}\sum_{z_{i+2}=1}^{K}\cdots\sum_{z_{T-2}=1}^{K}\prod_{t=i+1}^{T-2}a_{z_{t-1}z_t}\prod_{t=i+1}^{T-2}p_{z_t}(y_t) \\
-	&\sum_{z_{T-1}=1}^{K}\left\{a_{z_{T-2}z_{T-1}}p_{z_{T-1}}(y_{T-1})\left[\sum_{z_T=1}^{K}a_{z_{T-1}z_T}p_{z_T}(y_T)\right]\right\}
-\end{align*}
-于是可以得到\cref{alg:Backward}，其时间复杂度同样为$\operatorname{O}(TK^2)$。
-\begin{algorithm}[H]
-	\caption{Backward Algorithm}
-	\label{alg:Backward}
-	\begin{algorithmic}[1]
-		\Require Observations $\seq{y}{T}$, transition probabilities $a_{kj}$, probability densities $p_j$
-		\Ensure Backward variables $\beta_t(k)$
-		\For{$k=1,2,\dots,K$}\Comment{Initialization}
-		\State $\beta_T(k)\gets 1$
-		\EndFor
-		\For{$t=T-1,T-2,\dots,1$}\Comment{Recursion}
-		\For{$k=1,2,\dots,K$}
-		\State $\beta_t(k)\gets\sum\limits_{i=1}^{K}a_{ki}p_i(y_{t+1})\beta_{t+1}(i)$
-		\EndFor
-		\EndFor
-		\State \Return $\{\beta_t(k)\}_{t=1,\ldots,T;\,k=1,\ldots,K}$
-	\end{algorithmic}
-\end{algorithm}
-
-%\subsection{Baum-Welch算法}
-%由\cref{prop:HMM}(3)可知EM算法需要处理：
-%\begin{equation*}
-%	\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}^{(m)}\prod_{t=2}^{T}a_{z_{t-1}z_t}^{(m)}\prod_{t=1}^{T}p_{z_t}^{(m)}(y_t)\left[\ln\pi_{z_1}+\sum_{t=2}^{T}\ln a_{z_{t-1}z_t}+\sum_{t=1}^{T}\ln p_{z_t}(y_t)\right]
-%\end{equation*}
-%\begin{property}\label{prop:ForwardBackward}
-%	\cref{alg:Forward}和\cref{alg:Backward}中的$\alpha_t(k)$与$\beta_t(k)$具有如下概率含义：
-%	\begin{equation*}
-%		\alpha_t(k)=p(\seq{y}{t},Z_t=k),\quad\beta_t(k)=p(y_{t+1},y_{t+2},\dots,y_T\mid Z_t=k)
-%	\end{equation*}
+%	则：
+%	\begin{enumerate}
+%		\item 对任意的$\seq{z}{T}\in S$和$\seq{A}{T}\in\mathscr{A}$，有：
+%		\begin{align*}
+%			&P(f_1\in A_1,f_2\in A_2,\dots,f_T\in A_T,Z_1=z_1,Z_2=z_2,\dots,Z_T=z_T) \\
+%			=&\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}Q_{z_t}(A_t)
+%		\end{align*}
+%		\item 若$\nu$是$(Y,\mathscr{A})$上的$\sigma$有限测度且$Q_k\ll\nu,\;k=1,2,\dots,K$，根据\cref{theo:RadonNikodym}，取非负有限的$p_k=\dfrac{\dif Q_k}{\dif\nu}$，设$\mu$为$(S,2^S)$上的计数测度，则$(Z_{1:T},f_{1:T})$具有相对于$\mu^T\times\nu^T$的联合密度：
+%		\begin{equation*}
+%			p(\seq{y}{T},\seq{z}{T})=\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
+%		\end{equation*}
+%		观测向量$f_{1:T}$具有相对于$\nu^T$的边际密度：
+%		\begin{equation*}
+%			p(\seq{y}{T})=\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
+%		\end{equation*}
+%		当$p(\seq{y}{T})>0$时EM算法E步的计算公式为：
+%		\begin{equation*}
+%			P(z_i\mid\seq{y}{T})=\frac{\sum\limits_{z_1=1}^{K}\cdots\sum\limits_{z_{i-1}=1}^{K}\sum\limits_{z_{i+1}=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}\prod\limits_{t=1}^{T}p_{z_t}(y_t)}{\sum\limits_{z_1=1}^{K}\sum\limits_{z_2=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}\prod\limits_{t=1}^{T}p_{z_t}(y_t)}
+%		\end{equation*}
+%		\item 当$p(\seq{y}{T})>0$时EM算法的$Q$函数为：
+%		\begin{align*}
+%			Q(\theta\mid\theta^{(m)})=\frac{\sum\limits_{z_1=1}^{K}\sum\limits_{z_2=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}^{(m)}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}^{(m)}\prod\limits_{t=1}^{T}p_{z_t}^{(m)}(y_t)\left[\ln\pi_{z_1}+\sum\limits_{t=2}^{T}\ln a_{z_{t-1}z_t}+\sum\limits_{t=1}^{T}\ln p_{z_t}(y_t)\right]}{\sum\limits_{z_1=1}^{K}\sum\limits_{z_2=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}^{(m)}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}^{(m)}\prod\limits_{t=1}^{T}p_{z_t}^{(m)}(y_t)}
+%		\end{align*}
+%	\end{enumerate}
 %\end{property}
 %\begin{proof}
-%	当$t=1$时，由\cref{prop:ConditionalProbabilityDensity}(1)可知：
-%	\begin{equation*}
-%		\alpha_1(k)=\pi_kp_k(y_1)=P(Z_1=k)p(y_1\mid Z_1=k)=p(y_1,Z_1=k)
-%	\end{equation*}
-%	假设$t$时成立，下面证明$t+1$时也成立。\par
-%	根据\cref{prop:HMM}(2)可得：
-%	\begin{equation*}
-%		p(\seq{y}{t+1},\seq{z}{t+1})=p(\seq{y}{t},\seq{z}{t})a_{z_tz_{t+1}}p_{z_{t+1}}(y_{t+1})
-%	\end{equation*}
-%	由\cref{theo:MarginalDensity}和\cref{prop:CountingMeasure}(2)可知：
+%	(1)若满足\cref{prop:ConditionalProbability}(1)的条件，由\cref{prop:SigmaField}(2)、\cref{prop:SimpleFunction}(1)、\cref{theo:MeasurableCountableIntegral}、\cref{prop:ConditionalExpectation}(3)、\cref{theo:ConditionalExpectationPullOut}、\cref{prop:MeasurableIntegral}(8)和\cref{prop:ConditionalProbability}(1)可得：
+%	\begin{align*}
+%		&P(f_1\in A_1,f_2\in A_2,\dots,f_T\in A_T,Z_1=z_1,Z_2=z_2,\dots,Z_T=z_T) \\
+%		=&\operatorname{E}\left\{I\left[x\in\left(\underset{i=1}{\overset{T}{\cap}}\{f_i\in A_i\}\right)\bigcap\left(\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\right]\right\} \\
+%		=&\operatorname{E}\left[I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{f_i\in A_i\}\right)I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\right] \\
+%		=&\operatorname{E}\left\{\operatorname{E}\left[I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{f_i\in A_i\}\right)I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\middle|\seq{Z}{T}\right]\right\} \\
+%		=&\operatorname{E}\left\{\operatorname{E}\left[I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{f_i\in A_i\}\right)\middle|\seq{Z}{T}\right]I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\right\} \\
+%		=&\operatorname{E}\left[P\left(\underset{i=1}{\overset{T}{\cap}}\{f_i\in A_i\}\mid\seq{Z}{T}\right)I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\right] \\
+%		=&\operatorname{E}\left[\prod_{t=1}^{T}Q_{Z_t}(A_t)I\left(x\in\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)\right] \\
+%		=&\prod_{t=1}^{T}Q_{z_t}(A_t)P\left(\underset{i=1}{\overset{T}{\cap}}\{Z_i=z_i\}\right)=\prod_{t=1}^{T}Q_{z_t}(A_t)\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}
+%	\end{align*}
+%	若不满足\cref{prop:ConditionalProbability}(1)的条件，根据\cref{prop:Measure}(3)（单调性）即可得出结论。\par
+%	(2)\info{有空证明}。\par
+%%	(2)记$z=(\seq{z}{T})\in S^T,\;y=(\seq{y}{T})\in Y^T$。由\cref{prop:CountingMeasure}(1)和\cref{theo:Fubini}(1)可知$\mu^T\times\nu^T$是$(S^T\times Y^T,2^{S^T}\times\mathscr{A}^T)$上的$\sigma$有限测度。记：
+%%	\begin{equation*}
+%%		p(z,y)=\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
+%%	\end{equation*}
+%%	先证明$p$的可测性。固定$u=(\seq{u}{T})\in S^T$。对$t=1,2,\dots,T$定义：
+%%	\begin{equation*}
+%%		r_t:S^T\times Y^T\to Y,\quad r_t(z,y)=y_t
+%%	\end{equation*}
+%%	$r_t$是到$Y^T$的投影映射与到第$t$个坐标的投影映射的复合，由\cref{prop:ProductSpaceProjectionMapping}和\cref{prop:MeasurableMapping}(2)可知$r_t$是从$(S^T\times Y^T,2^{S^T}\times\mathscr{A}^T)$到$(Y,\mathscr{A})$的可测映射。因为$p_{u_t}$是$(Y,\mathscr{A})$上的非负有限的可测函数，所以再次由\cref{prop:MeasurableMapping}(2)可知：
+%%	\begin{equation*}
+%%		(z,y)\mapsto p_{u_t}[r_t(z,y)]=p_{u_t}(y_t)
+%%	\end{equation*}
+%%	是$(S^T\times Y^T,2^{S^T}\times\mathscr{A}^T)$上的非负有限值可测函数。于是，由\cref{prop:MeasurableFunction}(5.b)反复应用于有限个因子可知：
+%%	\begin{equation*}
+%%		(z,y)\mapsto\prod_{t=1}^{T}p_{u_t}(y_t)
+%%	\end{equation*}
+%%	也是该空间上的非负有限值可测函数。\par
+%%	另一方面，因为$\{u\}\in2^{S^T}$且$Y^T\in\mathscr{A}^T$，由乘积$\sigma$域的定义可知$\{u\}\times Y^T\in2^{S^T}\times\mathscr{A}^T$。根据\cref{prop:SimpleFunction}(1)，该集合的指示函数：
+%%	\begin{equation*}
+%%		I_{\{u\}\times Y^T}(z,y)=I(z=u)
+%%	\end{equation*}
+%%	是可测函数。记常数$c_u\coloneq\pi_{u_1}\prod_{t=2}^{T}a_{u_{t-1}u_t}\in[0,1]$，常值函数$(z,y)\mapsto c_u$也是可测函数。因此，由\cref{prop:MeasurableFunction}(5.b)可知：
+%%	\begin{equation*}
+%%		(z,y)\mapsto I(z=u)c_u\prod_{t=1}^{T}p_{u_t}(y_t)
+%%	\end{equation*}
+%%	是该空间上的非负有限值可测函数。\par
+%%	由于$S^T$只有$K^T$个元素，对任意固定的$(z,y)\in S^T\times Y^T$，下面的和式中只有$u=z$时指示函数为$1$，其余项均为$0$，所以：
+%%	\begin{align*}
+%%		&\sum_{u\in S^T}I(z=u)c_u\prod_{t=1}^{T}p_{u_t}(y_t)\\
+%%		=&c_z\prod_{t=1}^{T}p_{z_t}(y_t)
+%%		=\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)=p(z,y)
+%%	\end{align*}
+%%	这里所有因子均为有限值，因而指示函数为$0$的项确实为$0$。由\cref{prop:MeasurableFunction}(5.a)，有限个可测函数之和仍然可测，故$p$是$(S^T\times Y^T,2^{S^T}\times\mathscr{A}^T)$上的非负可测函数。\par
+%%	下证$p$是$P(Z_{1:T},f_{1:T})^{-1}$关于$\mu^T\times\nu^T$的Radon-Nikodym导数。\par
+%%	因为$\mu^T$是$S^T$上的计数测度，并且对任意的$k\in S$有$\int_Yp_k\dif\nu=Q_k(Y)=1$，所以由(1)可得：
+%%	\begin{align*}
+%%		&\int_{S^T\times Y^T}p(z,y)\dif(\mu^T\times\nu^T)\\
+%%		=&\sum_{z\in S^T}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}
+%%		\prod_{t=1}^{T}\int_Yp_{z_t}(y_t)\dif\nu\\
+%%		=&\sum_{z\in S^T}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}
+%%		=\sum_{z\in S^T}P(Z_{1:T}=z)=1
+%%	\end{align*}
+%%	第一式到第二式所用的乘积积分公式，可先对非负简单函数由\cref{theo:Fubini}(1)中的矩形集测度公式验证，再对各因子取单调递增的非负简单函数逼近，由\cref{theo:LeviTheorem}得到；此处各因子的积分均为$1$，所以乘积中不存在$0\cdot(+\infty)$的问题。于是$p$的积分存在。对任意的$C\in2^{S^T}\times\mathscr{A}^T$，定义：
+%%	\begin{equation*}
+%%		\varphi(C)\coloneq\int_Cp(z,y)\dif(\mu^T\times\nu^T)
+%%	\end{equation*}
+%%	由\cref{prop:NonnegativeMeasurableIntegral}(2)和\cref{theo:MeasurableCountableIntegral}可知$\varphi$是$(S^T\times Y^T,2^{S^T}\times\mathscr{A}^T)$上的测度，又因为$\varphi(S^T\times Y^T)=1$，所以$\varphi$是概率测度。\par
+%%	任取$D\subseteq S^T$和$\seq{A}{T}\in\mathscr{A}$。由\cref{theo:Fubini}(2)、$p_k$的定义和(1)可得：
+%%	\begin{align*}
+%%		&\varphi(D\times A_1\times\cdots\times A_T)\\
+%%		=&\int_{D\times A_1\times\cdots\times A_T}p(z,y)\dif(\mu^T\times\nu^T)\\
+%%		=&\sum_{z\in D}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}
+%%		\prod_{t=1}^{T}\int_{A_t}p_{z_t}(y_t)\dif\nu\\
+%%		=&\sum_{z\in D}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}Q_{z_t}(A_t)\\
+%%		=&\sum_{z\in D}P(Z_{1:T}=z,f_1\in A_1,\dots,f_T\in A_T)\\
+%%		=&P(Z_{1:T}\in D,f_1\in A_1,\dots,f_T\in A_T)\\
+%%		=&P(Z_{1:T},f_{1:T})^{-1}(D\times A_1\times\cdots\times A_T)
+%%	\end{align*}
+%%	其中倒数第二个等式使用了不同隐藏路径对应的事件两两不交，以及概率测度的可加性。\par
+%%	由乘积$\sigma$域的定义，可测矩形集族：
+%%	\begin{equation*}
+%%		\{D\times A_1\times\cdots\times A_T:D\subseteq S^T,\;A_t\in\mathscr{A},\;t=1,2,\dots,T\}
+%%	\end{equation*}
+%%	是生成$2^{S^T}\times\mathscr{A}^T$的$\pi$系，并且包含$S^T\times Y^T$。$\varphi$与$P(Z_{1:T},f_{1:T})^{-1}$是两个概率测度，且在上述$\pi$系上一致，根据\cref{lem:PiExtensionMeasure}可知，对任意的$C\in2^{S^T}\times\mathscr{A}^T$有：
+%%	\begin{equation*}
+%%		P(Z_{1:T},f_{1:T})^{-1}(C)=\varphi(C)
+%%		=\int_Cp(z,y)\dif(\mu^T\times\nu^T)
+%%	\end{equation*}
+%%	由$C$的任意性及\cref{theo:RadonNikodym}可知$p$是所述联合分布关于$\mu^T\times\nu^T$的密度，(2)得证。\par
+%	由\cref{theo:MarginalDensity}和\cref{prop:CountingMeasure}(2)可得：
 %	\begin{gather*}
 %		\begin{aligned}
-%			&p(\seq{y}{t+1},Z_t=i,Z_{t+1}=k) \\
-%			=&\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_{t-1}=1}^{K}p(\seq{y}{t},Z_1=z_1,Z_2=z_2,\dots,Z_{t-1}=z_{t-1},Z_t=i)a_{ik}p_k(y_{t+1}) \\
-%			=&p(\seq{y}{t},Z_t=i)a_{ik}p_k(y_{t+1})
+%			&p(\seq{y}{T})=\int_{S^T}p(\seq{y}{T},\seq{z}{T})\dif\mu^T \\
+%			=&\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
 %		\end{aligned} \\
 %		\begin{aligned}
-%			&\alpha_{t+1}(k)=p_k(y_{t+1})\sum_{i=1}^{K}\alpha_t(i)a_{ik}=\sum_{i=1}^{K}p(\seq{y}{t},Z_t=i)a_{ik}p_k(y_{t+1}) \\
-%			=&\sum_{i=1}^{K}p(\seq{y}{t+1},Z_t=i,Z_{t+1}=k)=p(\seq{y}{t+1},Z_{t+1}=k)
+%			&p(\seq{y}{T},z_i)=\int_{S^{T-1}}p(\seq{y}{T},\seq{z}{T})\dif\mu^{T-1} \\
+%			=&\sum_{z_1=1}^{K}\cdots\sum_{z_{i-1}=1}^{K}\sum_{z_{i+1}=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
 %		\end{aligned}
-%	\end{gather*}\par
-%	当$t=T-1$时，
-%	\begin{equation*}
-%		\beta_t(k)=\sum_{i=1}^{K}a_{ki}p_i(y_{t+1})=\sum_{i=1}^{K}P(Z_T=i\mid Z_{T-1}=k)
-%	\end{equation*}
+%	\end{gather*}
+%	根据\cref{prop:ConditionalProbabilityDensity}(1)可知：
+%	\begin{align*}
+%		&P(z_i\mid\seq{y}{T})=\frac{p(\seq{y}{T},z_i)}{p(\seq{y}{T})} \\
+%		=&\frac{\sum\limits_{z_1=1}^{K}\cdots\sum\limits_{z_{i-1}=1}^{K}\sum\limits_{z_{i+1}=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}\prod\limits_{t=1}^{T}p_{z_t}(y_t)}{\sum\limits_{z_1=1}^{K}\sum\limits_{z_2=1}^{K}\cdots\sum\limits_{z_T=1}^{K}\pi_{z_1}\prod\limits_{t=2}^{T}a_{z_{t-1}z_t}\prod\limits_{t=1}^{T}p_{z_t}(y_t)}
+%	\end{align*}\par
+%	(3)由(2)、\cref{prop:ConditionalProbabilityDensity}(1)和\cref{prop:CountingMeasure}(2)即可得到。
 %\end{proof}
+%
+%\subsection{Forward算法}
+%由\cref{prop:HMM}(2)(3)可知无论是计算隐藏状态的后验概率，还是构造$Q$函数，都需要计算：
+%\begin{equation*}
+%	\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t)
+%\end{equation*}
+%直接按照公式计算将导致时间复杂度随$T$呈指数增长，这使得EM算法在较长观测序列下难以实际应用。\par
+%为了降低时间复杂度，我们提前计算重复项并保存。注意到：
+%\begin{equation*}
+%	\sum_{z_2=1}^{K}\sum_{z_3=1}^{K}\cdots\sum_{z_T=1}^{K}\left[\sum_{z_1=1}^{K}\pi_{z_1}a_{z_1z_2}p_{z_1}(y_1)\right]\prod_{t=3}^{T}a_{z_{t-1}z_t}\prod_{t=2}^{T}p_{z_t}(y_t)
+%\end{equation*}
+%由于方括号内的求和仅依赖于$z_2$，因此可以预先计算并保存其在$z_2=1,2,\dots,K$时的取值。上述过程需要$\operatorname{O}(K^2)$的计算量，而剩余的$T-1$重求和涉及$K^{T-1}$种状态组合，因此上述方法可以将时间复杂度由$\operatorname{O}(K^T)$降低至$\operatorname{O}(K^{T-1}+K^2)$。\par
+%进一步考虑关于$z_2$的求和，类似地可以将原式整理为：
+%\begin{equation*}
+%	\sum_{z_3=1}^{K}\sum_{z_4=1}^{K}\cdots\sum_{z_T=1}^{K}\sum_{z_2=1}^{K}\left\{\left[\sum_{z_1=1}^{K}\pi_{z_1}a_{z_1z_2}p_{z_1}(y_1)\right]a_{z_2z_3}p_{z_2}(y_2)\right\}\prod_{t=4}^{T}a_{z_{t-1}z_t}\prod_{t=3}^{T}p_{z_t}(y_t)
+%\end{equation*}
+%若预先计算大括号内的求和并保存其在$z_3=1,2,\dots,K$时的取值，时间复杂度可以从$\operatorname{O}(K^{T-1}+K^2)$进一步降低至$\operatorname{O}(K^{T-2}+2K^2)$。\par
+%根据上述推导可以得到\cref{alg:Forward}，其时间复杂度为$\operatorname{O}(TK^2)$。
+%\begin{algorithm}[H]
+%	\caption{Forward Algorithm}
+%	\label{alg:Forward}
+%	\begin{algorithmic}[1]
+%		\Require Observations $\seq{y}{T}$, initial probabilities $\pi_k$, transition probabilities $a_{jk}$, probability densities $p_k$
+%		\Ensure Marginal density $p(\seq{y}{T})$
+%		\For{$k=1,2,\dots,K$}\Comment{Initialization}
+%		\State $\alpha_1(k)\gets\pi_kp_k(y_1)$
+%		\EndFor
+%		\For{$t=2,3,\dots,T$}\Comment{Recursion}
+%		\For{$k=1,2,\dots,K$}
+%		\State $\alpha_t(k)\gets p_k(y_t)\sum\limits_{i=1}^{K}\alpha_{t-1}(i)a_{ik}$
+%		\EndFor
+%		\EndFor
+%		\State \Return $p(\seq{y}{T})=\sum\limits_{k=1}^{K}\alpha_T(k)$
+%	\end{algorithmic}
+%\end{algorithm}
+%
+%\subsection{Backward算法}
+%由\cref{prop:HMM}(2)可知计算$P(z_i\mid\seq{y}{T})$需要求：
+%\begin{align*}
+%	&\sum_{z_1=1}^{K}\cdots\sum_{z_{i-1}=1}^{K}\sum_{z_{i+1}=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}\prod_{t=2}^{T}a_{z_{t-1}z_t}\prod_{t=1}^{T}p_{z_t}(y_t) \\
+%	=&\left[\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_{i-1}=1}^{K}\pi_{z_1}\prod_{t=2}^{i}a_{z_{t-1}z_t}\prod_{t=1}^{i}p_{z_t}(y_t)\right] \\
+%	&\cdot\left[\sum_{z_{i+1}=1}^{K}\sum_{z_{i+2}=1}^{K}\cdots\sum_{z_T=1}^{K}\prod_{t=i+1}^{T}a_{z_{t-1}z_t}\prod_{t=i+1}^{T}p_{z_t}(y_t)\right]
+%\end{align*}
+%前一式即为Forward算法中的$\alpha_{i-1}(z_i)$，后一式的计算仍有时间复杂度过高的问题。与Forward算法同理可知：
+%\begin{align*}
+%	&\sum_{z_{i+1}=1}^{K}\sum_{z_{i+2}=1}^{K}\cdots\sum_{z_T=1}^{K}\prod_{t=i+1}^{T}a_{z_{t-1}z_t}\prod_{t=i+1}^{T}p_{z_t}(y_t) \\
+%	=&\sum_{z_{i+1}=1}^{K}\sum_{z_{i+2}=1}^{K}\cdots\sum_{z_{T-1}=1}^{K}\prod_{t=i+1}^{T-1}a_{z_{t-1}z_t}\prod_{t=i+1}^{T-1}p_{z_t}(y_t)\left[\sum_{z_T=1}^{K}a_{z_{T-1}z_T}p_{z_T}(y_T)\right] \\
+%	=&\sum_{z_{i+1}=1}^{K}\sum_{z_{i+2}=1}^{K}\cdots\sum_{z_{T-2}=1}^{K}\prod_{t=i+1}^{T-2}a_{z_{t-1}z_t}\prod_{t=i+1}^{T-2}p_{z_t}(y_t) \\
+%	&\sum_{z_{T-1}=1}^{K}\left\{a_{z_{T-2}z_{T-1}}p_{z_{T-1}}(y_{T-1})\left[\sum_{z_T=1}^{K}a_{z_{T-1}z_T}p_{z_T}(y_T)\right]\right\}
+%\end{align*}
+%于是可以得到\cref{alg:Backward}，其时间复杂度同样为$\operatorname{O}(TK^2)$。
+%\begin{algorithm}[H]
+%	\caption{Backward Algorithm}
+%	\label{alg:Backward}
+%	\begin{algorithmic}[1]
+%		\Require Observations $\seq{y}{T}$, transition probabilities $a_{kj}$, probability densities $p_j$
+%		\Ensure Backward variables $\beta_t(k)$
+%		\For{$k=1,2,\dots,K$}\Comment{Initialization}
+%		\State $\beta_T(k)\gets 1$
+%		\EndFor
+%		\For{$t=T-1,T-2,\dots,1$}\Comment{Recursion}
+%		\For{$k=1,2,\dots,K$}
+%		\State $\beta_t(k)\gets\sum\limits_{i=1}^{K}a_{ki}p_i(y_{t+1})\beta_{t+1}(i)$
+%		\EndFor
+%		\EndFor
+%		\State \Return $\{\beta_t(k)\}$
+%	\end{algorithmic}
+%\end{algorithm}
+%
+%%\subsection{Baum-Welch算法}
+%%由\cref{prop:HMM}(3)可知EM算法需要处理：
+%%\begin{equation*}
+%%	\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_T=1}^{K}\pi_{z_1}^{(m)}\prod_{t=2}^{T}a_{z_{t-1}z_t}^{(m)}\prod_{t=1}^{T}p_{z_t}^{(m)}(y_t)\left[\ln\pi_{z_1}+\sum_{t=2}^{T}\ln a_{z_{t-1}z_t}+\sum_{t=1}^{T}\ln p_{z_t}(y_t)\right]
+%%\end{equation*}
+%%\begin{property}\label{prop:ForwardBackward}
+%%	\cref{alg:Forward}和\cref{alg:Backward}中的$\alpha_t(k)$与$\beta_t(k)$具有如下概率含义：
+%%	\begin{equation*}
+%%		\alpha_t(k)=p(\seq{y}{t},Z_t=k),\quad\beta_t(k)=p(y_{t+1},y_{t+2},\dots,y_T\mid Z_t=k)
+%%	\end{equation*}
+%%\end{property}
+%%\begin{proof}
+%%	当$t=1$时，由\cref{prop:ConditionalProbabilityDensity}(1)可知：
+%%	\begin{equation*}
+%%		\alpha_1(k)=\pi_kp_k(y_1)=P(Z_1=k)p(y_1\mid Z_1=k)=p(y_1,Z_1=k)
+%%	\end{equation*}
+%%	假设$t$时成立，下面证明$t+1$时也成立。\par
+%%	根据\cref{prop:HMM}(2)可得：
+%%	\begin{equation*}
+%%		p(\seq{y}{t+1},\seq{z}{t+1})=p(\seq{y}{t},\seq{z}{t})a_{z_tz_{t+1}}p_{z_{t+1}}(y_{t+1})
+%%	\end{equation*}
+%%	由\cref{theo:MarginalDensity}和\cref{prop:CountingMeasure}(2)可知：
+%%	\begin{gather*}
+%%		\begin{aligned}
+%%			&p(\seq{y}{t+1},Z_t=i,Z_{t+1}=k) \\
+%%			=&\sum_{z_1=1}^{K}\sum_{z_2=1}^{K}\cdots\sum_{z_{t-1}=1}^{K}p(\seq{y}{t},Z_1=z_1,Z_2=z_2,\dots,Z_{t-1}=z_{t-1},Z_t=i)a_{ik}p_k(y_{t+1}) \\
+%%			=&p(\seq{y}{t},Z_t=i)a_{ik}p_k(y_{t+1})
+%%		\end{aligned} \\
+%%		\begin{aligned}
+%%			&\alpha_{t+1}(k)=p_k(y_{t+1})\sum_{i=1}^{K}\alpha_t(i)a_{ik}=\sum_{i=1}^{K}p(\seq{y}{t},Z_t=i)a_{ik}p_k(y_{t+1}) \\
+%%			=&\sum_{i=1}^{K}p(\seq{y}{t+1},Z_t=i,Z_{t+1}=k)=p(\seq{y}{t+1},Z_{t+1}=k)
+%%		\end{aligned}
+%%	\end{gather*}\par
+%%	当$t=T-1$时，
+%%	\begin{equation*}
+%%		\beta_t(k)=\sum_{i=1}^{K}a_{ki}p_i(y_{t+1})=\sum_{i=1}^{K}P(Z_T=i\mid Z_{T-1}=k)
+%%	\end{equation*}
+%%\end{proof}

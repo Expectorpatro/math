@@ -51,7 +51,7 @@
 			\draw[dashed, gray] (axis cs:0.5,0) -- (axis cs:0.5,1);
 		\end{axis}
 	\end{tikzpicture}
-	\caption{二分类样本的信息熵。$p=0.5$时两类样本数量相同，信息熵达到最大值。}
+	\caption{二分类样本的信息熵。}
 \end{figure}
 \subsubsection{Gini系数}
 \begin{definition}
@@ -79,9 +79,6 @@
 		\operatorname{Gini}(\mathcal{D})=1-\sum_{i=1}^{K}p_i^2\leqslant1-\frac{1}{K}\qedhere
 	\end{equation*}
 \end{proof}
-\begin{note}
-	由\cref{prop:GiniIndex}(1)(2)可以看出Gini指数可以用来刻画样本类别分布的不纯度。当所有样本属于同一类别时$\operatorname{Gini}(\mathcal{D})=0$，表示完全纯净；当类别分布均匀时$\operatorname{Gini}(\mathcal{D})$达到最大值，表示类别混杂程度最高。
-\end{note}
 对于二分类样本，Gini指数可写为$G(p)=1-p^2-(1-p)^2=2p(1-p)$。它与信息熵具有相同的对称性，但计算形式更简单。
 \begin{figure}[H]
 	\centering
@@ -100,7 +97,7 @@
 			\draw[dashed, gray] (axis cs:0.5,0) -- (axis cs:0.5,0.5);
 		\end{axis}
 	\end{tikzpicture}
-	\caption{二分类样本的Gini指数。节点越接近单一类别，Gini指数越接近$0$。}
+	\caption{二分类样本的Gini指数。}
 \end{figure}
 
 \subsection{决策树}
@@ -202,9 +199,9 @@
 \end{equation*}\par
 在回归问题中，同一个叶节点中的样本共享一个常数预测值$\hat{c}_t$：
 \begin{equation*}
-	\hat{y}(x)=\hat{c}_t,\;x\in R_t
+	\hat{y}(x)=\hat{c}_t
 \end{equation*}
-根据所选择的损失函数，$\hat{c}_t$可以取节点中响应变量的均值、中位数或者其他适当的统计量，原则是使得损失函数值最小。\par
+根据所选择的损失函数，$\hat{c}_t$可以取节点中响应变量的均值、中位数或者其他适当的统计量，原则是使得该叶节点的经验风险值最小。\par
 由此可见，一个判断规则是否合理，关键在于它是否将具有相似响应结果的样本分到一起。对于分类树，我们希望同一节点中的样本尽可能属于相同类别；对于回归树，我们希望同一节点中的响应值尽可能接近。换言之，决策树需要寻找能够使子节点中的响应变量更加同质的判断规则。\par
 为了比较不同判断规则的优劣，首先需要度量一个节点中的响应变量究竟有多混杂。这个量称为\gls{NodeImpurity}。
 \subsubsection{节点不纯度}
@@ -309,7 +306,7 @@
 \begin{equation*}
 	\left\{\frac{v_r+v_{r+1}}{2}:r=1,2,\dots,q-1\right\}
 \end{equation*}
-为了避免产生仅包含极少量样本的子节点，还可以要求\footnote{这其实是树模型的一个正则化手段，在下一小节我们会提到，此处可以暂时跳过回头再看。}：
+为了避免产生仅包含极少量样本的子节点（若针对极少量样本构造单独的决策路径，则所得到的决策规则可能仅反映这些样本的特异性，而不具有普适性，此时模型过拟合的风险较大），还可以要求：
 \begin{equation*}
 	|\mathcal{D}_L(s)|\geqslant N_{\mathrm{leaf}},\quad|\mathcal{D}_R(s)|\geqslant N_{\mathrm{leaf}}
 \end{equation*}
@@ -532,7 +529,7 @@
 \gls{GBDT}采用逐步构建加法模型的方式：先给出一个简单的初始预测，再依次加入若干棵回归树，使每棵新树针对当前模型预测不足的部分进行修正。因此，随着回归树逐棵加入，模型的预测结果也不断得到改进。\par
 在加入任何回归树之前，模型尚未利用样本特征，因而无法对不同样本作出区分。此时，最自然的做法是令所有样本共享同一个常数预测，并选择使训练集经验风险最小的常数作为模型的初始值：
 \begin{equation*}
-	F_0(x)\equiv c_0,\quad c_0\in\underset{c\in\mathbb{R}}{\arg\min}\frac{1}{n}\sum_{i=1}^{n}L(y_i,c)
+	F_0(x)\equiv c_0,\quad c_0\in\underset{c\in\mathbb{R}}{\arg\min}\;\frac{1}{n}\sum_{i=1}^{n}L(y_i,c)
 \end{equation*}\par
 设第$b$轮开始时已有模型为$F_{b-1}$，新树将特征空间划分为$J_b$个叶节点区域$\{R_{jb}\}_{j=1}^{J_b}$。若$x_i\in R_{jb}$，则新树为样本$x_i$提供同一个新增值$\gamma_{jb}$，使其预测由$F_{b-1}(x_i)$变为$F_{b-1}(x_i)+\gamma_{jb}$。由于该区域中的所有样本必须共享这个新增值，$\gamma_{jb}$应当使这些样本更新后的总损失最小，即：
 \begin{equation*}
@@ -579,7 +576,7 @@
 		
 		\Ensure Additive model $F_{\hat{b}}(x)$
 		
-		\State Initialize the model prediction with an optimal constant $F_0(x)\equiv c_0$ for all samples, which means that $c_0\in\underset{c\in\mathbb{R}}{\arg\min}\dfrac{1}{n}\sum\limits_{i=1}^nL(y_i,c)$
+		\State Initialize the model prediction with an optimal constant $F_0(x)\equiv c_0$ for all samples, which means that $c_0\in\underset{c\in\mathbb{R}}{\arg\min}\;\dfrac{1}{n}\sum\limits_{i=1}^nL(y_i,c)$
 		
 		\State $\hat{b}\gets 0$, $c_{\mathrm{stop}}\gets 0$, $R_{\mathrm{best}}\gets +\infty$
 		
@@ -621,12 +618,12 @@
 		\State \Return $F_{\hat{b}}(x)$
 	\end{algorithmic}
 \end{algorithm}
-上述算法引入了\gls{EarlyStopping}机制。树的数量$B$通常无法预先确定，$B$过小时模型可能尚未充分拟合，$B$过大时后续树又会逐渐拟合训练数据中的噪声，导致过拟合。因此，算法将$B$仅作为最大迭代次数，并根据验证损失决定实际拟合的树数。
+上述算法引入了\gls{EarlyStopping}机制。树的数量$B$通常无法预先确定，$B$过小时模型可能尚未充分拟合，$B$过大时后续树又会逐渐拟合训练数据中的噪声，导致过拟合。实际操作中一般会设定一个比较大的$B$，将$B$仅作为最大迭代次数，并根据验证损失决定实际拟合的树数。
 
 \subsection{XGBoost}
 XGBoost继承了GBDT逐步加法优化的基本思想，但进一步对每一轮新增树的学习过程进行了更精细的刻画。\par
 \subsubsection{正则化}
-与传统GBDT主要关注经验损失的下降不同，XGBoost在目标函数中显式加入了对新增树复杂度的正则化惩罚，从而将第$b$轮的优化目标写为：
+XGBoost在目标函数中显式加入了对新增树复杂度的正则化惩罚，从而将第$b$轮的优化目标写为：
 \begin{equation*}
 	L^{(b)}=\sum_{i=1}^{n}L[y_i,F_{b-1}(x_i)+f_b(x_i)]+\Omega(f_b)
 \end{equation*}
@@ -718,7 +715,7 @@ XGBoost继承了GBDT逐步加法优化的基本思想，但进一步对每一轮
 		
 		\Ensure Additive model $\hat y_{\hat b}(x)$
 		
-		\State Initialize the model prediction with an optimal constant $F_0(x)\equiv c_0$ for all samples, which means that $c_0\in\underset{c\in\mathbb{R}}{\arg\min}\frac{1}{n}\sum\limits_{i=1}^nL(y_i,c)$
+		\State Initialize the model prediction with an optimal constant $F_0(x)\equiv c_0$ for all samples, which means that $c_0\in\underset{c\in\mathbb{R}}{\arg\min}\;\dfrac{1}{n}\sum\limits_{i=1}^nL(y_i,c)$
 		
 		\State $\hat b\gets 0$, $c_{\mathrm{stop}}\gets 0$, $R_{\mathrm{best}}\gets +\infty$
 		

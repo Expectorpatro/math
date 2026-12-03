@@ -1,99 +1,102 @@
 \section{多重假设检验}
+设$(X,\mathscr{A},\mathscr{P})$是统计结构，$f$是从$(X,\mathscr{A})$到$(Y,\mathscr{B})$的可测映射，$\seq{f}{n}$为$f$的独立同分布副本。现在用同一组样本同时检验$m$个原假设：
+\begin{equation*}
+	H_{0i}:Pf^{-1}\in\mathscr{P}_{0i},\quad \mathscr{P}_{0i}\subseteq\mathscr{P}_f,\quad i=1,2,\dots,m.
+\end{equation*}
+固定$P\in\mathscr{P}$，记$I_0=\{i:Pf^{-1}\in\mathscr{P}_{0i}\},\;m_0=|I_0|$。于是$m$个原假设中有$m_0$个为真，其余$m-m_0$个为假。由样本可以确定拒绝了哪些原假设，但通常不知道其中哪些为真。
+
+\subsection{族错误率与错误检出率}
+\begin{definition}
+	设$\varphi_i$为第$i$个原假设对应的非随机化检验函数，记：
+	\begin{equation*}
+		V=\sum_{i\in I_0}\varphi_i(\seq{f}{n}),\quad
+		S=\sum_{i\notin I_0}\varphi_i(\seq{f}{n}),\quad R=V+S.
+	\end{equation*}
+	其中$V$为被错误拒绝的原假设个数，$S$为被正确拒绝的原假设个数，$R$为总拒绝数。称$\operatorname{FWER}(P)\coloneq P(V\geqslant1)$为\gls{FWER}。当$R>0$时，被拒绝的原假设中有$V/R$的比例为真；当$R=0$时，约定该比例为$0$。称这一比例的期望：
+	\begin{equation*}
+		\operatorname{FDR}(P)\coloneq\operatorname{E}_P\left(\frac{V}{\max\{R,1\}}\right)
+	\end{equation*}
+	为\gls{FDR}。给定$\alpha\in(0,1)$，若对任意的$P\in\mathscr{P}$均有$\operatorname{FWER}(P)\leqslant\alpha$，则称该方法在水平$\alpha$下控制族错误率。错误检出率的控制同理定义。
+\end{definition}
 \begin{property}
-	若控制每一次假设检验的显著性水平为$\alpha$，$n$次独立假设检验中至少犯一次第一次错误的概率为$1-(1-\alpha)^n$。
+	对于上述$m$个检验，有：
+	\begin{enumerate}
+		\item $\operatorname{FDR}(P)\leqslant\operatorname{FWER}(P)$。当所有原假设均为真时，等号成立；
+		\item 若各真原假设的拒绝事件相互独立，且各自被拒绝的概率均不超过$\alpha$，则$\operatorname{FWER}(P)\leqslant1-(1-\alpha)^{m_0}$。当各真原假设被拒绝的概率均等于$\alpha$时，等号成立。
+	\end{enumerate}
 \end{property}
 \begin{proof}
-	此时一次第一类错误都没犯的概率为$(1-\alpha)^n$。
+	(1)因为$0\leqslant V\leqslant R$，所以$V/\max\{R,1\}\leqslant I_{\{V\geqslant1\}}$，两边取期望即得结论。当所有原假设均为真时，$V=R$，于是两边逐点相等。\par
+	(2)记$A_i=\{\varphi_i(\seq{f}{n})=1\}$。由独立性可得：
+	\begin{equation*}
+		P(V=0)=P\left(\bigcap_{i\in I_0}A_i^c\right)
+		=\prod_{i\in I_0}[1-P(A_i)]\geqslant(1-\alpha)^{m_0}.
+	\end{equation*}
+	注意到$\operatorname{FWER}(P)=1-P(V=0)$即可得出结论。
 \end{proof}
-设$n$个原假设中有$n_0$个为真，$n_0$个为假。记试验中被错误拒绝的假设个数为$V$，被正确拒绝的假设个数为$S$，总拒绝数为$R=V+S$。
-\begin{definition}
-	称$P(V\geqslant1)$为\gls{FWER}。
-\end{definition}
-\begin{definition}
-	称：
-	\begin{equation*}
-		\operatorname{E}\left(\frac{V}{\max\{R,1\}}\right)
-	\end{equation*}
-	为\gls{FDR}。
-\end{definition}
-\begin{method}[BonFerroni]
-	由\cref{prop:Measure}(3)（次有限可加性）可知，将$n$个假设检验问题中单个假设检验的显著性水平设置为$\dfrac{\alpha}{n}$，即可保证FWER小于$\alpha$。
-\end{method}
-\begin{method}[Benjamini--Hochberg]
-	设$n$个假设检验对应的$p$值为$p_1,p_2\dots,p_n$，将其从小到大排序为$p_{(1)}\leqslant p_{(2)}\leqslant\cdots\leqslant p_{(n)}$。给定目标水平$\alpha$，取最大的$k$使得：
-	\begin{equation*}
-		p_{(k)}\leqslant\frac{k}{n}\alpha
-	\end{equation*}
-	则拒绝$H_{(1)},H_{(2)}\dots,H_{(k)}$。若各真原假设对应的$p$值独立且服从$U(0,1)$，并且与其余$p$值独立，则此时的FDR不超过$\alpha$。
+例如，当$20$个原假设均为真，各检验独立且犯第一类错误的概率均为$0.05$时，至少错误拒绝一个原假设的概率为$1-0.95^{20}\approx0.642$。若希望把这个概率控制在$0.05$以内，就需要重新选取各检验的拒绝域。
+
+\subsection{基于$p$值的多重检验}
+沿用前文$p$值的定义，记$p_i(\seq{f}{n})$为第$i$个检验的$p$值，$p_i(\seq{y}{n})$为其在观测样本$(\seq{y}{n})$处的取值。下文将$p_i(\seq{f}{n})$简记为$p_i$。对于$i\in I_0$有：
+\begin{equation*}
+	\forall\;t\in[0,1],\quad P(p_i\leqslant t)\leqslant t.
+\end{equation*}
+事实上，记第$i$个检验在水平$u$下的拒绝域为$W_{i,u}$。当$0\leqslant t<u\leqslant1$时，由$p$值的下确界定义和拒绝域的单调性可得$\{p_i\leqslant t\}\subseteq\{(\seq{f}{n})\in W_{i,u}\}$，所以$P(p_i\leqslant t)\leqslant(Pf^{-1})^n(W_{i,u})\leqslant u$。令$u\downarrow t$即得$t<1$时的不等式，$t=1$时显然成立。
+
+\begin{method}[Bonferroni]
+	给定$\alpha\in(0,1)$，若$p_i(\seq{y}{n})\leqslant\alpha/m$，则拒绝$H_{0i}$。该方法在水平$\alpha$下控制族错误率。
 \end{method}
 \begin{proof}
-	记$I_0$为真原假设的指标集合，$m_0=|I_0|$。对每个$i\in I_0$，记$R^{(-i)}$为删去$p_i$之后，其余$n-1$个$p$值按同一Benjamini--Hochberg规则所产生的拒绝数。由逐步上升法的结构可知，若第$i$个真原假设被错误拒绝且$R=r$，则必有
+	由\cref{prop:Measure}(3)（次有限可加性）及真原假设下$p$值的性质可得：
 	\begin{equation*}
-		p_i\leqslant \frac{r}{n}\alpha
+		\operatorname{FWER}(P)=P\left(\bigcup_{i\in I_0}\{p_i\leqslant\alpha/m\}\right)
+		\leqslant\sum_{i\in I_0}P(p_i\leqslant\alpha/m)
+		\leqslant\frac{m_0}{m}\alpha\leqslant\alpha.\qedhere
 	\end{equation*}
-	并且
+\end{proof}
+
+若只要求控制错误检出率，则可以根据$p$值的排序选取拒绝阈值。对给定的观测值$(\seq{y}{n})$，将$m$个$p_i(\seq{y}{n})$从小到大排列，记第$j$个为$p_{(j)}(\seq{y}{n})$。给定临界值$0<t_1\leqslant\cdots\leqslant t_m<1$，取：
+\begin{equation*}
+	k=\max\big(\{j:p_{(j)}(\seq{y}{n})\leqslant t_j,\;1\leqslant j\leqslant m\}\cup\{0\}\big).
+\end{equation*}
+若$k=0$，则不拒绝任何原假设；若$k>0$，则拒绝所有满足$p_i(\seq{y}{n})\leqslant t_k$的$H_{0i}$。此时恰有$k$个拒绝：前$k$个$p$值均不超过$t_k$，而若$k<m$且$p_{(k+1)}(\seq{y}{n})\leqslant t_k$，则$p_{(k+1)}(\seq{y}{n})\leqslant t_{k+1}$，与$k$的最大性矛盾。因此$k$是拒绝数$R$在$(\seq{y}{n})$处的取值。下文记$p_{(j)}(\seq{f}{n})$为$p_{(j)}$。
+
+\begin{method}[Benjamini--Hochberg]
+	给定$\alpha\in(0,1)$，在上述规则中取$t_j=j\alpha/m$。若每个$i\in I_0$对应的$p_i$均与其余$m-1$个$p$值组成的随机向量独立，则$\operatorname{FDR}(P)\leqslant m_0\alpha/m\leqslant\alpha$。
+\end{method}
+\begin{proof}
+	任取$i\in I_0$，记$A_i$为拒绝$H_{0i}$的事件。将$p_i$换成$0$，保持其余$p$值与全部临界值不变，记重新应用上述规则得到的拒绝数为$R_i$。因为$R_i$仅由其余$p$值决定，所以$R_i$与$p_i$独立。下证对$r=1,2,\dots,m$有：
 	\begin{equation*}
-		R^{(-i)}=r-1
+		A_i\cap\{R=r\}=\{p_i\leqslant t_r\}\cap\{R_i=r\}.
 	\end{equation*}
-	于是
+	对任意的$j$，条件$p_{(j)}\leqslant t_j$等价于至少有$j$个$p$值不超过$t_j$。当$p_i\leqslant t_r$时，对每个$j\geqslant r$都有$p_i\leqslant t_j$，故将$p_i$换成$0$不改变上述计数。于是原序列与替换后的序列在第$r$个条件是否成立、其后各条件是否成立上完全一致。结合$R=r$时拒绝$H_{0i}$当且仅当$p_i\leqslant t_r$，即得所需的事件等式。\par
+	由$V=\sum_{i\in I_0}I_{A_i}$及上述独立性可得：
 	\begin{align*}
-		\mathrm{FDR}
-		&=E\left(\frac{V}{R\vee1}\right)\\
-		&=\sum_{i\in I_0}E\left(\frac{\mathbf{1}\{p_i\text{被拒绝}\}}{R\vee1}\right)\\
-		&=\sum_{i\in I_0}\sum_{r=1}^n\frac1rP\left(p_i\leqslant \frac{r}{n}\alpha,R=r\right)\\
-		&\leqslant \sum_{i\in I_0}\sum_{r=1}^n\frac1rP\left(p_i\leqslant \frac{r}{n}\alpha,R^{(-i)}=r-1\right)
+		\operatorname{FDR}(P)
+		&=\sum_{i\in I_0}\sum_{r=1}^m\frac{1}{r}P(A_i\cap\{R=r\})\\
+		&=\sum_{i\in I_0}\sum_{r=1}^m\frac{1}{r}P(p_i\leqslant t_r)P(R_i=r)\\
+		&\leqslant\sum_{i\in I_0}\frac{\alpha}{m}\sum_{r=1}^m P(R_i=r)
+		=\frac{m_0}{m}\alpha.
 	\end{align*}
-	若各真原假设对应的$p$值独立且服从$U(0,1)$，并且与其余$p$值独立，则
-	\begin{align*}
-		\mathrm{FDR}
-		&\leqslant \sum_{i\in I_0}\sum_{r=1}^n\frac1rP\left(p_i\leqslant \frac{r}{n}\alpha\right)P\left(R^{(-i)}=r-1\right)\\
-		&=\sum_{i\in I_0}\sum_{r=1}^n\frac1r\frac{r\alpha}{n}P\left(R^{(-i)}=r-1\right)\\
-		&=\sum_{i\in I_0}\frac{\alpha}{n}\sum_{r=1}^nP\left(R^{(-i)}=r-1\right)\\
-		&=\frac{m_0}{n}\alpha\\
-		&\leqslant \alpha
-	\end{align*}
-	故Benjamini--Hochberg方法在独立情形下控制FDR
+	最后一个等号是因为替换后至少有一个$p$值为$0$，所以$R_i\geqslant1$。若每个真原假设的$p$值在$[0,1]$上服从均匀分布，则$P(p_i\leqslant t_r)=t_r$，此时上述不等式取等号。
 \end{proof}
 
 \begin{method}[Benjamini--Yekutieli]
-	设$n$个假设检验对应的$p$值为$p_1,\dots,p_n$，将其从小到大排序为
-	\begin{equation*}
-		p_{(1)}\leqslant p_{(2)}\leqslant\cdots\leqslant p_{(n)}
-	\end{equation*}
-	记
-	\begin{equation*}
-		c_n=\sum_{j=1}^n\frac1j
-	\end{equation*}
-	给定目标水平$\alpha$，取最大的$k$使得
-	\begin{equation*}
-		p_{(k)}\leqslant \frac{k}{n\,c_n}\alpha
-	\end{equation*}
-	则拒绝
-	\begin{equation*}
-		H_{(1)},\dots,H_{(k)}
-	\end{equation*}
-	证明：Benjamini--Yekutieli证明了如下上界：对任意依赖结构，若采用Benjamini--Hochberg型逐步上升法，并以
-	\begin{equation*}
-		\alpha_i=\frac{i}{n}\gamma,\qquad i=1,\dots,n
-	\end{equation*}
-	作为临界值，则有
-	\begin{equation*}
-		\mathrm{FDR}\leqslant \frac{m_0}{n}\gamma c_n
-	\end{equation*}
-	现在取
-	\begin{equation*}
-		\gamma=\frac{\alpha}{c_n}
-	\end{equation*}
-	则对应临界值恰为
-	\begin{equation*}
-		\alpha_i=\frac{i}{n\,c_n}\alpha
-	\end{equation*}
-	于是
-	\begin{align*}
-		\mathrm{FDR}
-		&\leqslant \frac{m_0}{n}\frac{\alpha}{c_n}c_n\\
-		&=\frac{m_0}{n}\alpha\\
-		&\leqslant \alpha
-	\end{align*}
-	故Benjamini--Yekutieli方法在任意依赖结构下控制FDR
+	给定$\alpha\in(0,1)$，记$c_m=\sum_{j=1}^m1/j$，在上述规则中取$t_j=j\alpha/(mc_m)$。对$p$值的任意相依关系，均有$\operatorname{FDR}(P)\leqslant m_0\alpha/m\leqslant\alpha$。
 \end{method}
+\begin{proof}
+	仍记$A_i$为拒绝$H_{0i}$的事件。固定$i\in I_0$，令$B_1=\{p_i\leqslant t_1\}$，$B_j=\{t_{j-1}<p_i\leqslant t_j\},\;j=2,\dots,m$。当$A_i$发生时，$p_i\leqslant t_R$。若同时有$B_j$发生，则$R\geqslant j$，从而该次错误拒绝在错误拒绝比例中所占的份额$1/R\leqslant1/j$。于是：
+	\begin{equation*}
+		\operatorname{E}_P\left(\frac{I_{A_i}}{\max\{R,1\}}\right)
+		\leqslant\sum_{j=1}^m\frac{P(B_j)}{j}.
+	\end{equation*}
+	记$F_j=P(p_i\leqslant t_j),\;F_0=0$，则$P(B_j)=F_j-F_{j-1}$。因为$F_j\leqslant t_j$，将相邻两项中$F_j$的系数合并可得：
+	\begin{align*}
+		\sum_{j=1}^m\frac{F_j-F_{j-1}}{j}
+		&=\frac{F_m}{m}+\sum_{j=1}^{m-1}\left(\frac1j-\frac1{j+1}\right)F_j\\
+		&\leqslant\frac{t_m}{m}+\sum_{j=1}^{m-1}\left(\frac1j-\frac1{j+1}\right)t_j
+		=\frac{\alpha}{mc_m}\left(1+\sum_{j=1}^{m-1}\frac{1}{j+1}\right)
+		=\frac{\alpha}{m}.
+	\end{align*}
+	对$i\in I_0$求和即可得出结论。
+\end{proof}
