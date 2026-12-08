@@ -464,115 +464,6 @@ Lloyd算法交替执行上述两个步骤，直至满足给定的停止条件。
 	\end{algorithmic}
 \end{algorithm}
 
-\subsubsection{K-modes}
-\begin{algorithm}[H]
-	\caption{K-modes Clustering Algorithm with Cao Initialization}
-	\label{alg:Kmodes}
-	\begin{algorithmic}[1]
-		\Require Categorical data $\mathcal{D}=\{x_i\}_{i=1}^n$, where $x_i=(x_{i1},x_{i2},\dots,x_{ip})$;
-		number of clusters $K$;
-		maximum number of iterations $T$
-		\Ensure Cluster assignments $\{\seq{C}{K}\}$;
-		modes $\{\seq{m}{K}\}$
-		
-		\State For each categorical variable $j=1,2,\dots,p$, let $\mathcal C_j$ denote its set of possible categories.
-		For each $c\in\mathcal C_j$, compute
-		\[
-		f_j(c)
-		=
-		\frac{1}{n}
-		\sum_{i=1}^n I(x_{ij}=c)
-		\]
-		\State Define sample density: $\mathrm{dens}(x_i)=\sum\limits_{j=1}^p f_j(x_{ij})$
-		\State Select the first mode: $m_1 \gets \underset{x_i\in\mathcal{D}}{\arg\max}\;\mathrm{dens}(x_i)$
-		\For{$k=2$ \textbf{to} $K$}
-		\State Select
-		\[
-		m_k \gets \underset{x_i\in\mathcal{D}}{\arg\max}
-		\Bigl(
-		\mathrm{dens}(x_i)\cdot
-		\min_{1\leqslant r<k}\sum_{j=1}^p I(x_{ij}\neq m_{rj})
-		\Bigr)
-		\]
-		\EndFor
-		
-		\For{$t=1$ \textbf{to} $T$}
-		\For{each data point $x_i\in\mathcal{D}$}\Comment{Assignment step}
-		\State $y_i \gets \underset{k=1,2,\dots,K}{\arg\min}
-		\sum\limits_{j=1}^p I(x_{ij}\neq m_{kj})$, assign $x_i$ to cluster $C_{y_i}$
-		\EndFor
-		
-		\For{$k=1$ \textbf{to} $K$} \Comment{Update step}
-		\For{$j=1$ \textbf{to} $p$}
-		\State $m_{kj} \gets \operatorname{mode}\{x_{ij}:x_i\in C_k\}$
-		\EndFor
-		\EndFor
-		
-		\If{cluster assignments do not change}
-		\State \textbf{break}
-		\EndIf
-		\EndFor
-	\end{algorithmic}
-\end{algorithm}
-\cref{alg:Kmodes} 给出了K-modes聚类算法的标准形式。该算法专门用于处理分类型数据，其目标是在简单匹配不相似度下最小化类内不一致性。对应的优化目标函数为：
-\begin{equation*}
-	\Psi({m_k},{C_k})=
-	\sum_{k=1}^K\sum_{x_i\in C_k}\sum_{j=1}^p I(x_{ij}\neq m_{kj})
-\end{equation*}
-该目标函数在簇分配或逐维众数更新时均单调不增，因此算法在有限步内收敛到某一局部最优解。与K-means类似，由于目标函数的非凸性，K-modes的结果依赖于初始化方式，实际应用中通常采用Cao初始化（即\cref{alg:Kmodes}中的1-6步）。\par
-Cao初始化的核心思想在于：初始聚类原型应当同时具备代表性和区分性。具体而言，算法首先通过各分类变量的经验频率刻画样本在全体数据中的密度，从而选取在每一维上均取高频类别的样本作为第一个初始中心，该样本可被视为总体经验分布下的一个典型点。随后，在选取其余初始中心时，Cao初始化在保证中心密度较高的同时，引入与已有中心之间的简单匹配不相似度，以避免多个初始原型集中于同一高频区域。
-\subsubsection{K-prototypes}
-\begin{algorithm}[H]
-	\caption{K-prototypes Clustering Algorithm}
-	\label{alg:Kprototypes}
-	\begin{algorithmic}[1]
-		\Require Mixed-type data $\mathcal{D}=\{x_i=(x_i^{(n)},x_i^{(c)})\}_{i=1}^n$;
-		number of clusters $K$;
-		trade-off parameter $\gamma>0$;
-		maximum number of iterations $T$
-		\Ensure Cluster assignments $\{\seq{C}{K}\}$;
-		prototypes $\{(\mu_k,m_k)\}_{k=1}^K$
-		
-		\State Initialize numerical prototypes $\seq{\mu}{K}$ \Comment{Initialization step}
-		by applying K-means++ initialization
-		
-		\State Initialize categorical prototypes $\seq{m}{K}$
-		by applying Cao initialization
-		
-		\For{$t=1$ \textbf{to} $T$}
-		\For{each data point $x_i\in\mathcal{D}$}\Comment{Assignment step}
-		\State $y_i \gets \underset{k=1,2,\dots,K}{\arg\min}
-		\Big(
-		\|x_i^{(n)}-\mu_k\|^2
-		+
-		\gamma\sum\limits_{j=1}^q I(x_{ij}^{(c)}\neq m_{kj})
-		\Big)$, assign $x_i$ to cluster $C_{y_i}$
-		\EndFor
-		
-		\For{$k=1$ \textbf{to} $K$} \Comment{Update step}
-		\State $\mu_k \gets \dfrac{1}{|C_k|}
-		\sum\limits_{x_i\in C_k} x_i^{(n)}$
-		\For{$j=1$ \textbf{to} $\dim(x_i^{(c)})$}
-		\State $m_{kj} \gets
-		\operatorname{mode}\{x_{ij}^{(c)}:x_i\in C_k\}$
-		\EndFor
-		\EndFor
-		
-		\If{cluster assignments do not change}
-		\State \textbf{break}
-		\EndIf
-		\EndFor
-	\end{algorithmic}
-\end{algorithm}
-
-\cref{alg:Kprototypes} 描述了K-prototypes聚类算法的完整流程。该算法同时处理数值型与分类型变量，其优化目标为：
-\begin{equation*}
-	\Omega({\mu_k,m_k},{C_k})=
-	\sum_{k=1}^K\sum_{x_i\in C_k}
-	\Big(\|x_i^{(n)}-\mu_k\|^2 + \gamma\sum_{j=1}^{\dim(x_i^{(c)})} I(x_{ij}^{(c)}\neq m_{kj})\Big)
-\end{equation*}
-其中参数$\gamma$用于平衡数值误差与分类型不匹配误差的相对尺度，实践中，通常在对数值型变量进行标准化处理后，根据数值型与分类型变量的维数比例设置$\gamma\approx p/q$，其中$p$与$q$分别表示数值型与分类型变量的维数。与 K-means和K-modes 类似，K-prototypes通过交替最小化策略保证目标函数单调下降，但最终仅能保证收敛到局部最优解。
-
 \subsection{凝聚型层次聚类}
 \begin{algorithm}[H]
 	\caption{Agglomerative Hierarchical Clustering}
@@ -602,7 +493,7 @@ Cao初始化的核心思想在于：初始聚类原型应当同时具备代表�
 \cref{alg:AgglomerativeHierarchicalClustering}给出了\gls{AgglomerativeHierarchicalClustering}的基本流程。算法最初将每一个样本视为一个单独的簇，随后在当前簇集合中，根据预先选定的\gls{LinkageCriterion}，反复选择距离最近的两个簇并将其合并。该合并过程持续进行，直到所有样本被合并至同一个簇。对于包含$n$个样本的数据集，整个过程共进行$n-1$次合并，从而构建出完整的层次聚类结构。\par
 每次合并时，将被合并的两个簇$C_p$与$C_q$之间的距离$D_L(C_p,C_q)$记录为此次合并的高度，记第$t$次合并的高度为$h_t$。完整的合并历史通常可以通过\gls{Dendrogram}进行可视化。在树状图中，每个叶节点对应一个原始样本，其初始高度为$0$；每个内部节点对应一次簇的合并，其纵坐标为此次合并的高度。\par
 凝聚型层次聚类无需在构建层次结构之前预先指定簇的数量。在获得完整的树状图后，可以根据数据呈现出的层次结构、合并高度的变化或实际应用需求，选择适当的截断高度$h_0$或目标簇数$K$，从而提取最终的聚类结果。
-\begin{figure}[htbp]
+\begin{figure}[H]
 	\centering
 	\begin{tikzpicture}[x=1.4cm,y=0.9cm,>=Stealth]
 		

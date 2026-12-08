@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>14.1 平稳时间序列</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/machine-learning.html" rel="next">
+<link href="../chapters/linear-models.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 14 章 时间序列分析 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:title" content="第 14 章 时间序列分析 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:card" content="summary">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="time-series.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/time-series.html"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-id--f394bfd6" href="#id--f394bfd6" data-scroll-target="#id--f394bfd6">14.1.1 平稳时间序列的性质</a><ul><li><a class="nav-link" id="toc-id-1-e2ffd481" href="#id-1-e2ffd481" data-scroll-target="#id-1-e2ffd481">14.1.1.1 线性变换</a></li><li><a class="nav-link" id="toc-id--94e02905" href="#id--94e02905" data-scroll-target="#id--94e02905">14.1.1.2 平稳时间序列的谱函数</a></li><li><a class="nav-link" id="toc-id--b13ca7cc" href="#id--b13ca7cc" data-scroll-target="#id--b13ca7cc">14.1.1.3 正交与不相关</a></li><li><a class="nav-link" id="toc-id--8772fd3d" href="#id--8772fd3d" data-scroll-target="#id--8772fd3d">14.1.1.4 自协方差函数</a></li><li><a class="nav-link" id="toc-id--92fb986f" href="#id--92fb986f" data-scroll-target="#id--92fb986f">14.1.1.5 自相关函数</a></li><li><a class="nav-link" id="toc-id--539fecd1" href="#id--539fecd1" data-scroll-target="#id--539fecd1">14.1.1.6 线性相关</a></li><li><a class="nav-link" id="toc-id--3b9deca0" href="#id--3b9deca0" data-scroll-target="#id--3b9deca0">14.1.1.7 最小序列</a></li><li><a class="nav-link" id="toc-id--1c5e8ad9" href="#id--1c5e8ad9" data-scroll-target="#id--1c5e8ad9">14.1.1.8 长短记忆</a></li></ul></li><li><a class="nav-link" id="toc-id--83d17bef" href="#id--83d17bef" data-scroll-target="#id--83d17bef">14.1.2 线性平稳序列</a><ul><li><a class="nav-link" id="toc-id--aa4205c3" href="#id--aa4205c3" data-scroll-target="#id--aa4205c3">14.1.2.1 白噪声</a></li><li><a class="nav-link" id="toc-id--76c9cf19" href="#id--76c9cf19" data-scroll-target="#id--76c9cf19">14.1.2.2 有限滑动平均</a></li><li><a class="nav-link" id="toc-id--41a57eab" href="#id--41a57eab" data-scroll-target="#id--41a57eab">14.1.2.3 单边滑动平均</a></li><li><a class="nav-link" id="toc-id--a19a3509" href="#id--a19a3509" data-scroll-target="#id--a19a3509">14.1.2.4 无穷滑动平均</a></li><li><a class="nav-link" id="toc-id-1-92af60ce" href="#id-1-92af60ce" data-scroll-target="#id-1-92af60ce">14.1.2.5 线性平稳序列</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="time-series.html">返回章首页</a></p><section id="id--dc93daad" class="level2">
+<h2 class="anchored" data-anchor-id="id--dc93daad"><span class="header-section-number">14.1</span> 平稳时间序列</h2>
+<div id="definition-14-1" class="definition theorem-block env-definition">
+<p><strong>Definition 14.1</strong>. 如果时间序列<span class="math inline">\(\{X_t\}=\{X_t:t\in\mathbb{N}\}\)</span>满足：</p>
+<ol type="1">
+<li><p>对任何的<span class="math inline">\(t\in\mathbb{N}\)</span>，有<span class="math inline">\(\operatorname{E}(X_t^2)&lt;+\infty\)</span>；</p></li>
+<li><p>对任何的<span class="math inline">\(t\in\mathbb{N}\)</span>，有<span class="math inline">\(\operatorname{E}(X_t)=\mu\)</span>；</p></li>
+<li><p>对任何的<span class="math inline">\(t,s\in\mathbb{N}\)</span>，有<span class="math inline">\(\operatorname{Cov}(X_t,X_s)=\operatorname{E}[(X_t-\mu)(X_s-\mu)]=\gamma(t-s)\)</span>，其中<span class="math inline">\(\gamma(t-s)\)</span>是<span class="math inline">\(t-s\)</span>的实值函数，被称为<span class="math inline">\(\{X_t\}\)</span>的<a href="../chapters/glossary-a.html#term-AutocovarianceF" class="term" title="auto-covariance function">自协方差函数<span class="term-english">（auto-covariance function）</span></a>。</p></li>
+</ol>
+<p>则称<span class="math inline">\(\{X_t\}\)</span>是一个<a href="../chapters/glossary-s.html#term-StationaryTimeSeries" class="term" title="stationary time series">平稳时间序列<span class="term-english">（stationary time series）</span></a>。</p>
+</div>
+<section id="id--f394bfd6" class="level3">
+<h3 class="anchored" data-anchor-id="id--f394bfd6"><span class="header-section-number">14.1.1</span> 平稳时间序列的性质</h3>
+<section id="id-1-e2ffd481" class="level4">
+<h4 class="anchored" data-anchor-id="id-1-e2ffd481"><span class="header-section-number">14.1.1.1</span> 线性变换</h4>
+<div id="theorem-14-1" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.1</strong>. 平稳时间序列<span class="math inline">\(\{X_t\}\)</span>经过线性变换后得到的还是平稳时间序列。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>只需证明<span class="math inline">\(\{Y_t=aX_t+b:t\in\mathbb{N}\}\)</span>对任意的<span class="math inline">\(a,b\in\mathbb{R}\)</span>是平稳时间序列。设<span class="math inline">\(\operatorname{E}(X_t)=\mu\)</span>。</p>
+<p>(1)对于线性变换后时间序列的期望，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFlfdCk9XG9wZXJhdG9ybmFtZXtFfShhWF90K2IpPWFcbXUrYgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(Y_t)=\operatorname{E}(aX_t+b)=a\mu+b
+\end{equation*}\]</span></p>
+<p>(2)对于线性变换后时间序列的二阶原点矩，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFlfdF4yKT1cb3BlcmF0b3JuYW1le1Zhcn0oWV90KStbXG9wZXJhdG9ybmFtZXtFfShZX3QpXV4yPWFeMlxnYW1tYSgwKSsoYVxtdStiKV4yPCtcaW5mdHkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(Y_t^2)=\operatorname{Var}(Y_t)+[\operatorname{E}(Y_t)]^2=a^2\gamma(0)+(a\mu+b)^2&lt;+\infty
+\end{equation*}\]</span></p>
+<p>(3)对于线性变换后时间序列的协方差，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0Nvdn0oWV90LFlfcyk9XG9wZXJhdG9ybmFtZXtFfVsoYVhfdCtiLWFcbXUtYikoYVhfcytiLWFcbXUtYildPWFeMlxnYW1tYSh0LXMpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Cov}(Y_t,Y_s)=\operatorname{E}[(aX_t+b-a\mu-b)(aX_s+b-a\mu-b)]=a^2\gamma(t-s)
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+</section>
+<section id="id--94e02905" class="level4">
+<h4 class="anchored" data-anchor-id="id--94e02905"><span class="header-section-number">14.1.1.2</span> 平稳时间序列的谱函数</h4>
+<div id="definition-14-2" class="definition theorem-block env-definition">
+<p><strong>Definition 14.2</strong>. 设平稳时间序列<span class="math inline">\(\{X_t\}\)</span>的自协方差函数为<span class="math inline">\(\gamma(n)\)</span>。</p>
+<ol type="1">
+<li><p>若存在<span class="math inline">\([-\pi,\pi]\)</span>上单调不减且右连续的函数<span class="math inline">\(F(\lambda)\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGdhbW1hKG4pPVxpbnRfe1stXHBpLFxwaV19ZV57aW5cbGFtYmRhfVxtYXRob3B7fVwhXG1hdGhybXtkfUYoXGxhbWJkYSksXHF1YWQgRigtXHBpKT0wLFw7a1xpblxtYXRoYmJ7Wn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \gamma(n)=\int_{[-\pi,\pi]}e^{in\lambda}\mathop{}\!\mathrm{d}F(\lambda),\quad F(-\pi)=0,\;k\in\mathbb{Z}
+    \end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(F(\lambda)\)</span>为<span class="math inline">\(\{X_t\}\)</span>或<span class="math inline">\(\{\gamma(n)\}\)</span>的<a href="../chapters/glossary-s.html#term-SpectralDistributionFunction" class="term" title="spectral distribution function">谱分布函数<span class="term-english">（spectral distribution function）</span></a>，简称为<strong>谱函数</strong>；</p></li>
+<li><p>若存在<span class="math inline">\([-\pi,\pi]\)</span>上的非负函数<span class="math inline">\(f(\lambda)\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGdhbW1hKG4pPVxpbnRfe1stXHBpLFxwaV19ZihcbGFtYmRhKWVee2luXGxhbWJkYX1cbWF0aG9we31cIVxtYXRocm17ZH1cbGFtYmRhLFxxdWFkIG5caW5cbWF0aGJie1p9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \gamma(n)=\int_{[-\pi,\pi]}f(\lambda)e^{in\lambda}\mathop{}\!\mathrm{d}\lambda,\quad n\in\mathbb{Z}
+    \end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(f(\lambda)\)</span>为<span class="math inline">\(\{X_t\}\)</span>或<span class="math inline">\(\{\gamma(n)\}\)</span>的<a href="../chapters/glossary-s.html#term-SpectralDensityFunction" class="term" title="spectral density function">谱密度函数<span class="term-english">（spectral density function）</span></a>，简称为<strong>谱密度</strong>。</p></li>
+</ol>
+</div>
+<div id="theorem-14-2" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.2</strong>. <strong>（Herglotz theorem）</strong></p>
+<p>平稳时间序列的谱函数存在且唯一。</p>
+</div>
+<div id="theo-SpectralGamma-0d3b20a1" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.3</strong>. 若平稳时间序列<span class="math inline">\(\{X_t\}\)</span>的自协方差函数<span class="math inline">\(\{\gamma(n)\}\in l^1\)</span>，则<span class="math inline">\(\{X_t\}\)</span>有谱密度： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlmKFxsYW1iZGEpPVxmcmFjezF9ezJccGl9XHN1bV97bj0tXGluZnR5fV57K1xpbmZ0eX1cZ2FtbWEobillXnstaW5cbGFtYmRhfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+f(\lambda)=\frac{1}{2\pi}\sum_{n=-\infty}^{+\infty}\gamma(n)e^{-in\lambda}
+\end{equation*}\]</span></p>
+</div>
+</section>
+<section id="id--b13ca7cc" class="level4">
+<h4 class="anchored" data-anchor-id="id--b13ca7cc"><span class="header-section-number">14.1.1.3</span> 正交与不相关</h4>
+<div id="definition-14-3" class="definition theorem-block env-definition">
+<p><strong>Definition 14.3</strong>. 设<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span>是平稳时间序列。</p>
+<ol type="1">
+<li><p>若对任何的<span class="math inline">\(s,t\in\mathbb{N}\)</span>，有<span class="math inline">\(\operatorname{E}(X_tY_s)=0\)</span>，则称<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span><strong>正交</strong>。</p></li>
+<li><p>若对任何的<span class="math inline">\(s,t\in\mathbb{N}\)</span>，有<span class="math inline">\(\operatorname{Cov}(X_t,Y_s)=0\)</span>，则称<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span><strong>不相关</strong>。</p></li>
+</ol>
+</div>
+<div id="theo-StationarySeriesOrthogonalUncorrelated-b103f6d9" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.4</strong>. 对于期望为<span class="math inline">\(0\)</span>的平稳时间序列，正交性和不相关性等价。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>若<span class="math inline">\(\mu=0\)</span>，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0Nvdn0oWF90LFhfcyk9XG9wZXJhdG9ybmFtZXtFfVsoWF90LVxtdSkoWF9zLVxtdSldPVxvcGVyYXRvcm5hbWV7RX0oWF90WF9zKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Cov}(X_t,X_s)=\operatorname{E}[(X_t-\mu)(X_s-\mu)]=\operatorname{E}(X_tX_s)
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+<div id="theo-StationarySeriesSum-b0a22eb7" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.5</strong>. 设<span class="math inline">\(\gamma_X(t)\)</span>和<span class="math inline">\(\gamma_Y(t)\)</span>分别是平稳时间序列<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span>的自协方差函数。记<span class="math inline">\(\mu_X=\operatorname{E}(X_t),\;\mu_Y=\operatorname{E}(Y_t)\)</span>，定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlaX3Q9WF90K1lfdCxcO3RcaW5cbWF0aGJie059ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+Z_t=X_t+Y_t,\;t\in\mathbb{N}
+\end{equation*}\]</span></p>
+<p>则：</p>
+<ol type="1">
+<li><p>若<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span>正交，则<span class="math inline">\(\{Z_t\}\)</span>是平稳时间序列，有自协方差函数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGdhbW1hX1oodCk9XGdhbW1hX1godCkrXGdhbW1hX1kodCktMlxtdV9YXG11X1ksXDt0XGluXG1hdGhiYntOfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \gamma_Z(t)=\gamma_X(t)+\gamma_Y(t)-2\mu_X\mu_Y,\;t\in\mathbb{N}
+    \end{equation*}\]</span></p></li>
+<li><p>若<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span>不相关，则<span class="math inline">\(\{Z_t\}\)</span>是平稳时间序列，有自协方差函数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGdhbW1hX1oodCk9XGdhbW1hX1godCkrXGdhbW1hX1kodCksXDt0XGluXG1hdGhiYntOfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \gamma_Z(t)=\gamma_X(t)+\gamma_Y(t),\;t\in\mathbb{N}
+    \end{equation*}\]</span></p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>因为对任意的<span class="math inline">\(t\in\mathbb{N}\)</span>，有<span class="math inline">\((X_t+Y_t)^2\leqslant2X_t^2+2Y_t^2\)</span>，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFpfdF4yKVxsZXFzbGFudDJcb3BlcmF0b3JuYW1le0V9KFhfdF4yKSsyXG9wZXJhdG9ybmFtZXtFfShZX3ReMik8K1xpbmZ0eQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(Z_t^2)\leqslant2\operatorname{E}(X_t^2)+2\operatorname{E}(Y_t^2)&lt;+\infty
+\end{equation*}\]</span></p>
+<p>显然： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFpfdCk9XG9wZXJhdG9ybmFtZXtFfShYX3QpK1xvcGVyYXRvcm5hbWV7RX0oWV90KT1cbXVfWCtcbXVfWQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(Z_t)=\operatorname{E}(X_t)+\operatorname{E}(Y_t)=\mu_X+\mu_Y
+\end{equation*}\]</span></p>
+<p>与<span class="math inline">\(t\)</span>无关。因为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le0Nvdn0oWl90LFpfcykKCQkmPVxvcGVyYXRvcm5hbWV7Q292fShYX3QrWV90LFhfcytZX3MpIFxcCgkJJj1cb3BlcmF0b3JuYW1le0Nvdn0oWF90LFhfcykrXG9wZXJhdG9ybmFtZXtDb3Z9KFhfdCxZX3MpK1xvcGVyYXRvcm5hbWV7Q292fShZX3QsWF9zKStcb3BlcmF0b3JuYW1le0Nvdn0oWV90LFlfcykKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{Cov}(Z_t,Z_s)
+&amp;=\operatorname{Cov}(X_t+Y_t,X_s+Y_s) \\
+&amp;=\operatorname{Cov}(X_t,X_s)+\operatorname{Cov}(X_t,Y_s)+\operatorname{Cov}(Y_t,X_s)+\operatorname{Cov}(Y_t,Y_s)
+\end{align*}\]</span></p>
+<p>(1)由于<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span>正交，所以<span class="math inline">\(\operatorname{E}(X_tY_s)=\operatorname{E}(X_sY_t)=0\)</span>，于是由<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 6.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le0Nvdn0oWl90LFpfcykKCQkmPVxnYW1tYV9YKHQtcykrXGdhbW1hX1kodC1zKStcb3BlcmF0b3JuYW1le0V9KFhfdFlfcyktXG9wZXJhdG9ybmFtZXtFfShYX3QpXG9wZXJhdG9ybmFtZXtFfShZX3MpK1xvcGVyYXRvcm5hbWV7RX0oWF9zWV90KS1cb3BlcmF0b3JuYW1le0V9KFlfdClcb3BlcmF0b3JuYW1le0V9KFhfcykgXFwKCQkmPVxnYW1tYV9YKHQtcykrXGdhbW1hX1kodC1zKS0yXG11X1hcbXVfWQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{Cov}(Z_t,Z_s)
+&amp;=\gamma_X(t-s)+\gamma_Y(t-s)+\operatorname{E}(X_tY_s)-\operatorname{E}(X_t)\operatorname{E}(Y_s)+\operatorname{E}(X_sY_t)-\operatorname{E}(Y_t)\operatorname{E}(X_s) \\
+&amp;=\gamma_X(t-s)+\gamma_Y(t-s)-2\mu_X\mu_Y
+\end{align*}\]</span></p>
+<p>所以<span class="math inline">\(\operatorname{Cov}(Z_t,Z_s)\)</span>只与<span class="math inline">\((t-s)\)</span>有关。综上，<span class="math inline">\(\{Z_t\}\)</span>是平稳时间序列，且 <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZ2FtbWFfWih0KT1cZ2FtbWFfWCh0KStcZ2FtbWFfWSh0KS0yXG11X1hcbXVfWSxcO3RcaW5cbWF0aGJie059ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\gamma_Z(t)=\gamma_X(t)+\gamma_Y(t)-2\mu_X\mu_Y,\;t\in\mathbb{N}
+\end{equation*}\]</span></p>
+<p>(2)因为<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span>不相关，所以<span class="math inline">\(\operatorname{Cov}(X_t,Y_s)=0=\operatorname{Cov}(Y_t,X_s)=0\)</span>，于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0Nvdn0oWl90LFpfcyk9XG9wZXJhdG9ybmFtZXtDb3Z9KFhfdCxYX3MpK1xvcGVyYXRvcm5hbWV7Q292fShZX3QsWV9zKT1cZ2FtbWFfWCh0LXMpK1xnYW1tYV9ZKHQtcykKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Cov}(Z_t,Z_s)=\operatorname{Cov}(X_t,X_s)+\operatorname{Cov}(Y_t,Y_s)=\gamma_X(t-s)+\gamma_Y(t-s)
+\end{equation*}\]</span></p>
+<p>所以<span class="math inline">\(\operatorname{Cov}(Z_t,Z_s)\)</span>只与<span class="math inline">\((t-s)\)</span>有关。综上，<span class="math inline">\(\{Z_t\}\)</span>是平稳时间序列，且 <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZ2FtbWFfWih0KT1cZ2FtbWFfWCh0KStcZ2FtbWFfWSh0KSxcO3RcaW5cbWF0aGJie059ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\gamma_Z(t)=\gamma_X(t)+\gamma_Y(t),\;t\in\mathbb{N}
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+<div id="theorem-14-6" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.6</strong>. 设<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span>是正交的平稳时间序列，且<span class="math inline">\(\operatorname{E}(X_t)=\operatorname{E}(Y_t)=0\)</span>，<span class="math inline">\(c\)</span>是常数，定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlaX3Q9WF90K1lfdCtjLFxxdWFkIHRcaW5cbWF0aGJie1p9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+Z_t=X_t+Y_t+c,\quad t\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<ol type="1">
+<li><p>如果<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span>分别有谱函数<span class="math inline">\(F_X(\lambda)\)</span>和<span class="math inline">\(F_Y(\lambda)\)</span>，则平稳时间序列<span class="math inline">\(\{Z_t\}\)</span>有谱函数<span class="math inline">\(F_Z(\lambda)=F_X(\lambda)+F_Y(\lambda)\)</span>；</p></li>
+<li><p>如果<span class="math inline">\(\{X_t\}\)</span>和<span class="math inline">\(\{Y_t\}\)</span>分别有谱密度<span class="math inline">\(f_X(\lambda)\)</span>和<span class="math inline">\(f_Y(\lambda)\)</span>，则平稳时间序列<span class="math inline">\(\{Z_t\}\)</span>有谱密度<span class="math inline">\(f_Z(\lambda)=f_X(\lambda)+f_Y(\lambda)\)</span>。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>有<a href="#theo-StationarySeriesOrthogonalUncorrelated-b103f6d9" class="textbook-cross-reference" data-reference-key="theo:StationarySeriesOrthogonalUncorrelated" data-reference-kind="ref+label" data-reference-title="定理 14.4">定理 14.4</a>和<a href="#theo-StationarySeriesSum-b0a22eb7" class="textbook-cross-reference" data-reference-key="theo:StationarySeriesSum" data-reference-kind="ref+label" data-reference-title="定理 14.5">定理 14.5</a>可知<span class="math inline">\(\{Z_t\}\)</span>是平稳时间序列且有自协方差函数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZ2FtbWFfWihuKT1cZ2FtbWFfWChuKStcZ2FtbWFfWShuKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\gamma_Z(n)=\gamma_X(n)+\gamma_Y(n)
+\end{equation*}\]</span></p>
+<p>(1)此时有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcZ2FtbWFfWihuKSY9XGdhbW1hX1gobikrXGdhbW1hX1kobikgXFwKCQkmPVxpbnRfe1stXHBpLFxwaV19ZV57aW5cbGFtYmRhfVxtYXRob3B7fVwhXG1hdGhybXtkfUZfWChcbGFtYmRhKStcaW50X3tbLVxwaSxccGldfWVee2luXGxhbWJkYX1cbWF0aG9we31cIVxtYXRocm17ZH1GX1koXGxhbWJkYSkgXFwKCQkmPVxpbnRfe1stXHBpLFxwaV19ZV57aW5cbGFtYmRhfVxtYXRob3B7fVwhXG1hdGhybXtkfVtGX1goXGxhbWJkYSkrRl9ZKFxsYW1iZGEpXQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\gamma_Z(n)&amp;=\gamma_X(n)+\gamma_Y(n) \\
+&amp;=\int_{[-\pi,\pi]}e^{in\lambda}\mathop{}\!\mathrm{d}F_X(\lambda)+\int_{[-\pi,\pi]}e^{in\lambda}\mathop{}\!\mathrm{d}F_Y(\lambda) \\
+&amp;=\int_{[-\pi,\pi]}e^{in\lambda}\mathop{}\!\mathrm{d}[F_X(\lambda)+F_Y(\lambda)]
+\end{align*}\]</span></p>
+<p>(2)此时有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkJCQkJICAgICBcZ2FtbWFfWihuKSY9XGdhbW1hX1gobikrXGdhbW1hX1kobikgXFwKCQkmPVxpbnRfe1stXHBpLFxwaV19Zl9YKFxsYW1iZGEpZV57aW5cbGFtYmRhfVxtYXRob3B7fVwhXG1hdGhybXtkfVxsYW1iZGErXGludF97Wy1ccGksXHBpXX1mX1koXGxhbWJkYSllXntpblxsYW1iZGF9XG1hdGhvcHt9XCFcbWF0aHJte2R9XGxhbWJkYSBcXAoJCSY9XGludF97Wy1ccGksXHBpXX1bZl9YKFxsYW1iZGEpK2ZfWShcbGFtYmRhKV1lXntpblxsYW1iZGF9XG1hdGhvcHt9XCFcbWF0aHJte2R9XGxhbWJkYQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\gamma_Z(n)&amp;=\gamma_X(n)+\gamma_Y(n) \\
+&amp;=\int_{[-\pi,\pi]}f_X(\lambda)e^{in\lambda}\mathop{}\!\mathrm{d}\lambda+\int_{[-\pi,\pi]}f_Y(\lambda)e^{in\lambda}\mathop{}\!\mathrm{d}\lambda \\
+&amp;=\int_{[-\pi,\pi]}[f_X(\lambda)+f_Y(\lambda)]e^{in\lambda}\mathop{}\!\mathrm{d}\lambda
+\end{align*}\]</span></p>
+<p>◻</p>
+</div>
+</section>
+<section id="id--8772fd3d" class="level4">
+<h4 class="anchored" data-anchor-id="id--8772fd3d"><span class="header-section-number">14.1.1.4</span> 自协方差函数</h4>
+<div id="property-14-1-1" class="property theorem-block env-property">
+<p><strong>Property 14.1.1</strong>. 平稳时间序列的自协方差函数具有如下基本性质：</p>
+<ol type="1">
+<li><p><strong>对称性：</strong><span class="math inline">\(\forall\;n\in\mathbb{N},\;\gamma(n)=\gamma(-n)\)</span>；</p></li>
+<li><p><strong>半正定性：</strong>对任意的<span class="math inline">\(n\in\mathbb{N}^+\)</span>，<span class="math inline">\(n\)</span>阶自协方差矩阵： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXEdhbW1hX249CgkJCVxiZWdpbntwbWF0cml4fQoJCQkJXGdhbW1hKDApICYgXGdhbW1hKDEpICYgXGNkb3RzICYgXGdhbW1hKG4tMSkgXFwKCQkJCVxnYW1tYSgxKSAmIFxnYW1tYSgwKSAmIFxjZG90cyAmIFxnYW1tYShuLTIpIFxcCgkJCQlcdmRvdHMgJiBcdmRvdHMgJiBcZGRvdHMgJiBcdmRvdHMgXFwKCQkJCVxnYW1tYShuLTEpICYgXGdhbW1hKG4tMikgJiBcY2RvdHMgJiBcZ2FtbWEoMCkgXFwKCQkJXGVuZHtwbWF0cml4fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \Gamma_n=
+                \begin{pmatrix}
+                    \gamma(0) &amp; \gamma(1) &amp; \cdots &amp; \gamma(n-1) \\
+                    \gamma(1) &amp; \gamma(0) &amp; \cdots &amp; \gamma(n-2) \\
+                    \vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+                    \gamma(n-1) &amp; \gamma(n-2) &amp; \cdots &amp; \gamma(0) \\
+                \end{pmatrix}
+    \end{equation*}\]</span></p>
+<p>是半正定矩阵；</p></li>
+<li><p><strong>有界性：</strong><span class="math inline">\(|\gamma(n)|\leqslant|\gamma(0)|\)</span>对所有的<span class="math inline">\(n\in\mathbb{N}\)</span>成立。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由协方差的定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZ2FtbWEobik9XG9wZXJhdG9ybmFtZXtFfVsoWF97dCtufS1cbXUpKFhfdC1cbXUpXT1cb3BlcmF0b3JuYW1le0V9WyhYX3QtXG11KShYX3t0K259LVxtdSldPVxnYW1tYSgtbikKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\gamma(n)=\operatorname{E}[(X_{t+n}-\mu)(X_t-\mu)]=\operatorname{E}[(X_t-\mu)(X_{t+n}-\mu)]=\gamma(-n)
+\end{equation*}\]</span></p>
+<p>(2)任取<span class="math inline">\(n\)</span>维实数向量<span class="math inline">\(\alpha=(a_1, a_2, \dots, a_{n})^{\top}\)</span>，由<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlhXntcdG9wfVxHYW1tYV9uYQoJCSY9XHN1bV97aT0xfV57bn1cc3VtX3tqPTF9XntufWFfaWFfalxnYW1tYV97aS1qfSBcXAoJCSY9XHN1bV97aT0xfV57bn1cc3VtX3tqPTF9XntufWFfaWFfalxvcGVyYXRvcm5hbWV7RX1bKFhfaS1cbXUpKFhfai1cbXUpXVxcCgkJJj1cb3BlcmF0b3JuYW1le0V9XGxlZnRbXHN1bV97aT0xfV57bn1cc3VtX3tqPTF9XntufWFfaWFfaihYX2ktXG11KShYX2otXG11KVxyaWdodF0gXFwKCQkmPVxvcGVyYXRvcm5hbWV7RX1cbGVmdFtcc3VtX3tpPTF9XntufWFfaShYX2ktXG11KVxyaWdodF1eMlxnZXFzbGFudDAKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+a^{\top}\Gamma_na
+&amp;=\sum_{i=1}^{n}\sum_{j=1}^{n}a_ia_j\gamma_{i-j} \\
+&amp;=\sum_{i=1}^{n}\sum_{j=1}^{n}a_ia_j\operatorname{E}[(X_i-\mu)(X_j-\mu)]\\
+&amp;=\operatorname{E}\left[\sum_{i=1}^{n}\sum_{j=1}^{n}a_ia_j(X_i-\mu)(X_j-\mu)\right] \\
+&amp;=\operatorname{E}\left[\sum_{i=1}^{n}a_i(X_i-\mu)\right]^2\geqslant0
+\end{align*}\]</span></p>
+<p>(3)对任意的<span class="math inline">\(n\in \mathbb{N}\)</span>，由<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQl8XGdhbW1hKG4pfAoJCSY9XEJpZ2x8XG9wZXJhdG9ybmFtZXtFfVsoWF97bisxfS1cbXUpKFhfMS1cbXUpXVxCaWdyfCBcXAoJCSZcbGVxc2xhbnRcc3FydHtcb3BlcmF0b3JuYW1le0V9WyhYX3tuKzF9LVxtdSleMl1cb3BlcmF0b3JuYW1le0V9WyhYXzEtXG11KV4yXX0gXFwKCQkmPVxzcXJ0e1xnYW1tYSgwKVxnYW1tYSgwKX09fFxnYW1tYSgwKXwKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+|\gamma(n)|
+&amp;=\Bigl|\operatorname{E}[(X_{n+1}-\mu)(X_1-\mu)]\Bigr| \\
+&amp;\leqslant\sqrt{\operatorname{E}[(X_{n+1}-\mu)^2]\operatorname{E}[(X_1-\mu)^2]} \\
+&amp;=\sqrt{\gamma(0)\gamma(0)}=|\gamma(0)|
+\end{align*}\]</span></p>
+<p>◻</p>
+</div>
+<div id="definition-14-4" class="definition theorem-block env-definition">
+<p><strong>Definition 14.4</strong>. 任何满足上述三个基本性质的实数序列都被称为<strong>非负定序列</strong>。</p>
+</div>
+<div id="theo-GammaPositiveDefinite-e894259e" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.7</strong>. 设<span class="math inline">\(\Gamma_n\)</span>是平稳时间序列<span class="math inline">\(\{X_t\}\)</span>的<span class="math inline">\(n\)</span>阶自协方差矩阵。</p>
+<ol type="1">
+<li><p>如果<span class="math inline">\(\{X_t\}\)</span>的谱密度<span class="math inline">\(f(\lambda)\)</span>存在，则对任何的<span class="math inline">\(n\geqslant1\)</span>，<span class="math inline">\(\Gamma_n\)</span>正定；</p></li>
+<li><p>如果当<span class="math inline">\(n\to+\infty\)</span>时有<span class="math inline">\(\gamma(n)\to0\)</span>，则对任何的<span class="math inline">\(n\geqslant1\)</span>，<span class="math inline">\(\Gamma_n\)</span>正定。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)任取<span class="math inline">\(n\)</span>维实向量<span class="math inline">\(\alpha=(a_1, a_2, \dots, a_{n})^{\top}\ne\mathbf{0}\)</span>，&nbsp;◻</p>
+</div>
+</section>
+<section id="id--92fb986f" class="level4">
+<h4 class="anchored" data-anchor-id="id--92fb986f"><span class="header-section-number">14.1.1.5</span> 自相关函数</h4>
+<div id="definition-14-5" class="definition theorem-block env-definition">
+<p><strong>Definition 14.5</strong>. <span class="math inline">\(\{X_t\}\)</span>是一个平稳时间序列，称平稳时间序列： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlZX3Q9XGZyYWN7WF90LVxtdX17XHNxcnR7XGdhbW1hKDApfX0sXDt0XGluXG1hdGhiYntOfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+Y_t=\frac{X_t-\mu}{\sqrt{\gamma(0)}},\;t\in\mathbb{N}
+\end{equation*}\]</span></p>
+<p>为<span class="math inline">\(\{X_t\}\)</span>的标准化序列。称<span class="math inline">\(\{Y_t\}\)</span>的自协方差函数<span class="math inline">\(\rho(t)\)</span>为<span class="math inline">\(\{X_t\}\)</span>的<a href="../chapters/glossary-a.html#term-AutocorrelationF" class="term" title="auto-correlation function">自相关函数<span class="term-english">（auto-correlation function）</span></a>。因为自协方差函数都是非负定序列，所以<span class="math inline">\(\rho(t)\)</span>也是非负定序列。</p>
+</div>
+<div id="theo-RhotGamma0-4e653f7e" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.8</strong>. 设<span class="math inline">\(\{X_t\}\)</span>的自协方差函数为<span class="math inline">\(\gamma(t)\)</span>，<span class="math inline">\(\{Y_t\}\)</span>是<span class="math inline">\(\{X_t\}\)</span>的标准化序列同时它的自协方差函数为<span class="math inline">\(\rho(t)\)</span>，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlccmhvKHQpPVxmcmFje1xnYW1tYSh0KX17XGdhbW1hKDApfSxcO3RcaW5cbWF0aGJie059ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\rho(t)=\frac{\gamma(t)}{\gamma(0)},\;t\in\mathbb{N}
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>显然<span class="math inline">\(\mu_Y=\operatorname{E}(Y_t)=0\)</span>，由自协方差函数的定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlccmhvKHQpPVxvcGVyYXRvcm5hbWV7RX1bKFlfdC1cbXVfWSkoWV8wLVxtdV9ZKV09XG9wZXJhdG9ybmFtZXtFfShZX3RZXzApPVxvcGVyYXRvcm5hbWV7RX1cbGVmdFtcbGVmdChcZnJhY3tYX3QtXG11fXtcc3FydHtcZ2FtbWEoMCl9fVxyaWdodClcbGVmdChcZnJhY3tYXzAtXG11fXtcc3FydHtcZ2FtbWEoMCl9fVxyaWdodClccmlnaHRdPVxmcmFje1xnYW1tYSh0KX17XGdhbW1hKDApfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\rho(t)=\operatorname{E}[(Y_t-\mu_Y)(Y_0-\mu_Y)]=\operatorname{E}(Y_tY_0)=\operatorname{E}\left[\left(\frac{X_t-\mu}{\sqrt{\gamma(0)}}\right)\left(\frac{X_0-\mu}{\sqrt{\gamma(0)}}\right)\right]=\frac{\gamma(t)}{\gamma(0)}
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+</section>
+<section id="id--539fecd1" class="level4">
+<h4 class="anchored" data-anchor-id="id--539fecd1"><span class="header-section-number">14.1.1.6</span> 线性相关</h4>
+<div id="def-RVLinearlyDependent-a92a7e1b" class="definition theorem-block env-definition theorem">
+<p><span class="theorem-title"><strong>定义 15.1</strong></span> <strong>Definition 14.6</strong>. 对于随机变量<span class="math inline">\(X_1, X_2, \dots, X_{n}\)</span>，若存在非零的<span class="math inline">\(n\)</span>维实向量<span class="math inline">\(\alpha=(a_1, a_2, \dots, a_{n})^{\top}\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1Zhcn1cbGVmdFtcc3VtX3tpPTF9XntufWFfaShYX2ktXG11KVxyaWdodF09MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Var}\left[\sum_{i=1}^{n}a_i(X_i-\mu)\right]=0
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(X_1, X_2, \dots, X_{n}\)</span>线性相关。</p>
+</div>
+<div id="lem-aTaInvertible-7d8ec9d1" class="lemma theorem-block env-lemma theorem">
+<p><span class="theorem-title"><strong>引理 15.1</strong></span> <strong>Lemma 14.1</strong>. 对称阵<span class="math inline">\(A\in M_{n}(\mathbb{R})\)</span>退化的充分必要条件为存在<span class="math inline">\(\mathbb{R}^{n}\)</span>中的非零向量<span class="math inline">\(\alpha\)</span>使得<span class="math inline">\(\alpha^{\top}A\alpha=0\)</span>。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span><strong>(1)充分性：</strong>由实对称矩阵的正交相似，有<span class="math inline">\(Q^{\top}AQ=B\)</span>，其中<span class="math inline">\(Q\)</span>是正交矩阵，<span class="math inline">\(B=\operatorname{diag}\{b_1,b_2,\dots,b_n\}\)</span>是主对角线上为<span class="math inline">\(A\)</span>特征值的对角矩阵。假设此时<span class="math inline">\(A\)</span>可逆，则它的所有特征值都不为<span class="math inline">\(0\)</span>（否则就有<span class="math inline">\(|A|=|Q^{\top}BQ|=|Q^{\top}|\;|B|\;|Q|=|B|=0\)</span>）。由题设存在非零向量<span class="math inline">\(\alpha\)</span>使得<span class="math inline">\(\alpha^{\top}A\alpha=0\)</span>，因为<span class="math inline">\(Q\)</span>是正交矩阵，所以<span class="math inline">\(Q^{-1}\)</span>可逆，于是<span class="math inline">\(Q^{-1}x=\mathbf{0}\)</span>只有零解，所以<span class="math inline">\(Q^{-1}\alpha\ne\mathbf{0}\)</span>。设<span class="math inline">\(Q^{-1}\alpha=\beta=(y_1,y_2,\dots,y_n)^{\top}\)</span>，则有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmV0YV57XHRvcH1CXGJldGE9XGFscGhhXntcdG9wfShRXnstMX0pXntcdG9wfUJRXnstMX1cYWxwaGE9XGFscGhhXntcdG9wfShRXntcdG9wfSleey0xfUJRXnstMX1cYWxwaGE9XGFscGhhXntcdG9wfUFcYWxwaGE9MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\beta^{\top}B\beta=\alpha^{\top}(Q^{-1})^{\top}BQ^{-1}\alpha=\alpha^{\top}(Q^{\top})^{-1}BQ^{-1}\alpha=\alpha^{\top}A\alpha=0
+\end{equation*}\]</span></p>
+<p>注意到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmV0YV57XHRvcH1CXGJldGE9XHN1bV97aT0xfV57bn1iX2l5X2leMgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\beta^{\top}B\beta=\sum_{i=1}^{n}b_iy_i^2
+\end{equation*}\]</span></p>
+<p>所以有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tpPTF9XntufWJfaXlfaV4yPTAKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{i=1}^{n}b_iy_i^2=0
+\end{equation*}\]</span></p>
+<p>但是此时<span class="math inline">\(b_i\)</span>都不是<span class="math inline">\(0\)</span>，若上式成立需要<span class="math inline">\(y_i\)</span>都为<span class="math inline">\(0\)</span>，这就与<span class="math inline">\(\beta\ne\mathbf{0}\)</span>矛盾，所以<span class="math inline">\(A\)</span>退化。</p>
+<p><strong>(2)必要性：</strong>如果<span class="math inline">\(A\)</span>退化，则存在非零向量<span class="math inline">\(\alpha\)</span>使得<span class="math inline">\(A\alpha=\mathbf{0}\)</span>，显然此时<span class="math inline">\(\alpha^{\top}A\alpha=0\)</span>。&nbsp;◻</p>
+</div>
+<div id="theo-TSLinearlyIndependent-f2f3855d" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.9</strong>. <span class="math inline">\(\{X_t\}\)</span>是一个平稳时间序列，<span class="math inline">\(\Gamma_n\)</span>是<span class="math inline">\(\{X_t\}\)</span>的<span class="math inline">\(n\)</span>阶自协方差矩阵，则<span class="math inline">\(\Gamma_n\)</span>退化的充要条件是对任意的<span class="math inline">\(t\in\mathbb{N}\)</span>，<span class="math inline">\(X_{t+1},X_{t+2},\dots,X_{t+n}\)</span>线性相关。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="#lem-aTaInvertible-7d8ec9d1" class="textbook-cross-reference" data-reference-key="lem:aTaInvertible" data-reference-kind="ref+label" data-reference-title="引理 14.1">引理 14.1</a>可知<span class="math inline">\(\Gamma_n\)</span>退化的充要条件是存在非零的<span class="math inline">\(n\)</span>维实向量<span class="math inline">\(\alpha=(a_1, a_2, \dots, a_{n})^{\top}\)</span>使得<span class="math inline">\(\alpha^{\top}\Gamma_n\alpha=0\)</span>，而： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcYWxwaGFee1x0b3B9XEdhbW1hX25cYWxwaGEKCQkmPVxzdW1fe2k9MX1ee259XHN1bV97aj0xfV57bn1hX2lhX2pcb3BlcmF0b3JuYW1le0V9WyhYX2ktXG11KShYX2otXG11KV0gPVxzdW1fe2k9MX1ee259XHN1bV97aj0xfV57bn1hX2lhX2pcb3BlcmF0b3JuYW1le0V9WyhYX3t0K2l9LVxtdSkoWF97dCtqfS1cbXUpXSBcXAoJCSY9XG9wZXJhdG9ybmFtZXtFfVxsZWZ0W1xzdW1fe2k9MX1ee259YV9pKFhfe3QraX0tXG11KVxyaWdodF1eMiA9XG9wZXJhdG9ybmFtZXtFfVxsZWZ0W1xzdW1fe2k9MX1ee259YV9pKFhfe3QraX0tXG11KVxyaWdodF1eMiswIFxcCgkJJj1cb3BlcmF0b3JuYW1le0V9XGxlZnRbXHN1bV97aT0xfV57bn1hX2koWF97dCtpfS1cbXUpXHJpZ2h0XV4yK1xsZWZ0XHtcb3BlcmF0b3JuYW1le0V9XGxlZnRbXHN1bV97aT0xfV57bn1hX2koWF97dCtpfS1cbXUpXHJpZ2h0XVxyaWdodFx9XjIgPVxvcGVyYXRvcm5hbWV7VmFyfVxsZWZ0W1xzdW1fe2k9MX1ee259YV9pKFhfe3QraX0tXG11KVxyaWdodF0KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+\alpha^{\top}\Gamma_n\alpha
+&amp;=\sum_{i=1}^{n}\sum_{j=1}^{n}a_ia_j\operatorname{E}[(X_i-\mu)(X_j-\mu)] =\sum_{i=1}^{n}\sum_{j=1}^{n}a_ia_j\operatorname{E}[(X_{t+i}-\mu)(X_{t+j}-\mu)] \\
+&amp;=\operatorname{E}\left[\sum_{i=1}^{n}a_i(X_{t+i}-\mu)\right]^2 =\operatorname{E}\left[\sum_{i=1}^{n}a_i(X_{t+i}-\mu)\right]^2+0 \\
+&amp;=\operatorname{E}\left[\sum_{i=1}^{n}a_i(X_{t+i}-\mu)\right]^2+\left\{\operatorname{E}\left[\sum_{i=1}^{n}a_i(X_{t+i}-\mu)\right]\right\}^2 =\operatorname{Var}\left[\sum_{i=1}^{n}a_i(X_{t+i}-\mu)\right]
+\end{align*}\]</span></p>
+<p>由随机变量线性相关的定义结论得证。&nbsp;◻</p>
+</div>
+<div id="theorem-14-10" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.10</strong>. <span class="math inline">\(\{X_t\}\)</span>是一个平稳时间序列，<span class="math inline">\(\Gamma_n\)</span>是<span class="math inline">\(\{X_t\}\)</span>的<span class="math inline">\(n\)</span>阶自协方差矩阵。若<span class="math inline">\(\Gamma_n\)</span>退化，只要<span class="math inline">\(m&gt;n\)</span>，则有<span class="math inline">\(\Gamma_m\)</span>退化，也即若<span class="math inline">\(X_{t+1},X_{t+2},\dots,X_{t+n}\)</span>线性相关，只要<span class="math inline">\(m&gt;n\)</span>，则有<span class="math inline">\(X_{t+1},X_{t+2},\dots,X_{t+m}\)</span>线性相关。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="#def-RVLinearlyDependent-a92a7e1b" class="textbook-cross-reference" data-reference-key="def:RVLinearlyDependent" data-reference-kind="ref+label" data-reference-title="定义 14.6">定义 14.6</a>与<a href="#theo-TSLinearlyIndependent-f2f3855d" class="textbook-cross-reference" data-reference-key="theo:TSLinearlyIndependent" data-reference-kind="ref+label" data-reference-title="定理 14.9">定理 14.9</a>可直接得出，只需在方差公式中取<span class="math inline">\(a_{n+1}=a_{n+2}=\cdots=a_{m}=0\)</span>即可。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--3b9deca0" class="level4">
+<h4 class="anchored" data-anchor-id="id--3b9deca0"><span class="header-section-number">14.1.1.7</span> 最小序列</h4>
+<div id="definition-14-7" class="definition theorem-block env-definition">
+<p><strong>Definition 14.7</strong>. 用<span class="math inline">\(L^2(X)\)</span>表示平稳时间序列<span class="math inline">\(\{X_t\}\)</span>中有限个随机变量线性组合的全体： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlMXjIoWCk9XGxlZnRce1xzdW1fe2k9MX1ee259YV9pWF97dF9pfTphX2lcaW5cbWF0aGJie1J9LFw7dF9pXGluXG1hdGhiYntafSxcO2tcaW5cbWF0aGJie059XitccmlnaHRcfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+L^2(X)=\left\{\sum_{i=1}^{n}a_iX_{t_i}:a_i\in\mathbb{R},\;t_i\in\mathbb{Z},\;k\in\mathbb{N}^+\right\}
+\end{equation*}\]</span></p>
+</div>
+<div id="prop-L2TSX-b80abce5" class="property theorem-block env-property">
+<p><strong>Property 14.1.2</strong>. <span class="math inline">\(L^2(X)\)</span>有如下性质：</p>
+<ol type="1">
+<li><p><span class="math inline">\(L^2(X)\subset L^2\)</span>；</p></li>
+<li><p>在<span class="math inline">\(L^2(X)\)</span>中定义内积<span class="math inline">\((X,Y)=\operatorname{E}(XY)\)</span>，则<span class="math inline">\(L^2(X)\)</span>成为一个Hilbert空间。</p></li>
+</ol>
+</div>
+<div id="definition-14-8" class="definition theorem-block env-definition">
+<p><strong>Definition 14.8</strong>. 设<span class="math inline">\(\{X_t\}\)</span>是平稳序列，用<span class="math inline">\(H_x\)</span>表示<span class="math inline">\(L^2(X)\)</span>，用<span class="math inline">\(H_x(s)\)</span>表示<span class="math inline">\(\{X_t:t\ne s\}\)</span>产生的Hilbert空间。若存在<span class="math inline">\(s\in\mathbb{Z}\)</span>使得<span class="math inline">\(H_x\ne H_x(s)\)</span>，则称<span class="math inline">\(\{X_t\}\)</span>是<strong>最小序列</strong>。</p>
+</div>
+<div id="property-14-1-3" class="property theorem-block env-property">
+<p><strong>Property 14.1.3</strong>. 设<span class="math inline">\(\{X_t\}\)</span>是平稳序列，有谱密度<span class="math inline">\(f(\lambda)\)</span>，则：</p>
+<ol type="1">
+<li><p>若<span class="math inline">\(\{X_t\}\)</span>是最小序列，则对所有的<span class="math inline">\(t\in\mathbb{Z}\)</span>有<span class="math inline">\(H_x\ne H_x(s)\)</span>；</p></li>
+<li><p><span class="math inline">\(\{X_t\}\)</span>是最小序列的充分必要条件为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGludF97Wy1ccGksXHBpXX1cZnJhY3tcbWF0aG9we31cIVxtYXRocm17ZH1cbGFtYmRhfXtmKFxsYW1iZGEpfTwrXGluZnR5ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \int_{[-\pi,\pi]}\frac{\mathop{}\!\mathrm{d}\lambda}{f(\lambda)}&lt;+\infty
+    \end{equation*}\]</span></p></li>
+<li><p>若<span class="math inline">\(f(\lambda)\)</span>连续且恒正，则<span class="math inline">\(\{X_t\}\)</span>是最小序列。</p></li>
+</ol>
+</div>
+</section>
+<section id="id--1c5e8ad9" class="level4">
+<h4 class="anchored" data-anchor-id="id--1c5e8ad9"><span class="header-section-number">14.1.1.8</span> 长短记忆</h4>
+<div id="definition-14-9" class="definition theorem-block env-definition">
+<p><strong>Definition 14.9</strong>. 根据自协方差函数<span class="math inline">\(\gamma(n)\)</span>收敛到<span class="math inline">\(0\)</span>的速度将平稳时间序列<span class="math inline">\(\{X_t\}\)</span>分为<strong>长记忆序列</strong>和<strong>短记忆序列</strong>。</p>
+<p>对实数<span class="math inline">\(d&lt;0.5\)</span>，若： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbGltX3tuXHRvK1xpbmZ0eX1cZnJhY3tcZ2FtbWEobil9e25eezJkLTF9fT4wClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\lim_{n\to+\infty}\frac{\gamma(n)}{n^{2d-1}}&gt;0
+\end{equation*}\]</span></p>
+<p>即<span class="math inline">\(\gamma(n)\)</span>与<span class="math inline">\(n^{2d-1}\)</span>是同阶无穷小，则称<span class="math inline">\(\{X_t\}\)</span>是长记忆序列。</p>
+</div>
+</section>
+</section>
+<section id="id--83d17bef" class="level3">
+<h3 class="anchored" data-anchor-id="id--83d17bef"><span class="header-section-number">14.1.2</span> 线性平稳序列</h3>
+<section id="id--aa4205c3" class="level4">
+<h4 class="anchored" data-anchor-id="id--aa4205c3"><span class="header-section-number">14.1.2.1</span> 白噪声</h4>
+<div id="definition-14-10" class="definition theorem-block env-definition">
+<p><strong>Definition 14.10</strong>. 设<span class="math inline">\(\{\varepsilon_t\}\)</span>是一个平稳时间序列。如果对任何的<span class="math inline">\(s,t\in\mathbb{N}\)</span>，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFx2YXJlcHNpbG9uX3QpPVxtdSxcOwoJCVxvcGVyYXRvcm5hbWV7Q292fShcdmFyZXBzaWxvbl90LFx2YXJlcHNpbG9uX3MpPQoJCVxiZWdpbntjYXNlc30KCQkJXHNpZ21hXjIsICYgdD1zIFxcCgkJCTAsICYgdFxuZSBzCgkJXGVuZHtjYXNlc30KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(\varepsilon_t)=\mu,\;
+\operatorname{Cov}(\varepsilon_t,\varepsilon_s)=
+\begin{cases}
+\sigma^2, &amp; t=s \\
+0, &amp; t\ne s
+\end{cases}
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(\{\varepsilon_t\}\)</span>是<a href="../chapters/glossary-w.html#term-WhiteNoise" class="term" title="white noise">白噪声<span class="term-english">（white noise）</span></a>，记作WN<span class="math inline">\((\mu,\sigma^2)\)</span>。当<span class="math inline">\(\{\varepsilon_t\}\)</span>是独立序列时，称<span class="math inline">\(\{\varepsilon_t\}\)</span>是<strong>独立白噪声</strong>；当<span class="math inline">\(\mu=0\)</span>时，称<span class="math inline">\(\{\varepsilon_t\}\)</span>是<strong>零均值白噪声</strong>；当<span class="math inline">\(\mu=0,\;\sigma^2=1\)</span>时，称<span class="math inline">\(\{\varepsilon_t\}\)</span>是<strong>标准白噪声</strong>；当<span class="math inline">\(\varepsilon_t\)</span>服从正态分布时，称<span class="math inline">\(\{\varepsilon_t\}\)</span>是<strong>正态白噪声</strong>。</p>
+</div>
+</section>
+<section id="id--76c9cf19" class="level4">
+<h4 class="anchored" data-anchor-id="id--76c9cf19"><span class="header-section-number">14.1.2.2</span> 有限滑动平均</h4>
+<div id="definition-14-11" class="definition theorem-block env-definition">
+<p><strong>Definition 14.11</strong>. <span class="math inline">\(\{\varepsilon_t\}=\{\varepsilon_t:t\in\mathbb{Z}\}\)</span>是<span class="math inline">\(WN(0,\sigma^2)\)</span>。称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlYX3Q9YV8wXHZhcmVwc2lsb25fdCthXzFcdmFyZXBzaWxvbl97dC0xfStcY2RvdHMrYV9xXHZhcmVwc2lsb25fe3QtcX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+X_t=a_0\varepsilon_t+a_1\varepsilon_{t-1}+\cdots+a_q\varepsilon_{t-q}
+\end{equation*}\]</span></p>
+<p>是白噪声<span class="math inline">\(\{\varepsilon_t\}\)</span>的<a href="../chapters/glossary-f.html#term-FiniteMovingAverage" class="term" title="finite moving average">有限滑动平均<span class="term-english">（finite moving average）</span></a>，其中<span class="math inline">\(q\in\mathbb{N}\)</span>，<span class="math inline">\(a_0,a_1,\dots,a_q\)</span>为常数。</p>
+</div>
+<div id="theo-ECovFiniteMovingAverage-8d1121be" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.11</strong>. <span class="math inline">\(\{\varepsilon_t\}=\{\varepsilon_t:t\in\mathbb{Z}\}\)</span>是<span class="math inline">\(WN(0,\sigma^2)\)</span>，则该白噪声的有限滑动平均： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlYX3Q9YV8wXHZhcmVwc2lsb25fdCthXzFcdmFyZXBzaWxvbl97dC0xfStcY2RvdHMrYV9xXHZhcmVwc2lsb25fe3QtcX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+X_t=a_0\varepsilon_t+a_1\varepsilon_{t-1}+\cdots+a_q\varepsilon_{t-q}
+\end{equation*}\]</span></p>
+<p>构成的序列<span class="math inline">\(\{X_t\}\)</span>具有如下均值与自协方差函数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFhfdCk9MCxcOwoJCVxnYW1tYShuKT0KCQlcYmVnaW57Y2FzZXN9CgkJCVxzaWdtYV4yXHN1bVxsaW1pdHNfe2k9MH1ee3Etbn1hX2lhX3tpK259LCAmIDBcbGVxc2xhbnQgblxsZXFzbGFudCBxIFxcCgkJCTAsICYgbj5xCgkJXGVuZHtjYXNlc30sXDt0LG5caW5cbWF0aGJie1p9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(X_t)=0,\;
+\gamma(n)=
+\begin{cases}
+\sigma^2\sum\limits_{i=0}^{q-n}a_ia_{i+n}, &amp; 0\leqslant n\leqslant q \\
+0, &amp; n&gt;q
+\end{cases},\;t,n\in\mathbb{Z}
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由有限滑动平均的定义，对于<span class="math inline">\(\{X_t\}\)</span>的期望有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFhfdCk9XG9wZXJhdG9ybmFtZXtFfVxsZWZ0KFxzdW1fe2k9MH1ee3F9YV9pXHZhcmVwc2lsb25fe3QtaX1ccmlnaHQpPVxzdW1fe2k9MH1ee3F9YV9pXG9wZXJhdG9ybmFtZXtFfShcdmFyZXBzaWxvbl97dC1pfSk9MCxcO3RcaW5cbWF0aGJie1p9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(X_t)=\operatorname{E}\left(\sum_{i=0}^{q}a_i\varepsilon_{t-i}\right)=\sum_{i=0}^{q}a_i\operatorname{E}(\varepsilon_{t-i})=0,\;t\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>对于<span class="math inline">\(\{X_t\}\)</span>的自协方差函数，当<span class="math inline">\(n&gt;q\)</span>时，<span class="math inline">\(t+n-i&gt;t-j\)</span>恒成立，由白噪声的定义可得<span class="math inline">\(\operatorname{E}(\varepsilon_{t+n-i}\varepsilon_{t-j})=0,\;\forall\;i,j=0,1,2,\dots,q\)</span>，于是<span class="math inline">\(\gamma(n)=0\)</span>。当<span class="math inline">\(0\leqslant n\leqslant q\)</span>时，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcZ2FtbWEobikKCQkmPVxvcGVyYXRvcm5hbWV7RX0oWF97dCtufVhfdCkgXFwKCQkmPVxvcGVyYXRvcm5hbWV7RX1bKGFfe259XHZhcmVwc2lsb25fe3R9K2Ffe24rMX1cdmFyZXBzaWxvbl97dC0xfStcY2RvdHMrYV97cX1cdmFyZXBzaWxvbl97dCtuLXF9KShhXzBcdmFyZXBzaWxvbl90K2FfMVx2YXJlcHNpbG9uX3t0LTF9K1xjZG90cythX3txLW59XHZhcmVwc2lsb25fe3Qrbi1xfSldIFxcCgkJJj1cb3BlcmF0b3JuYW1le0V9KGFfbmFfMFx2YXJlcHNpbG9uX3ReMithX3tuKzF9YV8xXHZhcmVwc2lsb25fe3QtMX1eMitcY2RvdHMrYV9xYV97cS1ufVx2YXJlcHNpbG9uX3t0K24tcX1eMikgXFwKCQkmPVxzdW1fe2k9MH1ee3Etbn1hX2lhX3tpK259XG9wZXJhdG9ybmFtZXtFfShcdmFyZXBzaWxvbl97dC1pfV4yKQoJCT1cc3VtX3tpPTB9XntxLW59YV9pYV97aStufVxzaWdtYV4yClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+\gamma(n)
+&amp;=\operatorname{E}(X_{t+n}X_t) \\
+&amp;=\operatorname{E}[(a_{n}\varepsilon_{t}+a_{n+1}\varepsilon_{t-1}+\cdots+a_{q}\varepsilon_{t+n-q})(a_0\varepsilon_t+a_1\varepsilon_{t-1}+\cdots+a_{q-n}\varepsilon_{t+n-q})] \\
+&amp;=\operatorname{E}(a_na_0\varepsilon_t^2+a_{n+1}a_1\varepsilon_{t-1}^2+\cdots+a_qa_{q-n}\varepsilon_{t+n-q}^2) \\
+&amp;=\sum_{i=0}^{q-n}a_ia_{i+n}\operatorname{E}(\varepsilon_{t-i}^2)
+=\sum_{i=0}^{q-n}a_ia_{i+n}\sigma^2
+\end{align*}\]</span></p>
+<p>综上可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZ2FtbWEobik9CgkJXGJlZ2lue2Nhc2VzfQoJCQlcc2lnbWFeMlxzdW1cbGltaXRzX3tpPTB9XntxLW59YV9pYV97aStufSwgJiAwXGxlcXNsYW50IG5cbGVxc2xhbnQgcSBcXAoJCQkwLCAmIG4+cQoJCVxlbmR7Y2FzZXN9LFw7blxpblxtYXRoYmJ7Tn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\gamma(n)=
+\begin{cases}
+\sigma^2\sum\limits_{i=0}^{q-n}a_ia_{i+n}, &amp; 0\leqslant n\leqslant q \\
+0, &amp; n&gt;q
+\end{cases},\;n\in\mathbb{N}
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+</section>
+<section id="id--41a57eab" class="level4">
+<h4 class="anchored" data-anchor-id="id--41a57eab"><span class="header-section-number">14.1.2.3</span> 单边滑动平均</h4>
+<div id="definition-14-12" class="definition theorem-block env-definition">
+<p><strong>Definition 14.12</strong>. <span class="math inline">\(\{\varepsilon_t\}=\{\varepsilon_t:t\in\mathbb{Z}\}\)</span>是<span class="math inline">\(WN(0,\sigma^2)\)</span>。称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlYX3Q9XHN1bV97aT0wfV57K1xpbmZ0eX1hX2lcdmFyZXBzaWxvbl97dC1pfSxcO3RcaW5cbWF0aGJie1p9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+X_t=\sum_{i=0}^{+\infty}a_i\varepsilon_{t-i},\;t\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>是白噪声<span class="math inline">\(\{\varepsilon_t\}\)</span>的<strong>单边滑动平均</strong>，其中<span class="math inline">\(a_0,a_1,\dots\)</span>为常数。它表明当前的观测<span class="math inline">\(X_t\)</span>只与<span class="math inline">\(t\)</span>时刻以及之前时刻的白噪声相关，与<span class="math inline">\(t\)</span>时刻之后的白噪声无关。</p>
+</div>
+</section>
+<section id="id--a19a3509" class="level4">
+<h4 class="anchored" data-anchor-id="id--a19a3509"><span class="header-section-number">14.1.2.4</span> 无穷滑动平均</h4>
+<div id="definition-14-13" class="definition theorem-block env-definition">
+<p><strong>Definition 14.13</strong>. <span class="math inline">\(\{\varepsilon_t\}=\{\varepsilon_t:t\in\mathbb{Z}\}\)</span>是<span class="math inline">\(WN(0,\sigma^2)\)</span>，<span class="math inline">\(\{a_n\}\in l^1\)</span>。称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlYX3Q9XHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX1hX2lcdmFyZXBzaWxvbl97dC1pfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+X_t=\sum_{i=-\infty}^{+\infty}a_i\varepsilon_{t-i}
+\end{equation*}\]</span></p>
+<p>是白噪声<span class="math inline">\(\{\varepsilon_t\}\)</span>的<a href="../chapters/glossary-i.html#term-InfiniteMovingAverage" class="term" title="infinite moving average">无穷滑动平均<span class="term-english">（infinite moving average）</span></a>。</p>
+</div>
+<div id="theo-l1LinearlyStationarySeries-3d16f6aa" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.12</strong>. <span class="math inline">\(\{\varepsilon_t\}=\{\varepsilon_t:t\in\mathbb{Z}\}\)</span>是<span class="math inline">\(WN(0,\sigma^2)\)</span>，则该白噪声的无穷滑动平均： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlYX3Q9XHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX1hX2lcdmFyZXBzaWxvbl97dC1pfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+X_t=\sum_{i=-\infty}^{+\infty}a_i\varepsilon_{t-i}
+\end{equation*}\]</span></p>
+<p>构成的序列<span class="math inline">\(\{X_t\}\)</span>是平稳序列且具有如下均值与自协方差函数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFhfdCk9MCxcO1xnYW1tYShuKT1cc2lnbWFeMlxzdW1fe2k9LVxpbmZ0eX1eeytcaW5mdHl9YV9pYV97aStufQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(X_t)=0,\;\gamma(n)=\sigma^2\sum_{i=-\infty}^{+\infty}a_ia_{i+n}
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="4|10" data-reference-hint="请查看第 4、10 项">性质 5.4.2(4)(10)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le0V9XGxlZnQoXHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX18YV9pXHZhcmVwc2lsb25fe3QtaX18XHJpZ2h0KSY9XG9wZXJhdG9ybmFtZXtFfVxsZWZ0W1xsaW1fe25cdG8rXGluZnR5fVxsZWZ0KFxzdW1fe2k9LW59XntufXxhX2l8fFx2YXJlcHNpbG9uX3t0LWl9fFxyaWdodClccmlnaHRdPVxsaW1fe25cdG8rXGluZnR5fVxvcGVyYXRvcm5hbWV7RX1cbGVmdChcc3VtX3tpPS1ufV57bn18YV9pfHxcdmFyZXBzaWxvbl97dC1pfXxccmlnaHQpIFxcCgkJJj1cbGltX3tuXHRvK1xpbmZ0eX1cbGVmdFtcc3VtX3tpPS1ufV57bn18YV9pfFxvcGVyYXRvcm5hbWV7RX0ofFx2YXJlcHNpbG9uX3t0LWl9KVxyaWdodF09XHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX18YV9pfFxvcGVyYXRvcm5hbWV7RX0ofFx2YXJlcHNpbG9uX3t0LWl9KQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{E}\left(\sum_{i=-\infty}^{+\infty}|a_i\varepsilon_{t-i}|\right)&amp;=\operatorname{E}\left[\lim_{n\to+\infty}\left(\sum_{i=-n}^{n}|a_i||\varepsilon_{t-i}|\right)\right]=\lim_{n\to+\infty}\operatorname{E}\left(\sum_{i=-n}^{n}|a_i||\varepsilon_{t-i}|\right) \\
+&amp;=\lim_{n\to+\infty}\left[\sum_{i=-n}^{n}|a_i|\operatorname{E}(|\varepsilon_{t-i})\right]=\sum_{i=-\infty}^{+\infty}|a_i|\operatorname{E}(|\varepsilon_{t-i})
+\end{align*}\]</span></p>
+<p>由<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KHxcdmFyZXBzaWxvbl97dC1pfXwpPVxCaWd8XG9wZXJhdG9ybmFtZXtFfSh8XHZhcmVwc2lsb25fe3QtaX18XGNkb3QxKVxCaWd8XGxlcXNsYW50XHNxcnR7XG9wZXJhdG9ybmFtZXtFfShcdmFyZXBzaWxvbl97dC1pfV4yKVxvcGVyYXRvcm5hbWV7RX0oMSl9PVxzaWdtYQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(|\varepsilon_{t-i}|)=\Big|\operatorname{E}(|\varepsilon_{t-i}|\cdot1)\Big|\leqslant\sqrt{\operatorname{E}(\varepsilon_{t-i}^2)\operatorname{E}(1)}=\sigma
+\end{equation*}\]</span></p>
+<p>于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9XGxlZnQoXHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX18YV9pXHZhcmVwc2lsb25fe3QtaX18XHJpZ2h0KT1cc3VtX3tpPS1caW5mdHl9XnsrXGluZnR5fXxhX2l8XG9wZXJhdG9ybmFtZXtFfSh8XHZhcmVwc2lsb25fe3QtaX18KVxsZXFzbGFudFxzaWdtYVxzdW1fe2k9LVxpbmZ0eX1eeytcaW5mdHl9fGFfaXw8K1xpbmZ0eQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}\left(\sum_{i=-\infty}^{+\infty}|a_i\varepsilon_{t-i}|\right)=\sum_{i=-\infty}^{+\infty}|a_i|\operatorname{E}(|\varepsilon_{t-i}|)\leqslant\sigma\sum_{i=-\infty}^{+\infty}|a_i|&lt;+\infty
+\end{equation*}\]</span></p>
+<p>由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.4.2(8)</a>可得对任意的<span class="math inline">\(t\in\mathbb{Z}\)</span>，<span class="math inline">\(X_t\;\)</span>a.e.有限，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlYX3Q9XHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX1hX2lcdmFyZXBzaWxvbl97dC1pfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+X_t=\sum_{i=-\infty}^{+\infty}a_i\varepsilon_{t-i}
+\end{equation*}\]</span></p>
+<p>右式a.e.收敛。取控制函数<span class="math inline">\(\sum\limits_{i=-\infty}^{+\infty}|a_i\varepsilon_{t-i}|\)</span>，由<a href="probability-measure--id--f67844cc.html#theo-DominatedConvergenceTheorem-99eda4e0" class="textbook-cross-reference" data-reference-key="theo:DominatedConvergenceTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.25">定理 5.25</a>和<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得 <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFhfdCk9XG9wZXJhdG9ybmFtZXtFfVxsZWZ0W1xsaW1fe25cdG8rXGluZnR5fVxsZWZ0KFxzdW1fe2k9LW59XntufWFfaVx2YXJlcHNpbG9uX3t0LWl9XHJpZ2h0KVxyaWdodF09XGxpbV97blx0bytcaW5mdHl9XGxlZnRbXG9wZXJhdG9ybmFtZXtFfVxsZWZ0KFxzdW1fe2k9LW59XntufWFfaVx2YXJlcHNpbG9uX3t0LWl9XHJpZ2h0KVxyaWdodF09MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(X_t)=\operatorname{E}\left[\lim_{n\to+\infty}\left(\sum_{i=-n}^{n}a_i\varepsilon_{t-i}\right)\right]=\lim_{n\to+\infty}\left[\operatorname{E}\left(\sum_{i=-n}^{n}a_i\varepsilon_{t-i}\right)\right]=0
+\end{equation*}\]</span></p>
+<p>对<span class="math inline">\(t,s\in\mathbb{Z}\)</span>定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdmFycGhpX249XHN1bV97aT0tbn1ee259YV9pXHZhcmVwc2lsb25fe3QtaX0sXHF1YWRccHNpX249XHN1bV97aj0tbn1ee259YV9qXHZhcmVwc2lsb25fe3Mtan0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\varphi_n=\sum_{i=-n}^{n}a_i\varepsilon_{t-i},\quad\psi_n=\sum_{j=-n}^{n}a_j\varepsilon_{s-j}
+\end{equation*}\]</span></p>
+<p>则有<span class="math inline">\(\varphi_n\psi_n\to X_tX_s\)</span>，因为对任意的<span class="math inline">\(t,s\in\mathbb{Z}\)</span>，<span class="math inline">\(X_t\;\)</span>a.e.有限，所以<span class="math inline">\(X_tX_s\;\)</span>a.e.有限。由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="4|10" data-reference-hint="请查看第 4、10 项">性质 5.4.2(4)(10)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le0V9XGxlZnQoXHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX1cc3VtX3tqPS1caW5mdHl9XnsrXGluZnR5fXxhX2lhX2pcdmFyZXBzaWxvbl97dC1pfVx2YXJlcHNpbG9uX3tzLWp9fFxyaWdodCk9XHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX1cc3VtX3tqPS1caW5mdHl9XnsrXGluZnR5fXxhX2lhX2p8XG9wZXJhdG9ybmFtZXtFfSh8XHZhcmVwc2lsb25fe3QtaX1cdmFyZXBzaWxvbl97cy1qfXwpClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{E}\left(\sum_{i=-\infty}^{+\infty}\sum_{j=-\infty}^{+\infty}|a_ia_j\varepsilon_{t-i}\varepsilon_{s-j}|\right)=\sum_{i=-\infty}^{+\infty}\sum_{j=-\infty}^{+\infty}|a_ia_j|\operatorname{E}(|\varepsilon_{t-i}\varepsilon_{s-j}|)
+\end{align*}\]</span></p>
+<p>由<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KHxcdmFyZXBzaWxvbl97dC1pfVx2YXJlcHNpbG9uX3tzLWp9fCk9XEJpZ3xcb3BlcmF0b3JuYW1le0V9KHxcdmFyZXBzaWxvbl97dC1pfVx2YXJlcHNpbG9uX3tzLWp9fClcQmlnfFxsZXFzbGFudFxzcXJ0e1xvcGVyYXRvcm5hbWV7RX0oXHZhcmVwc2lsb25fe3QtaX1eMilcb3BlcmF0b3JuYW1le0V9KFx2YXJlcHNpbG9uX3tzLWp9XjIpfT1cc2lnbWFeMgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(|\varepsilon_{t-i}\varepsilon_{s-j}|)=\Big|\operatorname{E}(|\varepsilon_{t-i}\varepsilon_{s-j}|)\Big|\leqslant\sqrt{\operatorname{E}(\varepsilon_{t-i}^2)\operatorname{E}(\varepsilon_{s-j}^2)}=\sigma^2
+\end{equation*}\]</span></p>
+<p>于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9XGxlZnQoXHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX1cc3VtX3tqPS1caW5mdHl9XnsrXGluZnR5fXxhX2lhX2pcdmFyZXBzaWxvbl97dC1pfVx2YXJlcHNpbG9uX3tzLWp9fFxyaWdodClcbGVxc2xhbnRcc2lnbWFeMlxzdW1fe2k9LVxpbmZ0eX1eeytcaW5mdHl9XHN1bV97aj0tXGluZnR5fV57K1xpbmZ0eX18YV9pYV9qfD1cc2lnbWFeMlxsZWZ0KFxzdW1fe2k9LVxpbmZ0eX1eeytcaW5mdHl9fGFfaXxccmlnaHQpXjI8K1xpbmZ0eQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}\left(\sum_{i=-\infty}^{+\infty}\sum_{j=-\infty}^{+\infty}|a_ia_j\varepsilon_{t-i}\varepsilon_{s-j}|\right)\leqslant\sigma^2\sum_{i=-\infty}^{+\infty}\sum_{j=-\infty}^{+\infty}|a_ia_j|=\sigma^2\left(\sum_{i=-\infty}^{+\infty}|a_i|\right)^2&lt;+\infty
+\end{equation*}\]</span></p>
+<p>取控制函数<span class="math inline">\(\sum\limits_{i=-\infty}^{+\infty}\sum\limits_{j=-\infty}^{+\infty}|a_ia_j\varepsilon_{t-i}\varepsilon_{s-j}|\)</span>，由<a href="probability-measure--id--f67844cc.html#theo-DominatedConvergenceTheorem-99eda4e0" class="textbook-cross-reference" data-reference-key="theo:DominatedConvergenceTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.25">定理 5.25</a>和<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le0Nvdn0oWF90LFhfcykmPVxvcGVyYXRvcm5hbWV7RX0oWF90WF9zKT1cb3BlcmF0b3JuYW1le0V9XGxlZnQoXGxpbV97blx0bytcaW5mdHl9XHZhcnBoaV9uXHBzaV9uXHJpZ2h0KT1cbGltX3tuXHRvK1xpbmZ0eX1cb3BlcmF0b3JuYW1le0V9KFx2YXJwaGlfblxwc2lfbikgXFwKCQkmPVxsaW1fe25cdG8rXGluZnR5fVxvcGVyYXRvcm5hbWV7RX1cbGVmdFtcbGVmdChcc3VtX3tpPS1ufV57bn1hX2lcdmFyZXBzaWxvbl97dC1pfVxyaWdodClcbGVmdChcc3VtX3tqPS1ufV57bn1hX2pcdmFyZXBzaWxvbl97cy1qfVxyaWdodClccmlnaHRdIFxcCgkJJj1cbGltX3tuXHRvK1xpbmZ0eX1cb3BlcmF0b3JuYW1le0V9XGxlZnQoXHN1bV97aT0tbn1ee259XHN1bV97aj0tbn1ee259YV9pYV9qXHZhcmVwc2lsb25fe3QtaX1cdmFyZXBzaWxvbl97cy1qfVxyaWdodCkgXFwKCQkmPVxsaW1fe25cdG8rXGluZnR5fVxsZWZ0W1xzdW1fe2k9LW59XntufVxzdW1fe2o9LW59XntufWFfaWFfalxvcGVyYXRvcm5hbWV7RX0oXHZhcmVwc2lsb25fe3QtaX1cdmFyZXBzaWxvbl97cy1qfSlccmlnaHRdIFxcCgkJJj1cc3VtX3tpPS1caW5mdHl9XnsrXGluZnR5fWFfaWFfe2ktKHQtcyl9XHNpZ21hXjI9XHNpZ21hXjJcc3VtX3tpPS1caW5mdHl9XnsrXGluZnR5fWFfaWFfe2krKHQtcyl9ClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{Cov}(X_t,X_s)&amp;=\operatorname{E}(X_tX_s)=\operatorname{E}\left(\lim_{n\to+\infty}\varphi_n\psi_n\right)=\lim_{n\to+\infty}\operatorname{E}(\varphi_n\psi_n) \\
+&amp;=\lim_{n\to+\infty}\operatorname{E}\left[\left(\sum_{i=-n}^{n}a_i\varepsilon_{t-i}\right)\left(\sum_{j=-n}^{n}a_j\varepsilon_{s-j}\right)\right] \\
+&amp;=\lim_{n\to+\infty}\operatorname{E}\left(\sum_{i=-n}^{n}\sum_{j=-n}^{n}a_ia_j\varepsilon_{t-i}\varepsilon_{s-j}\right) \\
+&amp;=\lim_{n\to+\infty}\left[\sum_{i=-n}^{n}\sum_{j=-n}^{n}a_ia_j\operatorname{E}(\varepsilon_{t-i}\varepsilon_{s-j})\right] \\
+&amp;=\sum_{i=-\infty}^{+\infty}a_ia_{i-(t-s)}\sigma^2=\sigma^2\sum_{i=-\infty}^{+\infty}a_ia_{i+(t-s)}
+\end{align*}\]</span></p>
+<p>上式最后一步是因为<span class="math inline">\(t-i=s-j\)</span>时期望才不为<span class="math inline">\(0\)</span>，并且<span class="math inline">\(n\)</span>是逐渐变大趋于无穷，所以也不用考虑<span class="math inline">\(n\)</span>为定值时<span class="math inline">\(t,s\)</span>相差过大导致索引越界的问题。由协方差公式可以看出其只与<span class="math inline">\(t-s\)</span>相关。</p>
+<p>注意到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1Zhcn0oWF90KT1cc2lnbWFeMlxzdW1fe2k9LVxpbmZ0eX1eeytcaW5mdHl9YV9pXjIKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Var}(X_t)=\sigma^2\sum_{i=-\infty}^{+\infty}a_i^2
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(l^1\subset l^2\)</span>，<span class="math inline">\(\{a_n\}\in l^1\)</span>，所以上式也收敛。</p>
+<p>综上，<span class="math inline">\(\{X_t\}\)</span>是一个平稳序列。&nbsp;◻</p>
+</div>
+</section>
+<section id="id-1-92af60ce" class="level4">
+<h4 class="anchored" data-anchor-id="id-1-92af60ce"><span class="header-section-number">14.1.2.5</span> 线性平稳序列</h4>
+<div id="definition-14-14" class="definition theorem-block env-definition">
+<p><strong>Definition 14.14</strong>. <span class="math inline">\(\{\varepsilon_t\}=\{\varepsilon_t:t\in\mathbb{Z}\}\)</span>是<span class="math inline">\(WN(0,\sigma^2)\)</span>，<span class="math inline">\(\{a_n\}\in l^2\)</span>。称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlYX3Q9XHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX1hX2lcdmFyZXBzaWxvbl97dC1pfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+X_t=\sum_{i=-\infty}^{+\infty}a_i\varepsilon_{t-i}
+\end{equation*}\]</span></p>
+<p>构成的序列<span class="math inline">\(\{X_t\}\)</span>为<a href="../chapters/glossary-l.html#term-LinearlyStationarySeries" class="term" title="linearly stationary series">线性平稳序列<span class="term-english">（linearly stationary series）</span></a>。</p>
+</div>
+<p>一</p>
+<div id="prop-LinearlyStationarySeries-13b95245" class="property theorem-block env-property">
+<p><strong>Property 14.1.4</strong>. <span class="math inline">\(\{\varepsilon_t\}=\{\varepsilon_t:t\in\mathbb{Z}\}\)</span>是<span class="math inline">\(WN(0,\sigma^2)\)</span>，<span class="math inline">\(\{a_n\}\in l^2\)</span>。线性平稳序列： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlYX3Q9XHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX1hX2lcdmFyZXBzaWxvbl97dC1pfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+X_t=\sum_{i=-\infty}^{+\infty}a_i\varepsilon_{t-i}
+\end{equation*}\]</span></p>
+<p>具有如下性质：</p>
+<ol type="1">
+<li><p>线性平稳序列是平稳序列，且有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXG9wZXJhdG9ybmFtZXtFfShYX3QpPTAsXDtcZ2FtbWEobik9XHNpZ21hXjJcc3VtX3tpPS1caW5mdHl9XnsrXGluZnR5fWFfaWFfe2krbn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \operatorname{E}(X_t)=0,\;\gamma(n)=\sigma^2\sum_{i=-\infty}^{+\infty}a_ia_{i+n}
+    \end{equation*}\]</span></p></li>
+<li><p>对于自协方差函数<span class="math inline">\(\gamma(n)\)</span>，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGxpbV97blx0b1xpbmZ0eX1cZ2FtbWEobik9MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \lim_{n\to\infty}\gamma(n)=0
+    \end{equation*}\]</span></p></li>
+<li><p>线性平稳序列的谱密度为（<span class="math inline">\(\{a_n\}\)</span>为实数列）： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJZihcbGFtYmRhKT1cZnJhY3tcc2lnbWFeMn17MlxwaX1cbGVmdHxcc3VtX3tqPS1caW5mdHl9XnsrXGluZnR5fWFfamVee2lqXGxhbWJkYX1ccmlnaHR8XjIsXHF1YWRcbGFtYmRhXGluWy1ccGksXHBpXQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                f(\lambda)=\frac{\sigma^2}{2\pi}\left|\sum_{j=-\infty}^{+\infty}a_je^{ij\lambda}\right|^2,\quad\lambda\in[-\pi,\pi]
+    \end{equation*}\]</span></p></li>
+<li><p>自协方差矩阵<span class="math inline">\(\Gamma_n\)</span>是正定矩阵；</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)在<span class="math inline">\(L^2\)</span>空间中定义内积<span class="math inline">\((X,Y)=\operatorname{E}(XY)\)</span>，定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdmFycGhpX249XHN1bV97aT0tbn1ee259YV9pXHZhcmVwc2lsb25fe3QtaX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\varphi_n=\sum_{i=-n}^{n}a_i\varepsilon_{t-i}
+\end{equation*}\]</span></p>
+<p>则对<span class="math inline">\(m&lt;n,\;n\to+\infty\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl8fFx2YXJwaGlfbi1cdmFycGhpX218fF4yPVxsZWZ0XHxcc3VtX3tpPW0rMX1ee259YV9pXHZhcmVwc2lsb25fe3QtaX0rXHN1bV97aT0tbn1eey1tLTF9YV9pXHZhcmVwc2lsb25fe3QtaX1ccmlnaHRcfF4yPVxzaWdtYV4yXGxlZnQoXHN1bV97aT1tKzF9XntufWFfaV4yK1xzdW1fe2k9LW59XnstbS0xfWFfaV4yXHJpZ2h0KVx0bzAKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+||\varphi_n-\varphi_m||^2=\left\|\sum_{i=m+1}^{n}a_i\varepsilon_{t-i}+\sum_{i=-n}^{-m-1}a_i\varepsilon_{t-i}\right\|^2=\sigma^2\left(\sum_{i=m+1}^{n}a_i^2+\sum_{i=-n}^{-m-1}a_i^2\right)\to0
+\end{equation*}\]</span></p>
+<p>由<a href="probability-measure--l_p-l_infty-79691960.html#theo-LpBanach-720297a7" class="textbook-cross-reference" data-reference-key="theo:LpBanach" data-reference-kind="ref+label" data-reference-title="定理 5.29">定理 5.29</a>可知<span class="math inline">\(X_t\in L_2\)</span>。由内积的连续性和<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXG9wZXJhdG9ybmFtZXtFfShYX3QpPShYX3QsMSk9XGxpbV97blx0bytcaW5mdHl9KFx2YXJwaGlfbiwxKT1cbGltX3tuXHRvK1xpbmZ0eX1cb3BlcmF0b3JuYW1le0V9KFx2YXJwaGlfbik9MCBcXAoJCVxiZWdpbnthbGlnbmVkfQoJCQlcb3BlcmF0b3JuYW1le0Nvdn0oWF90LFhfcykmPVxvcGVyYXRvcm5hbWV7RX0oWF90WF9zKT1cbGltX3tuXHRvK1xpbmZ0eX1cbGVmdChcc3VtX3tpPS1ufV57bn1hX2lcdmFyZXBzaWxvbl97dC1pfSxcc3VtX3tpPS1ufV57bn1hX2lcdmFyZXBzaWxvbl97cy1pfVxyaWdodCkgXFwKCQkJJj1cbGltX3tuXHRvK1xpbmZ0eX1cb3BlcmF0b3JuYW1le0V9XGxlZnQoXHN1bV97aT0tbn1ee259YV9pXHZhcmVwc2lsb25fe3QtaX1cc3VtX3tqPS1ufV57bn1hX2pcdmFyZXBzaWxvbl97cy1qfVxyaWdodCk9XGxpbV97blx0bytcaW5mdHl9XG9wZXJhdG9ybmFtZXtFfVxsZWZ0KFxzdW1fe2k9LW59XntufVxzdW1fe2o9LW59XntufWFfaWFfalx2YXJlcHNpbG9uX3t0LWl9XHZhcmVwc2lsb25fe3Mtan1ccmlnaHQpIFxcCgkJCSY9XHNpZ21hXjJcc3VtX3tpPS1caW5mdHl9XnsrXGluZnR5fWFfaWFfe2krKHQtcyl9CgkJXGVuZHthbGlnbmVkfQpcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+\operatorname{E}(X_t)=(X_t,1)=\lim_{n\to+\infty}(\varphi_n,1)=\lim_{n\to+\infty}\operatorname{E}(\varphi_n)=0 \\
+\begin{aligned}
+\operatorname{Cov}(X_t,X_s)&amp;=\operatorname{E}(X_tX_s)=\lim_{n\to+\infty}\left(\sum_{i=-n}^{n}a_i\varepsilon_{t-i},\sum_{i=-n}^{n}a_i\varepsilon_{s-i}\right) \\
+&amp;=\lim_{n\to+\infty}\operatorname{E}\left(\sum_{i=-n}^{n}a_i\varepsilon_{t-i}\sum_{j=-n}^{n}a_j\varepsilon_{s-j}\right)=\lim_{n\to+\infty}\operatorname{E}\left(\sum_{i=-n}^{n}\sum_{j=-n}^{n}a_ia_j\varepsilon_{t-i}\varepsilon_{s-j}\right) \\
+&amp;=\sigma^2\sum_{i=-\infty}^{+\infty}a_ia_{i+(t-s)}
+\end{aligned}
+\end{gather*}\]</span></p>
+<p>上式倒数第二步到最后一步和<a href="#theo-l1LinearlyStationarySeries-3d16f6aa" class="textbook-cross-reference" data-reference-key="theo:l1LinearlyStationarySeries" data-reference-kind="ref+label" data-reference-title="定理 14.12">定理 14.12</a>中是一样的，同时平稳性的分析也与之一样，故省略。</p>
+<p>(2)由<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQl8XGdhbW1hKG4pfAoJCSY9XHNpZ21hXjJcQmlnbHxcc3VtX3tpPS1caW5mdHl9XnsrXGluZnR5fWFfaWFfe2krbn1cQmlncnwgXGxlcXNsYW50XHNpZ21hXjJcc3VtX3tpPS1caW5mdHl9XnsrXGluZnR5fXxhX2lhX3tpK259fCBcXAoJCSY9XHNpZ21hXjJcc3VtX3t8aXxcbGVxc2xhbnQgbi8yfXxhX2l8fGFfe2krbn18K1xzaWdtYV4yXHN1bV97fGl8PiBuLzJ9fGFfaXx8YV97aStufXwgXFwKCQkmXGxlcXNsYW50XHNpZ21hXjJcbGVmdChcc3VtX3t8aXxcbGVxc2xhbnQgbi8yfWFfaV4yXHN1bV97fGl8XGxlcXNsYW50IG59YV97aStufV4yXHJpZ2h0KV5cZnJhY3sxfXsyfStcc2lnbWFeMlxsZWZ0KFxzdW1fe3xpfD5uLzJ9YV9pXjJcc3VtX3t8aXw+bn1hX3tpK259XjJccmlnaHQpXlxmcmFjezF9ezJ9IFxcCgkJJlxsZXFzbGFudFxzaWdtYV4yXGxlZnQoXHN1bV97aT0tXGluZnR5fV57K1xpbmZ0eX1hX2leMlxzdW1fe3xpfFxsZXFzbGFudCBuLzJ9YV97aStufV4yXHJpZ2h0KV5cZnJhY3sxfXsyfStcc2lnbWFeMlxsZWZ0KFxzdW1fe2k9LVxpbmZ0eX1eeytcaW5mdHl9YV9pXjJcc3VtX3t8aXw+bi8yfWFfe2krbn1eMlxyaWdodCleXGZyYWN7MX17Mn0KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+|\gamma(n)|
+&amp;=\sigma^2\Bigl|\sum_{i=-\infty}^{+\infty}a_ia_{i+n}\Bigr| \leqslant\sigma^2\sum_{i=-\infty}^{+\infty}|a_ia_{i+n}| \\
+&amp;=\sigma^2\sum_{|i|\leqslant n/2}|a_i||a_{i+n}|+\sigma^2\sum_{|i|&gt; n/2}|a_i||a_{i+n}| \\
+&amp;\leqslant\sigma^2\left(\sum_{|i|\leqslant n/2}a_i^2\sum_{|i|\leqslant n}a_{i+n}^2\right)^\frac{1}{2}+\sigma^2\left(\sum_{|i|&gt;n/2}a_i^2\sum_{|i|&gt;n}a_{i+n}^2\right)^\frac{1}{2} \\
+&amp;\leqslant\sigma^2\left(\sum_{i=-\infty}^{+\infty}a_i^2\sum_{|i|\leqslant n/2}a_{i+n}^2\right)^\frac{1}{2}+\sigma^2\left(\sum_{i=-\infty}^{+\infty}a_i^2\sum_{|i|&gt;n/2}a_{i+n}^2\right)^\frac{1}{2}
+\end{align*}\]</span></p>
+<p>注意到<span class="math inline">\(|i|\leqslant\dfrac{n}{2}\)</span>时<span class="math inline">\(\dfrac{n}{2}\leqslant i+n\leqslant\dfrac{3n}{2}\)</span>，所以有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3t8aXxcbGVxc2xhbnQgbi8yfWFfe2krbn1eMlxsZXFzbGFudFxzdW1fe3xpfD5uLzJ9YV97aX1eMgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{|i|\leqslant n/2}a_{i+n}^2\leqslant\sum_{|i|&gt;n/2}a_{i}^2
+\end{equation*}\]</span></p>
+<p>结合<span class="math inline">\(\{a_n\}\in l^2\)</span>即可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl8XGdhbW1hKG4pfFxsZXFzbGFudDJcc2lnbWFeMlxsZWZ0KFxzdW1fe2k9LVxpbmZ0eX1eeytcaW5mdHl9YV9pXjJcc3VtX3t8aXw+bi8yfWFfe2l9XjJccmlnaHQpXlxmcmFjezF9ezJ9PTJcc2lnbWFeMlxsZWZ0KFxzdW1fe2k9LVxpbmZ0eX1eeytcaW5mdHl9YV9pXjJccmlnaHQpXntcZnJhY3sxfXsyfX1cbGVmdChcc3VtX3t8aXw+bi8yfWFfe2l9XjJccmlnaHQpXntcZnJhY3sxfXsyfX1cdG8wClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+|\gamma(n)|\leqslant2\sigma^2\left(\sum_{i=-\infty}^{+\infty}a_i^2\sum_{|i|&gt;n/2}a_{i}^2\right)^\frac{1}{2}=2\sigma^2\left(\sum_{i=-\infty}^{+\infty}a_i^2\right)^{\frac{1}{2}}\left(\sum_{|i|&gt;n/2}a_{i}^2\right)^{\frac{1}{2}}\to0
+\end{equation*}\]</span></p>
+<p>(3)设随机变量<span class="math inline">\(Y\)</span>在<span class="math inline">\([-\pi,\pi]\)</span>上服从均匀分布，定义<span class="math inline">\(\varepsilon_n=e^{inY},\;n\in\mathbb{Z}\)</span>，于是有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGJlZ2lue2FsaWduZWR9CgkJCVxvcGVyYXRvcm5hbWV7RX0oXHZhcmVwc2lsb25fbikmPVxpbnRfe1stXHBpLFxwaV19XGZyYWN7MX17MlxwaX1lXntpbnl9XG1hdGhvcHt9XCFcbWF0aHJte2R9eT1cZnJhY3tlXntpblxwaX0tZV57LWluXHBpfX17MlxwaSBpbn0gXFwKCQkJJj1cZnJhY3tcY29zKG5ccGkpK2lcc2luKG5ccGkpLVxjb3MoLW5ccGkpLWlcc2luKC1uXHBpKX17MlxwaSBpbn0gXFwKCQkJJj1cZnJhY3syaVxzaW4oblxwaSl9ezJccGkgaW59PTAsXHF1YWQgblxuZTAKCQlcZW5ke2FsaWduZWR9IFxcCgkJXG9wZXJhdG9ybmFtZXtFfShcdmFyZXBzaWxvbl9uKT1caW50X3tbLVxwaSxccGldfVxmcmFjezF9ezJccGl9XG1hdGhvcHt9XCFcbWF0aHJte2R9eT0xLFxxdWFkIG49MCBcXAoJCVxiZWdpbnthbGlnbmVkfQoJCQlcb3BlcmF0b3JuYW1le0V9KFx2YXJlcHNpbG9uX25cb3ZlcmxpbmV7XHZhcmVwc2lsb259X20pJj1cb3BlcmF0b3JuYW1le0V9KGVee2kobi1tKVl9KT1caW50X3tbLVxwaSxccGldfVxmcmFjezF9ezJccGl9ZV57aShuLW0peX1cbWF0aG9we31cIVxtYXRocm17ZH15PVxmcmFje2Vee2kobi1tKVxwaX0tZV57LWkobi1tKVxwaX19ezJccGkgaShuLW0pfSBcXAoJCQkmPVxmcmFje1xjb3NbKG4tbSlccGldK2lcc2luWyhuLW0pXHBpXS1cY29zWy0obi1tKVxwaV0taVxzaW5bLShuLW0pXHBpXX17MlxwaSBpKG4tbSl9IFxcCgkJCSY9XGZyYWN7Mmlcc2luWyhuLW0pXHBpXX17MlxwaSBpKG4tbSl9PTAsXHF1YWQgblxuZSBtCgkJXGVuZHthbGlnbmVkfSBcXAoJCVxvcGVyYXRvcm5hbWV7RX0oXHZhcmVwc2lsb25fblxvdmVybGluZXtcdmFyZXBzaWxvbn1fbSk9XG9wZXJhdG9ybmFtZXtFfShlXntpKG4tbSl5fSk9XGludF97Wy1ccGksXHBpXX1cZnJhY3sxfXsyXHBpfVxtYXRob3B7fVwhXG1hdGhybXtkfXk9MSxccXVhZCBuPW0KXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\begin{aligned}
+\operatorname{E}(\varepsilon_n)&amp;=\int_{[-\pi,\pi]}\frac{1}{2\pi}e^{iny}\mathop{}\!\mathrm{d}y=\frac{e^{in\pi}-e^{-in\pi}}{2\pi in} \\
+&amp;=\frac{\cos(n\pi)+i\sin(n\pi)-\cos(-n\pi)-i\sin(-n\pi)}{2\pi in} \\
+&amp;=\frac{2i\sin(n\pi)}{2\pi in}=0,\quad n\ne0
+\end{aligned} \\
+\operatorname{E}(\varepsilon_n)=\int_{[-\pi,\pi]}\frac{1}{2\pi}\mathop{}\!\mathrm{d}y=1,\quad n=0 \\
+\begin{aligned}
+\operatorname{E}(\varepsilon_n\overline{\varepsilon}_m)&amp;=\operatorname{E}(e^{i(n-m)Y})=\int_{[-\pi,\pi]}\frac{1}{2\pi}e^{i(n-m)y}\mathop{}\!\mathrm{d}y=\frac{e^{i(n-m)\pi}-e^{-i(n-m)\pi}}{2\pi i(n-m)} \\
+&amp;=\frac{\cos[(n-m)\pi]+i\sin[(n-m)\pi]-\cos[-(n-m)\pi]-i\sin[-(n-m)\pi]}{2\pi i(n-m)} \\
+&amp;=\frac{2i\sin[(n-m)\pi]}{2\pi i(n-m)}=0,\quad n\ne m
+\end{aligned} \\
+\operatorname{E}(\varepsilon_n\overline{\varepsilon}_m)=\operatorname{E}(e^{i(n-m)y})=\int_{[-\pi,\pi]}\frac{1}{2\pi}\mathop{}\!\mathrm{d}y=1,\quad n=m
+\end{gather*}\]</span></p>
+<p>即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFx2YXJlcHNpbG9uX24pPVxkZWx0YV9uLFxxdWFkXG9wZXJhdG9ybmFtZXtFfShcdmFyZXBzaWxvbl9uXG92ZXJsaW5le1x2YXJlcHNpbG9ufV9tKT1cZGVsdGFfe24tbX0sXHFxdWFkIG4sbVxpblxtYXRoYmJ7Wn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(\varepsilon_n)=\delta_n,\quad\operatorname{E}(\varepsilon_n\overline{\varepsilon}_m)=\delta_{n-m},\qquad n,m\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlaX249XHN1bV97aj0tXGluZnR5fV57K1xpbmZ0eX1hX2pcdmFyZXBzaWxvbl97bi1qfT1cc3VtX3tqPS1caW5mdHl9XnsrXGluZnR5fWFfamVee2kobi1qKVl9LFxxdWFkIG5caW5cbWF0aGJie1p9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+Z_n=\sum_{j=-\infty}^{+\infty}a_j\varepsilon_{n-j}=\sum_{j=-\infty}^{+\infty}a_je^{i(n-j)Y},\quad n\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>由内积的连续性和<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le0V9KFpfbikmPShaX24sMSk9XGxlZnQoXHN1bV97aj0tXGluZnR5fV57K1xpbmZ0eX1hX2pcdmFyZXBzaWxvbl97bi1qfSwxXHJpZ2h0KT1cbGVmdFtcbGltX3trXHRvK1xpbmZ0eX1cbGVmdChcc3VtX3tqPWt9Xnsta31hX2pcdmFyZXBzaWxvbl97bi1qfVxyaWdodCksMVxyaWdodF0gXFwKCQkmPVxsaW1fe2tcdG8rXGluZnR5fVxsZWZ0KFxzdW1fe2o9LWt9XntrfWFfalx2YXJlcHNpbG9uX3tuLWp9LDFccmlnaHQpPVxsaW1fe2tcdG8rXGluZnR5fVxvcGVyYXRvcm5hbWV7RX1cbGVmdChcc3VtX3tqPS1rfV57a31hX2pcdmFyZXBzaWxvbl97bi1qfVxyaWdodCkgXFwKCQkmPVxsaW1fe2tcdG8rXGluZnR5fVxsZWZ0W1xzdW1fe2o9LWt9XntrfVxvcGVyYXRvcm5hbWV7RX0oYV9qXHZhcmVwc2lsb25fe24tan0pXHJpZ2h0XT1hX24KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{E}(Z_n)&amp;=(Z_n,1)=\left(\sum_{j=-\infty}^{+\infty}a_j\varepsilon_{n-j},1\right)=\left[\lim_{k\to+\infty}\left(\sum_{j=k}^{-k}a_j\varepsilon_{n-j}\right),1\right] \\
+&amp;=\lim_{k\to+\infty}\left(\sum_{j=-k}^{k}a_j\varepsilon_{n-j},1\right)=\lim_{k\to+\infty}\operatorname{E}\left(\sum_{j=-k}^{k}a_j\varepsilon_{n-j}\right) \\
+&amp;=\lim_{k\to+\infty}\left[\sum_{j=-k}^{k}\operatorname{E}(a_j\varepsilon_{n-j})\right]=a_n
+\end{align*}\]</span></p>
+<p><span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le0V9KFpfblxvdmVybGluZXtafV9tKSY9KFpfbixaX20pPVxsZWZ0KFxzdW1fe2o9LVxpbmZ0eX1eeytcaW5mdHl9YV9qXHZhcmVwc2lsb25fe24tan0sXHN1bV97aj0tXGluZnR5fV57K1xpbmZ0eX1hX2pcdmFyZXBzaWxvbl97bS1qfVxyaWdodCkgXFwKCQkmPVxsZWZ0W1xsaW1fe2tcdG8rXGluZnR5fVxsZWZ0KFxzdW1fe2o9LWt9XntrfWFfalx2YXJlcHNpbG9uX3tuLWp9XHJpZ2h0KSxcbGltX3trXHRvK1xpbmZ0eX1cbGVmdChcc3VtX3tqPS1rfV57a31hX2pcdmFyZXBzaWxvbl97bS1qfVxyaWdodClccmlnaHRdIFxcCgkJJj1cbGltX3trXHRvK1xpbmZ0eX1cbGVmdChcc3VtX3tqPS1rfV57a31hX2pcdmFyZXBzaWxvbl97bi1qfSxcc3VtX3tqPS1rfV57a31hX2pcdmFyZXBzaWxvbl97bS1qfVxyaWdodCk9XGxpbV97a1x0bytcaW5mdHl9XG9wZXJhdG9ybmFtZXtFfVxsZWZ0KFxzdW1fe2o9LWt9XntrfWFfalx2YXJlcHNpbG9uX3tuLWp9XHN1bV97bD0ta31ee2t9YV9sXHZhcmVwc2lsb25fe20tbH1ccmlnaHQpIFxcCgkJJj1cbGltX3trXHRvK1xpbmZ0eX1cb3BlcmF0b3JuYW1le0V9XGxlZnQoXHN1bV97aj0ta31ee2t9XHN1bV97bD0ta31ee2t9YV9qXHZhcmVwc2lsb25fe24tan1hX2xcdmFyZXBzaWxvbl97bS1sfVxyaWdodCk9XHN1bV97aj0tXGluZnR5fV57K1xpbmZ0eX1hX2phX3tqKyhuLW0pfQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{E}(Z_n\overline{Z}_m)&amp;=(Z_n,Z_m)=\left(\sum_{j=-\infty}^{+\infty}a_j\varepsilon_{n-j},\sum_{j=-\infty}^{+\infty}a_j\varepsilon_{m-j}\right) \\
+&amp;=\left[\lim_{k\to+\infty}\left(\sum_{j=-k}^{k}a_j\varepsilon_{n-j}\right),\lim_{k\to+\infty}\left(\sum_{j=-k}^{k}a_j\varepsilon_{m-j}\right)\right] \\
+&amp;=\lim_{k\to+\infty}\left(\sum_{j=-k}^{k}a_j\varepsilon_{n-j},\sum_{j=-k}^{k}a_j\varepsilon_{m-j}\right)=\lim_{k\to+\infty}\operatorname{E}\left(\sum_{j=-k}^{k}a_j\varepsilon_{n-j}\sum_{l=-k}^{k}a_l\varepsilon_{m-l}\right) \\
+&amp;=\lim_{k\to+\infty}\operatorname{E}\left(\sum_{j=-k}^{k}\sum_{l=-k}^{k}a_j\varepsilon_{n-j}a_l\varepsilon_{m-l}\right)=\sum_{j=-\infty}^{+\infty}a_ja_{j+(n-m)}
+\end{align*}\]</span></p>
+<p>另一方面又有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le0V9KFpfblxvdmVybGluZXtafV9tKSY9XG9wZXJhdG9ybmFtZXtFfVxsZWZ0W1xsZWZ0KFxzdW1fe2o9LVxpbmZ0eX1eeytcaW5mdHl9YV9qZV57aShuLWopWX1ccmlnaHQpXGxlZnQoXHN1bV97az0tXGluZnR5fV57K1xpbmZ0eX1hX2tlXnstaShtLWspWX1ccmlnaHQpXHJpZ2h0XSBcXAoJCSY9XGZyYWN7MX17MlxwaX1caW50X3tbLVxwaSxccGldfVxsZWZ0KFxzdW1fe2o9LVxpbmZ0eX1eeytcaW5mdHl9YV9qZV57aShuLWopeX1ccmlnaHQpXGxlZnQoXHN1bV97az0tXGluZnR5fV57K1xpbmZ0eX1hX2tlXnstaShtLWspeX1ccmlnaHQpXG1hdGhvcHt9XCFcbWF0aHJte2R9eSBcXAoJCSY9XGZyYWN7MX17MlxwaX1caW50X3tbLVxwaSxccGldfVxsZWZ0KFxzdW1fe2o9LVxpbmZ0eX1eeytcaW5mdHl9YV9qZV57LWlqeX1ccmlnaHQpXGxlZnQoXHN1bV97az0tXGluZnR5fV57K1xpbmZ0eX1hX2tlXntpa3l9XHJpZ2h0KWVee2kobi1tKXl9XG1hdGhvcHt9XCFcbWF0aHJte2R9eSBcXAoJCSZcZnJhY3sxfXsyXHBpfT1caW50X3tbLVxwaSxccGldfVxsZWZ0fFxzdW1fe2o9LVxpbmZ0eX1eeytcaW5mdHl9YV9qZV57LWlqeX1ccmlnaHR8XjJlXntpKG4tbSl5fVxtYXRob3B7fVwhXG1hdGhybXtkfXkKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{E}(Z_n\overline{Z}_m)&amp;=\operatorname{E}\left[\left(\sum_{j=-\infty}^{+\infty}a_je^{i(n-j)Y}\right)\left(\sum_{k=-\infty}^{+\infty}a_ke^{-i(m-k)Y}\right)\right] \\
+&amp;=\frac{1}{2\pi}\int_{[-\pi,\pi]}\left(\sum_{j=-\infty}^{+\infty}a_je^{i(n-j)y}\right)\left(\sum_{k=-\infty}^{+\infty}a_ke^{-i(m-k)y}\right)\mathop{}\!\mathrm{d}y \\
+&amp;=\frac{1}{2\pi}\int_{[-\pi,\pi]}\left(\sum_{j=-\infty}^{+\infty}a_je^{-ijy}\right)\left(\sum_{k=-\infty}^{+\infty}a_ke^{iky}\right)e^{i(n-m)y}\mathop{}\!\mathrm{d}y \\
+&amp;\frac{1}{2\pi}=\int_{[-\pi,\pi]}\left|\sum_{j=-\infty}^{+\infty}a_je^{-ijy}\right|^2e^{i(n-m)y}\mathop{}\!\mathrm{d}y
+\end{align*}\]</span></p>
+<p>所以有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXHN1bV97aj0tXGluZnR5fV57K1xpbmZ0eX1hX2phX3tqKyhuLW0pfT1cZnJhY3sxfXsyXHBpfVxpbnRfe1stXHBpLFxwaV19XGxlZnR8XHN1bV97aj0tXGluZnR5fV57K1xpbmZ0eX1hX2plXnstaWp5fVxyaWdodHxeMmVee2kobi1tKXl9XG1hdGhvcHt9XCFcbWF0aHJte2R9eSBcXAoJCVxzaWdtYV4yXHN1bV97aj0tXGluZnR5fV57K1xpbmZ0eX1hX2phX3tqK259PVxmcmFje1xzaWdtYV4yfXsyXHBpfVxpbnRfe1stXHBpLFxwaV19XGxlZnR8XHN1bV97aj0tXGluZnR5fV57K1xpbmZ0eX1hX2plXnstaWp5fVxyaWdodHxeMmVee2lueX1cbWF0aG9we31cIVxtYXRocm17ZH15ClxlbmR7Z2F0aGVyKn0="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\sum_{j=-\infty}^{+\infty}a_ja_{j+(n-m)}=\frac{1}{2\pi}\int_{[-\pi,\pi]}\left|\sum_{j=-\infty}^{+\infty}a_je^{-ijy}\right|^2e^{i(n-m)y}\mathop{}\!\mathrm{d}y \\
+\sigma^2\sum_{j=-\infty}^{+\infty}a_ja_{j+n}=\frac{\sigma^2}{2\pi}\int_{[-\pi,\pi]}\left|\sum_{j=-\infty}^{+\infty}a_je^{-ijy}\right|^2e^{iny}\mathop{}\!\mathrm{d}y
+\end{gather*}\]</span></p>
+<p>由(1)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZ2FtbWEobik9XGZyYWN7XHNpZ21hXjJ9ezJccGl9XGludF97Wy1ccGksXHBpXX1cbGVmdHxcc3VtX3tqPS1caW5mdHl9XnsrXGluZnR5fWFfamVeey1panl9XHJpZ2h0fF4yZV57aW55fVxtYXRob3B7fVwhXG1hdGhybXtkfXkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\gamma(n)=\frac{\sigma^2}{2\pi}\int_{[-\pi,\pi]}\left|\sum_{j=-\infty}^{+\infty}a_je^{-ijy}\right|^2e^{iny}\mathop{}\!\mathrm{d}y
+\end{equation*}\]</span></p>
+<p>所以有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlmKFxsYW1iZGEpPVxmcmFje1xzaWdtYV4yfXsyXHBpfVxsZWZ0fFxzdW1fe2o9LVxpbmZ0eX1eeytcaW5mdHl9YV9qZV57LWlqXGxhbWJkYX1ccmlnaHR8XjI9XGZyYWN7XHNpZ21hXjJ9ezJccGl9XGxlZnR8XHN1bV97aj0tXGluZnR5fV57K1xpbmZ0eX1hX2plXntpalxsYW1iZGF9XHJpZ2h0fF4yClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+f(\lambda)=\frac{\sigma^2}{2\pi}\left|\sum_{j=-\infty}^{+\infty}a_je^{-ij\lambda}\right|^2=\frac{\sigma^2}{2\pi}\left|\sum_{j=-\infty}^{+\infty}a_je^{ij\lambda}\right|^2
+\end{equation*}\]</span></p>
+<p>(4)由(3)和<a href="#theo-GammaPositiveDefinite-e894259e" class="textbook-cross-reference" data-reference-key="theo:GammaPositiveDefinite" data-reference-kind="ref+label" data-reference-title="定理 14.7">定理 14.7</a>立即可得。&nbsp;◻</p>
+</div>
+</section>
+</section>
+</section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="time-series.html"><span class="section-turn-label"><span aria-hidden="true">←</span>返回</span><span class="section-turn-title">章首页</span></a><a rel="next" href="time-series--id--b0f0e104.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">14.2 线性差分方程理论</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

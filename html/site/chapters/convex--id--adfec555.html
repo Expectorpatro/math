@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>8.3 启发式算法</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/statistics-basics.html" rel="next">
+<link href="../chapters/asymptotic-theory.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 8 章 凸优化 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:image" content="https://expectorpatro.github.io/math/_tikz/tikz-d003d4848520e21b019a.png">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta property="og:image:height" content="691">
+<meta property="og:image:width" content="1922">
+<meta name="twitter:title" content="第 8 章 凸优化 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:image" content="https://expectorpatro.github.io/math/_tikz/tikz-d003d4848520e21b019a.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="convex.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/convex.html">第 4 部分 最优化</a></li><li class="breadcrumb-item"><a href="../chapters/convex.html"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-id--d3aac347" href="#id--d3aac347" data-scroll-target="#id--d3aac347">8.3.1 模拟退火算法</a><ul><li><a class="nav-link" id="toc-id--4016b221" href="#id--4016b221" data-scroll-target="#id--4016b221">8.3.1.1 候选解的生成机制</a></li><li><a class="nav-link" id="toc-id--39ff641f" href="#id--39ff641f" data-scroll-target="#id--39ff641f">8.3.1.2 接受机制</a></li><li><a class="nav-link" id="toc-id--86bca396" href="#id--86bca396" data-scroll-target="#id--86bca396">8.3.1.3 温度的下降策略</a></li><li><a class="nav-link" id="toc-id--e8a1377b" href="#id--e8a1377b" data-scroll-target="#id--e8a1377b">8.3.1.4 完整算法</a></li></ul></li><li><a class="nav-link" id="toc-id--56900f1c" href="#id--56900f1c" data-scroll-target="#id--56900f1c">8.3.2 遗传算法</a><ul><li><a class="nav-link" id="toc-id--f32add35" href="#id--f32add35" data-scroll-target="#id--f32add35">8.3.2.1 个体编码与种群</a></li><li><a class="nav-link" id="toc-id--da71962b" href="#id--da71962b" data-scroll-target="#id--da71962b">8.3.2.2 适应度</a></li><li><a class="nav-link" id="toc-id--c4706d71" href="#id--c4706d71" data-scroll-target="#id--c4706d71">8.3.2.3 选择操作</a></li><li><a class="nav-link" id="toc-id--1bd51667" href="#id--1bd51667" data-scroll-target="#id--1bd51667">8.3.2.4 交叉操作</a></li><li><a class="nav-link" id="toc-id--e7232309" href="#id--e7232309" data-scroll-target="#id--e7232309">8.3.2.5 变异操作</a></li><li><a class="nav-link" id="toc-id--18a13fd5" href="#id--18a13fd5" data-scroll-target="#id--18a13fd5">8.3.2.6 种群更新与精英保留</a></li><li><a class="nav-link" id="toc-id-1-359b7c88" href="#id-1-359b7c88" data-scroll-target="#id-1-359b7c88">8.3.2.7 完整算法</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="convex.html">返回章首页</a></p><section id="id--adfec555" class="level2">
+<h2 class="anchored" data-anchor-id="id--adfec555"><span class="header-section-number">8.3</span> 启发式算法</h2>
+<p>前面介绍的梯度下降法、牛顿法等方法都属于基于局部信息的确定性优化方法。它们利用目标函数在当前点附近的一阶或二阶导数信息构造搜索方向，并通过不断迭代寻找目标函数的极小点。当优化问题具有较好的数学性质时（如目标函数可微、是凸函数等），这类方法具有清晰的理论基础，并且往往能够获得较好的收敛性质。</p>
+<p>然而，在实际优化问题中，我们经常会遇到更加复杂的情形。例如，目标函数可能是非凸的，从而存在大量局部极小点；目标函数可能不可微；决策变量还可能是离散的，使梯度本身失去意义。此时，仅依赖局部导数信息的优化方法会受到明显限制。</p>
+<p>这促使我们考虑一种不同于经典数值优化的方法，也即<a href="../chapters/glossary-h.html#term-HeuristicAlgorithm" class="term" title="heuristic algorithm">启发式算法<span class="term-english">（heuristic algorithm）</span></a>。启发式算法则不再要求每一步搜索都由梯度、Hessian矩阵等解析信息所决定，而是通过人为设计的搜索机制，在解空间中不断产生、评价和更新候选解。其核心不再是如何精确地确定当前点的下降方向，而是如何在有限的计算资源下有效地搜索整个解空间。</p>
+<p>因此，启发式算法所面临的一个基本问题是如何协调<strong>探索</strong>与<strong>利用</strong>：一方面，需要充分利用当前已经发现的优质解，在其附近进行更细致的搜索；另一方面，又必须保留探索其他区域的能力，以避免搜索过程过早集中在某个局部最优解附近。不同的启发式算法，本质上就是通过不同的搜索机制来实现这两者之间的平衡。</p>
+<div id="note-8-8" class="note theorem-block env-note">
+<p><strong>note 8.8</strong>. 启发式算法中有相当一部分方法通过模仿自然界中的某种现象来构造搜索过程，例如生物进化、群体协作、觅食行为、物理退火过程等。这种思想本身并无问题：一个自然现象如果能够抽象出具有明确作用的搜索机制，例如随机扰动、信息共享、选择、记忆或探索与利用之间的动态平衡，那么它完全可以成为设计优化算法的有效启发。</p>
+<p>但是，本人对于近年来大量所谓的”动物园算法”持较为抵触的态度。其典型模式是选择某种动物、植物或自然现象作为新的叙事背景，再将若干已有的随机搜索、局部扰动、个体更新和最优解保留机制重新组合，随后赋予其新的生物学名称，并据此宣称提出了一种新的优化算法。随着这种研究范式不断扩张，文献中逐渐出现了大量以不同动物行为命名、但在数学结构和搜索机制上高度相似的算法。</p>
+<p>从优化的角度看，一个启发式算法是否有价值，并不取决于它所模拟的自然现象是否新颖，而应当取决于它是否引入了新的搜索机制，是否能够解释这种机制为何有效，以及它相对于已有方法究竟解决了什么问题。因此，本节无意对层出不穷的自然启发式算法进行系统罗列，而只选择少数已经被长期研究、广泛应用，并在大量实际问题与工业实践中反复验证有效的经典方法。介绍这些算法的目的也并非记忆某一种具体的自然界类比，而是借助它们理解启发式优化中若干具有普遍意义的思想。</p>
+</div>
+<section id="id--d3aac347" class="level3">
+<h3 class="anchored" data-anchor-id="id--d3aac347"><span class="header-section-number">8.3.1</span> 模拟退火算法</h3>
+<p><a href="../chapters/glossary-s.html#term-SA" class="term" title="simulated annealing, SA">模拟退火<span class="term-english">（simulated annealing, SA）</span></a>是最具代表性的启发式优化方法之一。它所体现的核心思想并不复杂：如果搜索过程始终只接受能够立即改善目标函数的移动，那么算法很容易被局部最优解困住；因此，在搜索的早期阶段，应当允许算法以一定概率接受较差的解，以换取离开当前局部区域、探索其他潜在优质区域的机会，而随着搜索的进行，再逐渐降低这种冒险的程度，使算法最终转向更加稳定的局部改进。</p>
+<p>这一思想来自统计物理中的退火过程。高温状态下，粒子具有较强的热运动能力，系统可以在不同能量状态之间频繁跃迁；随着温度缓慢降低，系统逐渐趋向低能量状态。模拟退火将目标函数值类比为系统能量，将温度引入优化过程，并通过一个随温度变化的概率机制决定是否接受使目标函数上升的候选解。</p>
+<p>模拟退火真正值得关注的是它给出了一个非常典型的搜索设计原则：<strong>通过受控地接受劣化解，在全局探索能力与局部优化能力之间建立动态平衡</strong>。高温阶段强调探索，允许搜索越过局部极小值之间的障碍；低温阶段强调利用，使搜索逐渐集中于已经发现的优质区域。温度的下降过程实际上控制着算法从”广泛探索”向”局部收敛”的转变。</p>
+<p>从这个角度看，模拟退火可以被理解为对局部搜索的一种随机化扩展。其基本框架由三个核心部分构成：候选解的生成机制、劣化解的接受机制以及温度的下降策略。下面将依次介绍这三个部分，并在此基础上给出模拟退火算法的完整形式。</p>
+<section id="id--4016b221" class="level4">
+<h4 class="anchored" data-anchor-id="id--4016b221"><span class="header-section-number">8.3.1.1</span> 候选解的生成机制</h4>
+<p>考虑优化问题： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxtaW5fe3hcaW4gRH1cO2YoeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\min_{x\in D}\;f(x)
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(D\)</span>为非空解空间，<span class="math inline">\(f:D\to\mathbb{R}\)</span>为目标函数。模拟退火每个<span class="math inline">\(x\in D\)</span>指定一个邻域<span class="math inline">\(U(x)\subseteq D\)</span>，并在当前解<span class="math inline">\(x_n\)</span>处按照概率分布<span class="math inline">\(q_n(\cdot|x_n)\)</span>生成候选解<span class="math inline">\(y_n\in U(x_n)\)</span>。</p>
+<p>这里的概率分布<span class="math inline">\(q_n(\cdot|x)\)</span>并不是由模拟退火算法本身固定给出的，而需要使用者根据具体问题的解空间结构以及所采用的邻域定义自行设计。其作用是规定在给定当前解<span class="math inline">\(x\)</span>后，如何在邻域<span class="math inline">\(U(x)\)</span>中随机选择下一步的候选解。不同的候选解生成机制对应不同的<span class="math inline">\(q_n(\cdot|x)\)</span>，并会直接影响算法对解空间的搜索方式。通常希望<span class="math inline">\(q_n(\cdot|x)\)</span>能够使邻域中的候选解具有充分的被访问机会，从而避免搜索被人为限制在解空间的某个局部区域。</p>
+</section>
+<section id="id--39ff641f" class="level4">
+<h4 class="anchored" data-anchor-id="id--39ff641f"><span class="header-section-number">8.3.1.2</span> 接受机制</h4>
+<p>在第<span class="math inline">\(n\)</span>次迭代中，设当前解为<span class="math inline">\(x_n\)</span>，当前温度为<span class="math inline">\(T_n&gt;0\)</span>，并由候选解生成机制得到候选解<span class="math inline">\(y_n\)</span>。接受机制决定候选解是否成为下一次迭代的当前解：若<span class="math inline">\(y_n\)</span>被接受，则令<span class="math inline">\(x_{n+1}=y_n\)</span>；否则保持<span class="math inline">\(x_{n+1}=x_n\)</span>。记此次移动所引起的目标函数变化为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxEZWx0YV9uPWYoeV9uKS1mKHhfbikKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\Delta_n=f(y_n)-f(x_n)
+\end{equation*}\]</span></p>
+<p>当<span class="math inline">\(\Delta_n\leqslant0\)</span>时，候选解不劣于当前解，因此令<span class="math inline">\(x_{n+1}=y_n\)</span>；当<span class="math inline">\(\Delta_n&gt;0\)</span>时，候选解虽然使目标函数增大，但仍以概率： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxleHBcbGVmdCgtXGZyYWN7XERlbHRhX259e1Rfbn1ccmlnaHQpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\exp\left(-\frac{\Delta_n}{T_n}\right)
+\end{equation*}\]</span></p>
+<p>被接受。因此，接受概率可以统一写为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWFfe1Rfbn0oeF9uLHlfbik9XG1pblxsZWZ0XHsxLFxleHBcbGVmdFstXGZyYWN7Zih5X24pLWYoeF9uKX17VF9ufVxyaWdodF1ccmlnaHRcfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+a_{T_n}(x_n,y_n)=\min\left\{1,\exp\left[-\frac{f(y_n)-f(x_n)}{T_n}\right]\right\}
+\end{equation*}\]</span></p>
+<p>具体实现时，可以独立生成<span class="math inline">\(u_n\sim\operatorname{U}(0,1)\)</span>，并按照： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXhfe24rMX09CglcYmVnaW57Y2FzZXN9CgkJeV9uLCZ1X25cbGVxc2xhbnQgYV97VF9ufSh4X24seV9uKSBcXAoJCXhfbiwmdV9uPmFfe1Rfbn0oeF9uLHlfbikKCVxlbmR7Y2FzZXN9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_{n+1}=
+\begin{cases}
+y_n,&amp;u_n\leqslant a_{T_n}(x_n,y_n) \\
+x_n,&amp;u_n&gt;a_{T_n}(x_n,y_n)
+\end{cases}
+\end{equation*}\]</span></p>
+<p>更新当前解。</p>
+<p>当<span class="math inline">\(\Delta_n&gt;0\)</span>固定时，<span class="math inline">\(\exp(-\Delta_n/T)\)</span>关于<span class="math inline">\(T\)</span>单调递增，并且： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxsaW1fe1RcdG8rXGluZnR5fVxleHBcbGVmdCgtXGZyYWN7XERlbHRhX259e1R9XHJpZ2h0KT0xLFxxdWFkXGxpbV97VFxkb3duYXJyb3cwfVxleHBcbGVmdCgtXGZyYWN7XERlbHRhX259e1R9XHJpZ2h0KT0wClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\lim_{T\to+\infty}\exp\left(-\frac{\Delta_n}{T}\right)=1,\quad\lim_{T\downarrow0}\exp\left(-\frac{\Delta_n}{T}\right)=0
+\end{equation*}\]</span></p>
+<p>因此，在高温阶段，算法对劣化移动具有较高的容忍度，可以较自由地离开当前区域并探索其他可能的优质区域；随着温度降低，劣化移动被接受的概率逐渐减小，搜索越来越集中于已经发现的优质区域。在相同温度下，目标函数增加得越多，候选解被接受的概率越小，因此这种随机接受也并非无差别地允许劣化，而是更加倾向于接受程度较小的劣化移动。由此，温度实际上控制着算法在探索与利用之间的权衡：较高的温度强调探索，较低的温度强调利用，而逐渐降温的过程则使搜索从广泛探索平稳过渡到局部精细搜索。</p>
+</section>
+<section id="id--86bca396" class="level4">
+<h4 class="anchored" data-anchor-id="id--86bca396"><span class="header-section-number">8.3.1.3</span> 温度的下降策略</h4>
+<p>温度下降策略只需要保证温度随迭代不断降低，并逐渐趋近于<span class="math inline">\(0\)</span>，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVRfe2srMX08VF9rLFxxcXVhZCBcbGltX3trXHRvK1xpbmZ0eX1UX2s9MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+T_{k+1}&lt;T_k,\qquad \lim_{k\to+\infty}T_k=0
+\end{equation*}\]</span></p>
+<p>常用的温度变化形式包括： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CglUX2s9VF8wLVxhbHBoYSBrLFxxdWFkXGFscGhhPjAgXFwKCVRfaz1UXzBccmhvXmssXHF1YWQwPFxyaG88MSBcXAoJVF9rPVxmcmFje1RfMH17MStcYWxwaGEga30sXHF1YWRcYWxwaGE+MCBcXAoJVF9rPVxmcmFje1RfMH17KDErXGFscGhhIGspXlxnYW1tYX0sXHF1YWRcYWxwaGEsXGdhbW1hPjAgXFwKCVRfaz1cZnJhY3tjfXtcbG9nKGsra18wKX0sXHF1YWQgYz4wLFw7a18wPjEKXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+T_k=T_0-\alpha k,\quad\alpha&gt;0 \\
+T_k=T_0\rho^k,\quad0&lt;\rho&lt;1 \\
+T_k=\frac{T_0}{1+\alpha k},\quad\alpha&gt;0 \\
+T_k=\frac{T_0}{(1+\alpha k)^\gamma},\quad\alpha,\gamma&gt;0 \\
+T_k=\frac{c}{\log(k+k_0)},\quad c&gt;0,\;k_0&gt;1
+\end{gather*}\]</span></p>
+</section>
+<section id="id--e8a1377b" class="level4">
+<h4 class="anchored" data-anchor-id="id--e8a1377b"><span class="header-section-number">8.3.1.4</span> 完整算法</h4>
+<div id="source-alg-SimulatedAnnealing-8c2cd8d7" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 8.1</span> <span class="algorithm-title">Simulated Annealing</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> Feasible set <span class="math inline">\(D\)</span>; objective function <span class="math inline">\(f:D\to\mathbb{R}\)</span>; initial solution <span class="math inline">\(x_0\in D\)</span>; initial temperature <span class="math inline">\(T_0&gt;0\)</span>; proposal distributions <span class="math inline">\(q_k(\cdot|x)\)</span>; number of temperature levels <span class="math inline">\(K\)</span>; inner-loop lengths <span class="math inline">\(M_k\)</span>; cooling rule <span class="math inline">\(T_{k+1}=C(T_k)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> Best solution <span class="math inline">\(x_{\mathrm{best}}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="1">
+<p><span class="math inline">\(x\gets x_0\)</span>, <span class="math inline">\(x_{\mathrm{best}}\gets x_0\)</span>, <span class="math inline">\(T\gets T_0\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-0" data-depth="0" data-line="2">
+<p><strong>for</strong> <span class="math inline">\(k=0,1,\dots,K-1\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-1" data-depth="1" data-line="3">
+<p><strong>for</strong> <span class="math inline">\(j=1,2,\dots,M_k\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="4">
+<p>Generate <span class="math inline">\(y\sim q_k(\cdot|x)\)</span> such that <span class="math inline">\(y\in D\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="5">
+<p><span class="math inline">\(\Delta\gets f(y)-f(x)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="6">
+<p>Generate <span class="math inline">\(u\sim\operatorname{U}(0,1)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-2" data-depth="2" data-line="7">
+<p><strong>if</strong> <span class="math inline">\(\Delta\leqslant0\)</span> <strong>or</strong> <span class="math inline">\(u\leqslant\exp(-\Delta/T)\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-3" data-depth="3" data-line="8">
+<p><span class="math inline">\(x\gets y\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-2" data-depth="2" data-line="9">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-2" data-depth="2" data-line="10">
+<p><strong>if</strong> <span class="math inline">\(f(x)&lt;f(x_{\mathrm{best}})\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-3" data-depth="3" data-line="11">
+<p><span class="math inline">\(x_{\mathrm{best}}\gets x\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-2" data-depth="2" data-line="12">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-1" data-depth="1" data-line="13">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="14">
+<p><span class="math inline">\(T\gets C(T)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-0" data-depth="0" data-line="15">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="16">
+<p><strong>return</strong> <span class="math inline">\(x_{\mathrm{best}}\)</span></p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="id--56900f1c" class="level3">
+<h3 class="anchored" data-anchor-id="id--56900f1c"><span class="header-section-number">8.3.2</span> 遗传算法</h3>
+<p><a href="../chapters/glossary-g.html#term-GA" class="term" title="genetic algorithm, GA">遗传算法<span class="term-english">（genetic algorithm, GA）</span></a>是另一类经典的启发式优化方法。相比于模拟退火沿着单个候选解构成的搜索轨迹逐步迭代，遗传算法采用基于种群的搜索机制，在每一代同时保留多个候选解，并通过选择、交叉与变异等遗传操作产生下一代种群。种群中的不同个体可以分布在解空间的不同区域，因此算法能够同时探索多个可能的优化方向，而不必将全部搜索过程集中在某一个当前解附近。</p>
+<p>遗传算法的思想来源于生物进化过程：适应度较高的个体具有更大的机会参与繁殖，两个亲本的部分信息通过交叉被组合到子代中，而随机变异则不断向种群引入新的信息。经过多代更新后，优质个体所包含的结构逐渐在种群中积累，从而推动候选解向目标函数较优的区域移动。</p>
+<p>遗传算法真正重要的是它所形成的一套种群搜索机制：<strong>选择操作利用当前已经发现的优质信息，交叉操作重组不同个体中的已有信息，变异操作则维持种群的多样性并探索新的区域</strong>。这三个操作共同决定了算法在探索与利用之间的平衡。</p>
+<section id="id--f32add35" class="level4">
+<h4 class="anchored" data-anchor-id="id--f32add35"><span class="header-section-number">8.3.2.1</span> 个体编码与种群</h4>
+<p>仍考虑优化问题： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxtaW5fe3hcaW4gRH1cO2YoeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\min_{x\in D}\;f(x)
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(D\)</span>为非空解空间，<span class="math inline">\(f:D\to\mathbb{R}\)</span>为目标函数。遗传算法将每个候选解<span class="math inline">\(x\in D\)</span>称为一个个体，并用适合进行交叉与变异操作的数据结构表示该个体，这一表示过程称为编码。</p>
+<p>由同一代中的若干个体组成的整体称为一个种群。设种群规模为<span class="math inline">\(N\in\mathbb{N}^+\)</span>，第<span class="math inline">\(t\)</span>代种群记为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxtYXRoY2Fse0R9X3Q9XGxlZnQoeF8xXnsodCl9LHhfMl57KHQpfSxcZG90cyx4X05eeyh0KX1ccmlnaHQpXGluIEReTgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathcal{D}_t=\left(x_1^{(t)},x_2^{(t)},\dots,x_N^{(t)}\right)\in D^N
+\end{equation*}\]</span></p>
+<p>初始种群<span class="math inline">\(\mathcal{D}_0\)</span>通常从<span class="math inline">\(D\)</span>中随机生成；若已经具有若干质量较高的可行解，也可以将其加入初始种群，但仍应保留足够的随机个体以维持初始多样性。</p>
+</section>
+<section id="id--da71962b" class="level4">
+<h4 class="anchored" data-anchor-id="id--da71962b"><span class="header-section-number">8.3.2.2</span> 适应度</h4>
+<p>遗传算法会为每个个体赋予一个用于衡量其优劣程度的数值，称为适应度。设适应度函数为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUY6RFx0b1xtYXRoYmJ7Un0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+F:D\to\mathbb{R}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(F(x)\)</span>表示个体<span class="math inline">\(x\in D\)</span>的适应度。适应度越高，通常表示该个体在当前优化问题中越优，并在后续选择过程中具有更大的保留或繁殖机会。</p>
+<p>适应度函数通常由目标函数<span class="math inline">\(f\)</span>构造。例如，对于最小化问题，应使得目标函数值较小的个体具有较高的适应度，即对于<span class="math inline">\(x_1,x_2\in D\)</span>，若： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWYoeF8xKTxmKHhfMikKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+f(x_1)&lt;f(x_2)
+\end{equation*}\]</span></p>
+<p>则通常要求： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUYoeF8xKT5GKHhfMikKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+F(x_1)&gt;F(x_2)
+\end{equation*}\]</span></p>
+<p>适应度的具体构造需要根据具体的问题背景去设计。合理的适应度设计既需要反映不同个体之间的质量差异，也应避免少数个体因适应度过高而过早支配整个种群，从而导致种群多样性迅速下降。</p>
+</section>
+<section id="id--c4706d71" class="level4">
+<h4 class="anchored" data-anchor-id="id--c4706d71"><span class="header-section-number">8.3.2.3</span> 选择操作</h4>
+<p>选择操作从当前种群<span class="math inline">\(\mathcal{D}_t\)</span>中选取个体作为亲本，用于产生下一代个体。其基本原则是使适应度较高的个体具有更大的被选择概率，从而使较优个体所携带的信息更容易保留下来并传递到后续种群。</p>
+<p>设第<span class="math inline">\(t\)</span>代种群中第<span class="math inline">\(i\)</span>个个体的适应度为<span class="math inline">\(F_i^{(t)}\)</span>，其被选择的概率为<span class="math inline">\(p_i^{(t)}\)</span>。选择机制通常应满足：若： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUZfaV57KHQpfT5GX2peeyh0KX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+F_i^{(t)}&gt;F_j^{(t)}
+\end{equation*}\]</span></p>
+<p>则相应地有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXBfaV57KHQpfT5wX2peeyh0KX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+p_i^{(t)}&gt;p_j^{(t)}
+\end{equation*}\]</span></p>
+<p>具体的选择概率如何由适应度确定并无唯一形式，只要能够体现这种”适应度越高，被选择机会越大”的倾向即可。</p>
+</section>
+<section id="id--1bd51667" class="level4">
+<h4 class="anchored" data-anchor-id="id--1bd51667"><span class="header-section-number">8.3.2.4</span> 交叉操作</h4>
+<p>交叉操作将两个亲本的部分编码组合起来生成子代。设两个亲本分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXg9KHhfMSx4XzIsXGRvdHMseF9tKSxccXF1YWQgej0oel8xLHpfMixcZG90cyx6X20pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+x=(x_1,x_2,\dots,x_m),\qquad z=(z_1,z_2,\dots,z_m)
+\end{equation*}\]</span></p>
+<p>对于二进制编码或一般的序列编码，可以随机选择交叉位置<span class="math inline">\(r\in\{1,2,\dots,m-1\}\)</span>，并生成： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCXlfMSY9KHhfMSx4XzIsXGRvdHMseF9yLHpfe3IrMX0sel97cisyfSxcZG90cyx6X20pIFxcCgl5XzImPSh6XzEsel8yLFxkb3RzLHpfcix4X3tyKzF9LHhfe3IrMn0sXGRvdHMseF9tKQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+y_1&amp;=(x_1,x_2,\dots,x_r,z_{r+1},z_{r+2},\dots,z_m) \\
+y_2&amp;=(z_1,z_2,\dots,z_r,x_{r+1},x_{r+2},\dots,x_m)
+\end{align*}\]</span></p>
+<p>这种操作称为单点交叉。对于实数向量编码，则可以生成算术组合： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCXlfMSY9XGxhbWJkYSB4KygxLVxsYW1iZGEpeiBcXAoJeV8yJj0oMS1cbGFtYmRhKXgrXGxhbWJkYSB6ClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+y_1&amp;=\lambda x+(1-\lambda)z \\
+y_2&amp;=(1-\lambda)x+\lambda z
+\end{align*}\]</span></p>
+<p>其中<span class="math inline">\(\lambda\in[0,1]\)</span>可以固定，也可以在每次交叉时随机生成。交叉通常以概率<span class="math inline">\(p_c\in[0,1]\)</span>执行；若没有执行交叉，则直接复制两个亲本作为子代。</p>
+<p>交叉操作只负责重组亲本中已经存在的信息，并不保证生成的子代一定属于可行域<span class="math inline">\(D\)</span>。例如，单点交叉可能破坏排列编码的合法性，算术交叉在<span class="math inline">\(D\)</span>非凸时也可能产生不可行解。因此，实际算法必须针对编码方式设计保持可行性的交叉算子，或者在交叉后通过修复、投影或重新生成等方式将子代变为可行解。</p>
+</section>
+<section id="id--e7232309" class="level4">
+<h4 class="anchored" data-anchor-id="id--e7232309"><span class="header-section-number">8.3.2.5</span> 变异操作</h4>
+<p>变异操作以较小概率随机改变个体编码中的部分分量。对于二进制编码<span class="math inline">\(x=(x_1,x_2,\dots,x_m)\in\{0,1\}^m\)</span>，可以对每个分量独立生成<span class="math inline">\(u_j\sim\operatorname{U}(0,1)\)</span>，并按照： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXlfaj0KCVxiZWdpbntjYXNlc30KCQkxLXhfaiwmdV9qXGxlcXNsYW50IHBfbSBcXAoJCXhfaiwmdV9qPnBfbQoJXGVuZHtjYXNlc30KCVxxdWFkIGo9MSwyLFxkb3RzLG0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+y_j=
+\begin{cases}
+1-x_j,&amp;u_j\leqslant p_m \\
+x_j,&amp;u_j&gt;p_m
+\end{cases}
+\quad j=1,2,\dots,m
+\end{equation*}\]</span></p>
+<p>进行变异，其中<span class="math inline">\(p_m\in[0,1]\)</span>为变异概率。对于实数向量，可以在随机选中的分量上加入随机扰动；对于排列编码，则可以交换两个位置、反转一个区间或将某个元素插入新的位置。</p>
+<p>变异能够产生亲本中原本不存在的信息，是防止种群多样性完全消失的重要机制。若<span class="math inline">\(p_m\)</span>过小，种群可能在较早阶段集中到某个局部最优区域；若<span class="math inline">\(p_m\)</span>过大，子代与亲本之间的关联又会被大量破坏，使遗传算法逐渐退化为随机搜索。因此，变异概率通常明显小于交叉概率。</p>
+</section>
+<section id="id--18a13fd5" class="level4">
+<h4 class="anchored" data-anchor-id="id--18a13fd5"><span class="header-section-number">8.3.2.6</span> 种群更新与精英保留</h4>
+<p>在完成选择、交叉和变异后，算法需要用生成的子代构造下一代种群。最简单的更新方式是直接以全部子代替换当前种群，但由于选择与遗传操作都具有随机性，当前种群中的最优个体可能在更新过程中丢失。为避免已经获得的最优目标函数值变差，可以采用精英保留策略：从<span class="math inline">\(\mathcal{D}_t\)</span>中选出目标函数值最小的<span class="math inline">\(e\)</span>个个体，直接复制到<span class="math inline">\(\mathcal{D}_{t+1}\)</span>中，再用新生成的子代补足其余<span class="math inline">\(N-e\)</span>个位置，其中<span class="math inline">\(e\in\{0,1,\dots,N-1\}\)</span>。</p>
+<p>精英保留保证了历代种群中的最优目标函数值单调不增，但<span class="math inline">\(e\)</span>也不宜过大。若大量个体被直接复制，种群中可用于产生新组合的位置会减少，并且相同或相近的精英个体可能迅速占据整个种群，从而削弱探索能力。</p>
+</section>
+<section id="id-1-359b7c88" class="level4">
+<h4 class="anchored" data-anchor-id="id-1-359b7c88"><span class="header-section-number">8.3.2.7</span> 完整算法</h4>
+<div id="source-alg-GeneticAlgorithm-05c41436" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 8.2</span> <span class="algorithm-title">Genetic Algorithm</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> Feasible set <span class="math inline">\(D\)</span>; objective function <span class="math inline">\(f:D\to\mathbb{R}\)</span>; fitness function <span class="math inline">\(F\)</span>; population size <span class="math inline">\(N\)</span>; number of generations <span class="math inline">\(G\)</span>; selection operator <span class="math inline">\(\mathcal{S}\)</span>; crossover operator <span class="math inline">\(\mathcal{C}\)</span>; mutation operator <span class="math inline">\(\mathcal{M}\)</span>; crossover probability <span class="math inline">\(p_c\)</span>; mutation probability <span class="math inline">\(p_m\)</span>; number of elites <span class="math inline">\(e\)</span></p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> Best solution <span class="math inline">\(x_{\mathrm{best}}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="1">
+<p>Generate an initial population <span class="math inline">\(\mathcal{D}_0\in D^N\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="2">
+<p><span class="math inline">\(x_{\mathrm{best}}\gets\underset{x\in\mathcal{D}_0}{\arg\min}\;f(x)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-0" data-depth="0" data-line="3">
+<p><strong>for</strong> <span class="math inline">\(t=0,1,\dots,G-1\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="4">
+<p>Evaluate the fitness of all individuals in <span class="math inline">\(\mathcal{D}_t\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="5">
+<p>Let <span class="math inline">\(\mathcal{E}_t\)</span> contain the <span class="math inline">\(e\)</span> best individuals in <span class="math inline">\(\mathcal{D}_t\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="6">
+<p><span class="math inline">\(\mathcal{Q}_t\gets\varnothing\)</span></p>
+</div>
+<div class="algorithm-line algorithm-while algorithm-depth-1" data-depth="1" data-line="7">
+<p><strong>while</strong> <span class="math inline">\(|\mathcal{Q}_t|&lt;N-e\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="8">
+<p>Select two parents <span class="math inline">\((x_1,x_2)\)</span> from <span class="math inline">\(\mathcal{D}_t\)</span> according to <span class="math inline">\(\mathcal{S}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-2" data-depth="2" data-line="9">
+<p><strong>if</strong> <span class="math inline">\(\operatorname{U}(0,1)\leqslant p_c\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-3" data-depth="3" data-line="10">
+<p><span class="math inline">\((y_1,y_2)\gets\mathcal{C}(x_1,x_2)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-else algorithm-depth-2" data-depth="2" data-line="11">
+<p><strong>else</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-3" data-depth="3" data-line="12">
+<p><span class="math inline">\((y_1,y_2)\gets(x_1,x_2)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-2" data-depth="2" data-line="13">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="14">
+<p>Apply mutation <span class="math inline">\(\mathcal{M}\)</span> to <span class="math inline">\(y_1\)</span> and <span class="math inline">\(y_2\)</span> with probability <span class="math inline">\(p_m\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="15">
+<p>Ensure that the resulting offspring belong to <span class="math inline">\(D\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="16">
+<p>Add offspring to <span class="math inline">\(\mathcal{Q}_t\)</span></p>
+</div>
+<div class="algorithm-line algorithm-while-end algorithm-depth-1" data-depth="1" data-line="17">
+<p><strong>end while</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="18">
+<p><span class="math inline">\(\mathcal{D}_{t+1}\gets(\mathcal{E}_t,\mathcal{Q}_t)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="19">
+<p><span class="math inline">\(x^*\gets\underset{x\in\mathcal{D}_{t+1}}{\arg\min}\;f(x)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="20">
+<p><strong>if</strong> <span class="math inline">\(f(x^*)&lt;f(x_{\mathrm{best}})\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="21">
+<p><span class="math inline">\(x_{\mathrm{best}}\gets x^*\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="22">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-0" data-depth="0" data-line="23">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="24">
+<p><strong>return</strong> <span class="math inline">\(x_{\mathrm{best}}\)</span></p>
+</div>
+</div>
+</div>
+
+
+</section>
+</section>
+</section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="convex--id--346e764a.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">8.2 最优性理论</span></a><a rel="next" href="convex--computation-case-01.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">Newton 法</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

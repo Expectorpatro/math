@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>主成分分析</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/causal-inference.html" rel="next">
+<link href="../chapters/time-series.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta property="og:image:height" content="1691">
+<meta property="og:image:width" content="1921">
+<meta name="twitter:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="machine-learning.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/machine-learning.html"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-computation-04-01-数据概况与变量尺度" href="#computation-04-01-数据概况与变量尺度" data-scroll-target="#computation-04-01-数据概况与变量尺度">数据概况与变量尺度</a><ul><li><a class="nav-link" id="toc-computation-04-01-比较标准化前后的第一主成分" href="#computation-04-01-比较标准化前后的第一主成分" data-scroll-target="#computation-04-01-比较标准化前后的第一主成分">比较标准化前后的第一主成分</a></li><li><a class="nav-link" id="toc-computation-04-01-根据累计方差贡献率选择维数" href="#computation-04-01-根据累计方差贡献率选择维数" data-scroll-target="#computation-04-01-根据累计方差贡献率选择维数">根据累计方差贡献率选择维数</a></li><li><a class="nav-link" id="toc-computation-04-01-解释前两个主成分" href="#computation-04-01-解释前两个主成分" data-scroll-target="#computation-04-01-解释前两个主成分">解释前两个主成分</a></li><li><a class="nav-link" id="toc-computation-04-01-识别对主成分影响较大的州" href="#computation-04-01-识别对主成分影响较大的州" data-scroll-target="#computation-04-01-识别对主成分影响较大的州">识别对主成分影响较大的州</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="machine-learning.html">返回章首页</a></p><section class="standalone-experiment"><article class="computation-case" id="computation-case-04"><div class="computation-case-index"><span>实验</span><strong>04</strong></div><h3 class="computation-case-title">主成分分析</h3><section class="computation-result"><div class="computation-result-label">R · Quarto</div><div class="computation-result-body"><p>本实验使用R自带的<code>USArrests</code>数据完成一次主成分分析（PCA），重点回答四个问题：</p>
+<ol type="1">
+<li>原始数据的第一主成分是否被大尺度变量主导；</li>
+<li>标准化后各变量如何共同构成主要变异方向；</li>
+<li>如何根据累计方差贡献率选择主成分个数；</li>
+<li>哪些州对前两个主成分的形成影响最大，地区之间呈现怎样的差异。</li>
+</ol>
+<p><code>USArrests</code>记录了美国50个州在1973年的四项指标。<code>Murder</code>、<code>Assault</code>和<code>Rape</code>分别是每10万居民中的案件数，<code>UrbanPop</code>是城市人口所占百分比。州所属地区只用于给得分图着色，不参与PCA拟合。</p>
+<section id="computation-04-01-数据概况与变量尺度" class="level2">
+<h4 class="anchored" data-anchor-id="computation-04-01-数据概况与变量尺度">数据概况与变量尺度</h4>
+<p>先查看样本量以及各变量的均值、标准差和取值范围。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb1-1"><a href="#computation-04-01-cb1-1" aria-hidden="true" tabindex="-1"></a>arrests <span class="ot">&lt;-</span> datasets<span class="sc">::</span>USArrests</span>
+<span id="computation-04-01-cb1-2"><a href="#computation-04-01-cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb1-3"><a href="#computation-04-01-cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(arrests)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 50  4</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb3-1"><a href="#computation-04-01-cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="computation-04-01-cb3-2"><a href="#computation-04-01-cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Variable =</span> <span class="fu">names</span>(arrests),</span>
+<span id="computation-04-01-cb3-3"><a href="#computation-04-01-cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">Mean =</span> <span class="fu">vapply</span>(arrests, mean, <span class="fu">numeric</span>(<span class="dv">1</span>)),</span>
+<span id="computation-04-01-cb3-4"><a href="#computation-04-01-cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">StandardDeviation =</span> <span class="fu">vapply</span>(arrests, sd, <span class="fu">numeric</span>(<span class="dv">1</span>)),</span>
+<span id="computation-04-01-cb3-5"><a href="#computation-04-01-cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Minimum =</span> <span class="fu">vapply</span>(arrests, min, <span class="fu">numeric</span>(<span class="dv">1</span>)),</span>
+<span id="computation-04-01-cb3-6"><a href="#computation-04-01-cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Maximum =</span> <span class="fu">vapply</span>(arrests, max, <span class="fu">numeric</span>(<span class="dv">1</span>)),</span>
+<span id="computation-04-01-cb3-7"><a href="#computation-04-01-cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-04-01-cb3-8"><a href="#computation-04-01-cb3-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Variable    Mean StandardDeviation Minimum Maximum
+1   Murder   7.788            4.3555     0.8    17.4
+2  Assault 170.760           83.3377    45.0   337.0
+3 UrbanPop  65.540           14.4748    32.0    91.0
+4     Rape  21.232            9.3664     7.3    46.0</code></pre>
+</div>
+</div>
+<p><code>Assault</code>的标准差远大于其他变量。若直接对原始数据的协方差矩阵进行特征值分解，大尺度变量会对总方差产生更大的影响。</p>
+<p>PCA还依赖变量之间的相关结构。先计算样本相关矩阵：</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb5-1"><a href="#computation-04-01-cb5-1" aria-hidden="true" tabindex="-1"></a>arrests_correlation <span class="ot">&lt;-</span> <span class="fu">cor</span>(arrests)</span>
+<span id="computation-04-01-cb5-2"><a href="#computation-04-01-cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(arrests_correlation, <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         Murder Assault UrbanPop  Rape
+Murder    1.000   0.802    0.070 0.564
+Assault   0.802   1.000    0.259 0.665
+UrbanPop  0.070   0.259    1.000 0.411
+Rape      0.564   0.665    0.411 1.000</code></pre>
+</div>
+</div>
+<p><code>Murder</code>与<code>Assault</code>的相关性最强，<code>Rape</code>也与两者呈明显正相关；<code>UrbanPop</code>与<code>Murder</code>的线性相关性则很弱。因此，标准化后的PCA既要概括三项犯罪指标的共同变化，也要保留城市化程度提供的不同信息。</p>
+</section>
+<section id="computation-04-01-比较标准化前后的第一主成分" class="level2">
+<h4 class="anchored" data-anchor-id="computation-04-01-比较标准化前后的第一主成分">比较标准化前后的第一主成分</h4>
+<p>分别对原始数据和标准化数据拟合PCA。标准化将每个变量变换为均值为0、样本方差为1的变量，此时PCA等价于对原变量的样本相关矩阵进行特征值分解。</p>
+<p>为了判断第一主成分是否被某个变量主导，不能只比较方差贡献率，还应检查因子负荷。第<span class="math inline">\(j\)</span>个变量在第一主成分上的因子负荷为</p>
+<p><span class="math display">\[
+\rho(X_j,Y_1),
+\]</span></p>
+<p>即该变量与第一主成分得分的相关系数。其绝对值越接近1，第一主成分与该变量的变化越接近。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb7-1"><a href="#computation-04-01-cb7-1" aria-hidden="true" tabindex="-1"></a>variance_ratio <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
+<span id="computation-04-01-cb7-2"><a href="#computation-04-01-cb7-2" aria-hidden="true" tabindex="-1"></a>  model<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> <span class="fu">sum</span>(model<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="computation-04-01-cb7-3"><a href="#computation-04-01-cb7-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-04-01-cb7-4"><a href="#computation-04-01-cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb7-5"><a href="#computation-04-01-cb7-5" aria-hidden="true" tabindex="-1"></a>components_for_threshold <span class="ot">&lt;-</span> <span class="cf">function</span>(model, <span class="at">threshold =</span> <span class="fl">0.85</span>) {</span>
+<span id="computation-04-01-cb7-6"><a href="#computation-04-01-cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">which</span>(<span class="fu">cumsum</span>(<span class="fu">variance_ratio</span>(model)) <span class="sc">&gt;=</span> threshold)[<span class="dv">1</span>]</span>
+<span id="computation-04-01-cb7-7"><a href="#computation-04-01-cb7-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-04-01-cb7-8"><a href="#computation-04-01-cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb7-9"><a href="#computation-04-01-cb7-9" aria-hidden="true" tabindex="-1"></a>pca_raw <span class="ot">&lt;-</span> <span class="fu">prcomp</span>(arrests, <span class="at">center =</span> <span class="cn">TRUE</span>, <span class="at">scale. =</span> <span class="cn">FALSE</span>)</span>
+<span id="computation-04-01-cb7-10"><a href="#computation-04-01-cb7-10" aria-hidden="true" tabindex="-1"></a>pca_standardized <span class="ot">&lt;-</span> <span class="fu">prcomp</span>(arrests, <span class="at">center =</span> <span class="cn">TRUE</span>, <span class="at">scale. =</span> <span class="cn">TRUE</span>)</span>
+<span id="computation-04-01-cb7-11"><a href="#computation-04-01-cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb7-12"><a href="#computation-04-01-cb7-12" aria-hidden="true" tabindex="-1"></a>raw_ratio <span class="ot">&lt;-</span> <span class="fu">variance_ratio</span>(pca_raw)</span>
+<span id="computation-04-01-cb7-13"><a href="#computation-04-01-cb7-13" aria-hidden="true" tabindex="-1"></a>standardized_ratio <span class="ot">&lt;-</span> <span class="fu">variance_ratio</span>(pca_standardized)</span>
+<span id="computation-04-01-cb7-14"><a href="#computation-04-01-cb7-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb7-15"><a href="#computation-04-01-cb7-15" aria-hidden="true" tabindex="-1"></a>standardized_arrests <span class="ot">&lt;-</span> <span class="fu">scale</span>(arrests, <span class="at">center =</span> <span class="cn">TRUE</span>, <span class="at">scale =</span> <span class="cn">TRUE</span>)</span>
+<span id="computation-04-01-cb7-16"><a href="#computation-04-01-cb7-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb7-17"><a href="#computation-04-01-cb7-17" aria-hidden="true" tabindex="-1"></a><span class="co"># 调整PC1的正负号，使Assault的因子负荷为正，便于比较和解释。</span></span>
+<span id="computation-04-01-cb7-18"><a href="#computation-04-01-cb7-18" aria-hidden="true" tabindex="-1"></a>raw_pc1_direction <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">cor</span>(arrests<span class="sc">$</span>Assault, pca_raw<span class="sc">$</span>x[, <span class="dv">1</span>]) <span class="sc">&lt;</span> <span class="dv">0</span>) <span class="sc">-</span><span class="dv">1</span> <span class="cf">else</span> <span class="dv">1</span></span>
+<span id="computation-04-01-cb7-19"><a href="#computation-04-01-cb7-19" aria-hidden="true" tabindex="-1"></a>standardized_pc1_direction <span class="ot">&lt;-</span> <span class="cf">if</span> (</span>
+<span id="computation-04-01-cb7-20"><a href="#computation-04-01-cb7-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cor</span>(standardized_arrests[, <span class="st">&quot;Assault&quot;</span>], pca_standardized<span class="sc">$</span>x[, <span class="dv">1</span>]) <span class="sc">&lt;</span> <span class="dv">0</span></span>
+<span id="computation-04-01-cb7-21"><a href="#computation-04-01-cb7-21" aria-hidden="true" tabindex="-1"></a>) {</span>
+<span id="computation-04-01-cb7-22"><a href="#computation-04-01-cb7-22" aria-hidden="true" tabindex="-1"></a>  <span class="sc">-</span><span class="dv">1</span></span>
+<span id="computation-04-01-cb7-23"><a href="#computation-04-01-cb7-23" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="computation-04-01-cb7-24"><a href="#computation-04-01-cb7-24" aria-hidden="true" tabindex="-1"></a>  <span class="dv">1</span></span>
+<span id="computation-04-01-cb7-25"><a href="#computation-04-01-cb7-25" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-04-01-cb7-26"><a href="#computation-04-01-cb7-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb7-27"><a href="#computation-04-01-cb7-27" aria-hidden="true" tabindex="-1"></a>raw_pc1_scores <span class="ot">&lt;-</span> raw_pc1_direction <span class="sc">*</span> pca_raw<span class="sc">$</span>x[, <span class="dv">1</span>]</span>
+<span id="computation-04-01-cb7-28"><a href="#computation-04-01-cb7-28" aria-hidden="true" tabindex="-1"></a>standardized_pc1_scores <span class="ot">&lt;-</span> standardized_pc1_direction <span class="sc">*</span></span>
+<span id="computation-04-01-cb7-29"><a href="#computation-04-01-cb7-29" aria-hidden="true" tabindex="-1"></a>  pca_standardized<span class="sc">$</span>x[, <span class="dv">1</span>]</span>
+<span id="computation-04-01-cb7-30"><a href="#computation-04-01-cb7-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb7-31"><a href="#computation-04-01-cb7-31" aria-hidden="true" tabindex="-1"></a>raw_pc1_loadings <span class="ot">&lt;-</span> <span class="fu">cor</span>(<span class="fu">as.matrix</span>(arrests), raw_pc1_scores)[, <span class="dv">1</span>]</span>
+<span id="computation-04-01-cb7-32"><a href="#computation-04-01-cb7-32" aria-hidden="true" tabindex="-1"></a>standardized_pc1_loadings <span class="ot">&lt;-</span> <span class="fu">cor</span>(</span>
+<span id="computation-04-01-cb7-33"><a href="#computation-04-01-cb7-33" aria-hidden="true" tabindex="-1"></a>  standardized_arrests,</span>
+<span id="computation-04-01-cb7-34"><a href="#computation-04-01-cb7-34" aria-hidden="true" tabindex="-1"></a>  standardized_pc1_scores</span>
+<span id="computation-04-01-cb7-35"><a href="#computation-04-01-cb7-35" aria-hidden="true" tabindex="-1"></a>)[, <span class="dv">1</span>]</span>
+<span id="computation-04-01-cb7-36"><a href="#computation-04-01-cb7-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb7-37"><a href="#computation-04-01-cb7-37" aria-hidden="true" tabindex="-1"></a>scale_effect_summary <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="computation-04-01-cb7-38"><a href="#computation-04-01-cb7-38" aria-hidden="true" tabindex="-1"></a>  <span class="at">Data =</span> <span class="fu">c</span>(<span class="st">&quot;Raw&quot;</span>, <span class="st">&quot;Standardized&quot;</span>),</span>
+<span id="computation-04-01-cb7-39"><a href="#computation-04-01-cb7-39" aria-hidden="true" tabindex="-1"></a>  <span class="at">PC1VarianceRatio =</span> <span class="fu">c</span>(raw_ratio[<span class="dv">1</span>], standardized_ratio[<span class="dv">1</span>]),</span>
+<span id="computation-04-01-cb7-40"><a href="#computation-04-01-cb7-40" aria-hidden="true" tabindex="-1"></a>  <span class="at">FirstTwoPCs =</span> <span class="fu">c</span>(<span class="fu">sum</span>(raw_ratio[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>]), <span class="fu">sum</span>(standardized_ratio[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>])),</span>
+<span id="computation-04-01-cb7-41"><a href="#computation-04-01-cb7-41" aria-hidden="true" tabindex="-1"></a>  <span class="at">PCsNeededFor85Percent =</span> <span class="fu">c</span>(</span>
+<span id="computation-04-01-cb7-42"><a href="#computation-04-01-cb7-42" aria-hidden="true" tabindex="-1"></a>    <span class="fu">components_for_threshold</span>(pca_raw),</span>
+<span id="computation-04-01-cb7-43"><a href="#computation-04-01-cb7-43" aria-hidden="true" tabindex="-1"></a>    <span class="fu">components_for_threshold</span>(pca_standardized)</span>
+<span id="computation-04-01-cb7-44"><a href="#computation-04-01-cb7-44" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="computation-04-01-cb7-45"><a href="#computation-04-01-cb7-45" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-04-01-cb7-46"><a href="#computation-04-01-cb7-46" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb7-47"><a href="#computation-04-01-cb7-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb7-48"><a href="#computation-04-01-cb7-48" aria-hidden="true" tabindex="-1"></a>pc1_loading_comparison <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="computation-04-01-cb7-49"><a href="#computation-04-01-cb7-49" aria-hidden="true" tabindex="-1"></a>  <span class="at">Variable =</span> <span class="fu">names</span>(arrests),</span>
+<span id="computation-04-01-cb7-50"><a href="#computation-04-01-cb7-50" aria-hidden="true" tabindex="-1"></a>  <span class="at">StandardDeviation =</span> <span class="fu">vapply</span>(arrests, sd, <span class="fu">numeric</span>(<span class="dv">1</span>)),</span>
+<span id="computation-04-01-cb7-51"><a href="#computation-04-01-cb7-51" aria-hidden="true" tabindex="-1"></a>  <span class="at">RawPC1Loading =</span> raw_pc1_loadings,</span>
+<span id="computation-04-01-cb7-52"><a href="#computation-04-01-cb7-52" aria-hidden="true" tabindex="-1"></a>  <span class="at">StandardizedPC1Loading =</span> standardized_pc1_loadings,</span>
+<span id="computation-04-01-cb7-53"><a href="#computation-04-01-cb7-53" aria-hidden="true" tabindex="-1"></a>  <span class="at">RawPC1Rotation =</span> raw_pc1_direction <span class="sc">*</span> pca_raw<span class="sc">$</span>rotation[, <span class="dv">1</span>],</span>
+<span id="computation-04-01-cb7-54"><a href="#computation-04-01-cb7-54" aria-hidden="true" tabindex="-1"></a>  <span class="at">StandardizedPC1Rotation =</span> standardized_pc1_direction <span class="sc">*</span></span>
+<span id="computation-04-01-cb7-55"><a href="#computation-04-01-cb7-55" aria-hidden="true" tabindex="-1"></a>    pca_standardized<span class="sc">$</span>rotation[, <span class="dv">1</span>],</span>
+<span id="computation-04-01-cb7-56"><a href="#computation-04-01-cb7-56" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-04-01-cb7-57"><a href="#computation-04-01-cb7-57" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb7-58"><a href="#computation-04-01-cb7-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb7-59"><a href="#computation-04-01-cb7-59" aria-hidden="true" tabindex="-1"></a>scale_effect_summary</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>          Data PC1VarianceRatio FirstTwoPCs PCsNeededFor85Percent
+1          Raw          0.96553     0.99335                     1
+2 Standardized          0.62006     0.86750                     2</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb9-1"><a href="#computation-04-01-cb9-1" aria-hidden="true" tabindex="-1"></a>pc1_loading_comparison</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Variable StandardDeviation RawPC1Loading StandardizedPC1Loading RawPC1Rotation
+1   Murder            4.3555       0.80174                0.84398       0.041704
+2  Assault           83.3377       0.99994                0.91844       0.995221
+3 UrbanPop           14.4748       0.26804                0.43812       0.046336
+4     Rape            9.3664       0.67187                0.85584       0.075156
+  StandardizedPC1Rotation
+1                 0.53590
+2                 0.58318
+3                 0.27819
+4                 0.54343</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb11-1"><a href="#computation-04-01-cb11-1" aria-hidden="true" tabindex="-1"></a>pc1_loading_matrix <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="computation-04-01-cb11-2"><a href="#computation-04-01-cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Raw =</span> <span class="fu">abs</span>(raw_pc1_loadings),</span>
+<span id="computation-04-01-cb11-3"><a href="#computation-04-01-cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">Standardized =</span> <span class="fu">abs</span>(standardized_pc1_loadings)</span>
+<span id="computation-04-01-cb11-4"><a href="#computation-04-01-cb11-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb11-5"><a href="#computation-04-01-cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb11-6"><a href="#computation-04-01-cb11-6" aria-hidden="true" tabindex="-1"></a><span class="fu">barplot</span>(</span>
+<span id="computation-04-01-cb11-7"><a href="#computation-04-01-cb11-7" aria-hidden="true" tabindex="-1"></a>  pc1_loading_matrix,</span>
+<span id="computation-04-01-cb11-8"><a href="#computation-04-01-cb11-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">beside =</span> <span class="cn">TRUE</span>,</span>
+<span id="computation-04-01-cb11-9"><a href="#computation-04-01-cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">names.arg =</span> <span class="fu">names</span>(arrests),</span>
+<span id="computation-04-01-cb11-10"><a href="#computation-04-01-cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> <span class="fu">c</span>(colour_smooth, colour_main),</span>
+<span id="computation-04-01-cb11-11"><a href="#computation-04-01-cb11-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">border =</span> <span class="cn">NA</span>,</span>
+<span id="computation-04-01-cb11-12"><a href="#computation-04-01-cb11-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">1.08</span>),</span>
+<span id="computation-04-01-cb11-13"><a href="#computation-04-01-cb11-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Absolute PC1 Loadings before and after Standardization&quot;</span>,</span>
+<span id="computation-04-01-cb11-14"><a href="#computation-04-01-cb11-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Variable&quot;</span>,</span>
+<span id="computation-04-01-cb11-15"><a href="#computation-04-01-cb11-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;Absolute Loading&quot;</span></span>
+<span id="computation-04-01-cb11-16"><a href="#computation-04-01-cb11-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb11-17"><a href="#computation-04-01-cb11-17" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">1</span>, <span class="at">lty =</span> <span class="dv">3</span>, <span class="at">col =</span> <span class="st">&quot;grey55&quot;</span>)</span>
+<span id="computation-04-01-cb11-18"><a href="#computation-04-01-cb11-18" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(</span>
+<span id="computation-04-01-cb11-19"><a href="#computation-04-01-cb11-19" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;topright&quot;</span>,</span>
+<span id="computation-04-01-cb11-20"><a href="#computation-04-01-cb11-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">legend =</span> <span class="fu">rownames</span>(pc1_loading_matrix),</span>
+<span id="computation-04-01-cb11-21"><a href="#computation-04-01-cb11-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">fill =</span> <span class="fu">c</span>(colour_smooth, colour_main),</span>
+<span id="computation-04-01-cb11-22"><a href="#computation-04-01-cb11-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">border =</span> <span class="cn">NA</span>,</span>
+<span id="computation-04-01-cb11-23"><a href="#computation-04-01-cb11-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">bty =</span> <span class="st">&quot;n&quot;</span></span>
+<span id="computation-04-01-cb11-24"><a href="#computation-04-01-cb11-24" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/cd4df1e1fc2a3d7e3587f146a1165a27e1e38a0781f60766d4b61652177cffc1.png" class="img-fluid figure-img" width="1536" alt="实验 04「主成分分析」结果 1（图 1）" height="960" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb12-1"><a href="#computation-04-01-cb12-1" aria-hidden="true" tabindex="-1"></a>old_par <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="computation-04-01-cb12-2"><a href="#computation-04-01-cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb12-3"><a href="#computation-04-01-cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">barplot</span>(</span>
+<span id="computation-04-01-cb12-4"><a href="#computation-04-01-cb12-4" aria-hidden="true" tabindex="-1"></a>  raw_ratio,</span>
+<span id="computation-04-01-cb12-5"><a href="#computation-04-01-cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">names.arg =</span> <span class="fu">paste0</span>(<span class="st">&quot;PC&quot;</span>, <span class="fu">seq_along</span>(raw_ratio)),</span>
+<span id="computation-04-01-cb12-6"><a href="#computation-04-01-cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> colour_smooth,</span>
+<span id="computation-04-01-cb12-7"><a href="#computation-04-01-cb12-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">border =</span> <span class="cn">NA</span>,</span>
+<span id="computation-04-01-cb12-8"><a href="#computation-04-01-cb12-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="computation-04-01-cb12-9"><a href="#computation-04-01-cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Raw Data&quot;</span>,</span>
+<span id="computation-04-01-cb12-10"><a href="#computation-04-01-cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Principal Component&quot;</span>,</span>
+<span id="computation-04-01-cb12-11"><a href="#computation-04-01-cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;Variance Ratio&quot;</span></span>
+<span id="computation-04-01-cb12-12"><a href="#computation-04-01-cb12-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb12-13"><a href="#computation-04-01-cb12-13" aria-hidden="true" tabindex="-1"></a><span class="fu">barplot</span>(</span>
+<span id="computation-04-01-cb12-14"><a href="#computation-04-01-cb12-14" aria-hidden="true" tabindex="-1"></a>  standardized_ratio,</span>
+<span id="computation-04-01-cb12-15"><a href="#computation-04-01-cb12-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">names.arg =</span> <span class="fu">paste0</span>(<span class="st">&quot;PC&quot;</span>, <span class="fu">seq_along</span>(standardized_ratio)),</span>
+<span id="computation-04-01-cb12-16"><a href="#computation-04-01-cb12-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> colour_main,</span>
+<span id="computation-04-01-cb12-17"><a href="#computation-04-01-cb12-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">border =</span> <span class="cn">NA</span>,</span>
+<span id="computation-04-01-cb12-18"><a href="#computation-04-01-cb12-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="computation-04-01-cb12-19"><a href="#computation-04-01-cb12-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Standardized Data&quot;</span>,</span>
+<span id="computation-04-01-cb12-20"><a href="#computation-04-01-cb12-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Principal Component&quot;</span>,</span>
+<span id="computation-04-01-cb12-21"><a href="#computation-04-01-cb12-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;Variance Ratio&quot;</span></span>
+<span id="computation-04-01-cb12-22"><a href="#computation-04-01-cb12-22" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/23ebe420f06d0670b05b29d67a95942e1a8d60b9cffe969c53ff442c008c575a.png" class="img-fluid figure-img" width="2112" alt="实验 04「主成分分析」结果 1（图 2）" height="864" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb13-1"><a href="#computation-04-01-cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(old_par)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>原始数据PC1与<code>Assault</code>的因子负荷为0.9999，几乎达到1；同时，<code>Assault</code>在PC1方向向量中的系数为0.9952。这两项证据共同说明：原始数据的PC1几乎沿着<code>Assault</code>的变化方向，而<code>Assault</code>远大的标准差使它主导了协方差矩阵的最大变异方向。</p>
+<p><code>Murder</code>和<code>Rape</code>在原始PC1上的因子负荷也不低，并不意味着它们在PC1公式中的权重同样大；主要原因是它们本身与<code>Assault</code>正相关。这里，rotation描述主成分由各原变量如何线性组合，loading描述原变量与主成分的相关程度，二者含义不能混用。</p>
+<p>标准化后，PC1在<code>Assault</code>、<code>Rape</code>和<code>Murder</code>上的因子负荷分别为0.918、0.856和0.844。三项犯罪指标共同决定第一主成分，不再由<code>Assault</code>的量纲单独控制。与此同时，PC1的方差贡献率从96.6%降为62.0%，说明原始数据中看似极高的解释比例主要来自尺度效应。</p>
+</section>
+<section id="computation-04-01-根据累计方差贡献率选择维数" class="level2">
+<h4 class="anchored" data-anchor-id="computation-04-01-根据累计方差贡献率选择维数">根据累计方差贡献率选择维数</h4>
+<p>下面列出各主成分的方差贡献率，并选择使累计方差贡献率首次达到85%的最小主成分个数。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb14-1"><a href="#computation-04-01-cb14-1" aria-hidden="true" tabindex="-1"></a>standardized_cumulative_ratio <span class="ot">&lt;-</span> <span class="fu">cumsum</span>(standardized_ratio)</span>
+<span id="computation-04-01-cb14-2"><a href="#computation-04-01-cb14-2" aria-hidden="true" tabindex="-1"></a>selected_k <span class="ot">&lt;-</span> <span class="fu">components_for_threshold</span>(pca_standardized, <span class="at">threshold =</span> <span class="fl">0.85</span>)</span>
+<span id="computation-04-01-cb14-3"><a href="#computation-04-01-cb14-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb14-4"><a href="#computation-04-01-cb14-4" aria-hidden="true" tabindex="-1"></a>variance_table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="computation-04-01-cb14-5"><a href="#computation-04-01-cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Component =</span> <span class="fu">paste0</span>(<span class="st">&quot;PC&quot;</span>, <span class="fu">seq_along</span>(standardized_ratio)),</span>
+<span id="computation-04-01-cb14-6"><a href="#computation-04-01-cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Eigenvalue =</span> pca_standardized<span class="sc">$</span>sdev<span class="sc">^</span><span class="dv">2</span>,</span>
+<span id="computation-04-01-cb14-7"><a href="#computation-04-01-cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">VarianceRatio =</span> standardized_ratio,</span>
+<span id="computation-04-01-cb14-8"><a href="#computation-04-01-cb14-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">CumulativeRatio =</span> standardized_cumulative_ratio,</span>
+<span id="computation-04-01-cb14-9"><a href="#computation-04-01-cb14-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-04-01-cb14-10"><a href="#computation-04-01-cb14-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb14-11"><a href="#computation-04-01-cb14-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb14-12"><a href="#computation-04-01-cb14-12" aria-hidden="true" tabindex="-1"></a>variance_table</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Component Eigenvalue VarianceRatio CumulativeRatio
+1       PC1    2.48024      0.620060         0.62006
+2       PC2    0.98977      0.247441         0.86750
+3       PC3    0.35656      0.089141         0.95664
+4       PC4    0.17343      0.043358         1.00000</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb16-1"><a href="#computation-04-01-cb16-1" aria-hidden="true" tabindex="-1"></a>bar_positions <span class="ot">&lt;-</span> <span class="fu">barplot</span>(</span>
+<span id="computation-04-01-cb16-2"><a href="#computation-04-01-cb16-2" aria-hidden="true" tabindex="-1"></a>  standardized_ratio,</span>
+<span id="computation-04-01-cb16-3"><a href="#computation-04-01-cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">names.arg =</span> variance_table<span class="sc">$</span>Component,</span>
+<span id="computation-04-01-cb16-4"><a href="#computation-04-01-cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> colour_main,</span>
+<span id="computation-04-01-cb16-5"><a href="#computation-04-01-cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">border =</span> <span class="cn">NA</span>,</span>
+<span id="computation-04-01-cb16-6"><a href="#computation-04-01-cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="computation-04-01-cb16-7"><a href="#computation-04-01-cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Scree Plot and Cumulative Variance Ratio&quot;</span>,</span>
+<span id="computation-04-01-cb16-8"><a href="#computation-04-01-cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Principal Component&quot;</span>,</span>
+<span id="computation-04-01-cb16-9"><a href="#computation-04-01-cb16-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;Variance Ratio&quot;</span></span>
+<span id="computation-04-01-cb16-10"><a href="#computation-04-01-cb16-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb16-11"><a href="#computation-04-01-cb16-11" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(</span>
+<span id="computation-04-01-cb16-12"><a href="#computation-04-01-cb16-12" aria-hidden="true" tabindex="-1"></a>  bar_positions,</span>
+<span id="computation-04-01-cb16-13"><a href="#computation-04-01-cb16-13" aria-hidden="true" tabindex="-1"></a>  standardized_cumulative_ratio,</span>
+<span id="computation-04-01-cb16-14"><a href="#computation-04-01-cb16-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;b&quot;</span>,</span>
+<span id="computation-04-01-cb16-15"><a href="#computation-04-01-cb16-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">pch =</span> <span class="dv">19</span>,</span>
+<span id="computation-04-01-cb16-16"><a href="#computation-04-01-cb16-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">lwd =</span> <span class="dv">2</span>,</span>
+<span id="computation-04-01-cb16-17"><a href="#computation-04-01-cb16-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> colour_smooth</span>
+<span id="computation-04-01-cb16-18"><a href="#computation-04-01-cb16-18" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb16-19"><a href="#computation-04-01-cb16-19" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="fl">0.85</span>, <span class="at">lty =</span> <span class="dv">2</span>, <span class="at">col =</span> <span class="st">&quot;grey25&quot;</span>)</span>
+<span id="computation-04-01-cb16-20"><a href="#computation-04-01-cb16-20" aria-hidden="true" tabindex="-1"></a><span class="fu">points</span>(</span>
+<span id="computation-04-01-cb16-21"><a href="#computation-04-01-cb16-21" aria-hidden="true" tabindex="-1"></a>  bar_positions[selected_k],</span>
+<span id="computation-04-01-cb16-22"><a href="#computation-04-01-cb16-22" aria-hidden="true" tabindex="-1"></a>  standardized_cumulative_ratio[selected_k],</span>
+<span id="computation-04-01-cb16-23"><a href="#computation-04-01-cb16-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">pch =</span> <span class="dv">21</span>,</span>
+<span id="computation-04-01-cb16-24"><a href="#computation-04-01-cb16-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">cex =</span> <span class="fl">1.5</span>,</span>
+<span id="computation-04-01-cb16-25"><a href="#computation-04-01-cb16-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">bg =</span> <span class="st">&quot;grey15&quot;</span>,</span>
+<span id="computation-04-01-cb16-26"><a href="#computation-04-01-cb16-26" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> <span class="st">&quot;white&quot;</span></span>
+<span id="computation-04-01-cb16-27"><a href="#computation-04-01-cb16-27" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb16-28"><a href="#computation-04-01-cb16-28" aria-hidden="true" tabindex="-1"></a><span class="fu">text</span>(</span>
+<span id="computation-04-01-cb16-29"><a href="#computation-04-01-cb16-29" aria-hidden="true" tabindex="-1"></a>  bar_positions[selected_k],</span>
+<span id="computation-04-01-cb16-30"><a href="#computation-04-01-cb16-30" aria-hidden="true" tabindex="-1"></a>  standardized_cumulative_ratio[selected_k],</span>
+<span id="computation-04-01-cb16-31"><a href="#computation-04-01-cb16-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">labels =</span> <span class="fu">paste0</span>(<span class="st">&quot;K = &quot;</span>, selected_k),</span>
+<span id="computation-04-01-cb16-32"><a href="#computation-04-01-cb16-32" aria-hidden="true" tabindex="-1"></a>  <span class="at">pos =</span> <span class="dv">4</span>,</span>
+<span id="computation-04-01-cb16-33"><a href="#computation-04-01-cb16-33" aria-hidden="true" tabindex="-1"></a>  <span class="at">offset =</span> <span class="fl">0.7</span></span>
+<span id="computation-04-01-cb16-34"><a href="#computation-04-01-cb16-34" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb16-35"><a href="#computation-04-01-cb16-35" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(</span>
+<span id="computation-04-01-cb16-36"><a href="#computation-04-01-cb16-36" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;bottomright&quot;</span>,</span>
+<span id="computation-04-01-cb16-37"><a href="#computation-04-01-cb16-37" aria-hidden="true" tabindex="-1"></a>  <span class="at">legend =</span> <span class="fu">c</span>(<span class="st">&quot;Individual Ratio&quot;</span>, <span class="st">&quot;Cumulative Ratio&quot;</span>, <span class="st">&quot;85% Threshold&quot;</span>),</span>
+<span id="computation-04-01-cb16-38"><a href="#computation-04-01-cb16-38" aria-hidden="true" tabindex="-1"></a>  <span class="at">fill =</span> <span class="fu">c</span>(colour_main, <span class="cn">NA</span>, <span class="cn">NA</span>),</span>
+<span id="computation-04-01-cb16-39"><a href="#computation-04-01-cb16-39" aria-hidden="true" tabindex="-1"></a>  <span class="at">border =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>),</span>
+<span id="computation-04-01-cb16-40"><a href="#computation-04-01-cb16-40" aria-hidden="true" tabindex="-1"></a>  <span class="at">lty =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">1</span>, <span class="dv">2</span>),</span>
+<span id="computation-04-01-cb16-41"><a href="#computation-04-01-cb16-41" aria-hidden="true" tabindex="-1"></a>  <span class="at">lwd =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">1</span>),</span>
+<span id="computation-04-01-cb16-42"><a href="#computation-04-01-cb16-42" aria-hidden="true" tabindex="-1"></a>  <span class="at">pch =</span> <span class="fu">c</span>(<span class="dv">15</span>, <span class="dv">19</span>, <span class="cn">NA</span>),</span>
+<span id="computation-04-01-cb16-43"><a href="#computation-04-01-cb16-43" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> <span class="fu">c</span>(colour_main, colour_smooth, <span class="st">&quot;grey25&quot;</span>),</span>
+<span id="computation-04-01-cb16-44"><a href="#computation-04-01-cb16-44" aria-hidden="true" tabindex="-1"></a>  <span class="at">bty =</span> <span class="st">&quot;n&quot;</span></span>
+<span id="computation-04-01-cb16-45"><a href="#computation-04-01-cb16-45" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/36d983d1900fc9069ec2e36b9af153090ad16bb325be18c5e86ebd00b3b6c987.png" class="img-fluid figure-img" width="1536" alt="实验 04「主成分分析」结果 1（图 3）" height="1056" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb17-1"><a href="#computation-04-01-cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(</span>
+<span id="computation-04-01-cb17-2"><a href="#computation-04-01-cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sprintf</span>(</span>
+<span id="computation-04-01-cb17-3"><a href="#computation-04-01-cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;</span><span class="sc">\n</span><span class="st">The first %d principal components explain %.1f%% of the standardized variance.</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="computation-04-01-cb17-4"><a href="#computation-04-01-cb17-4" aria-hidden="true" tabindex="-1"></a>    selected_k,</span>
+<span id="computation-04-01-cb17-5"><a href="#computation-04-01-cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="dv">100</span> <span class="sc">*</span> standardized_cumulative_ratio[selected_k]</span>
+<span id="computation-04-01-cb17-6"><a href="#computation-04-01-cb17-6" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-04-01-cb17-7"><a href="#computation-04-01-cb17-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+The first 2 principal components explain 86.8% of the standardized variance.</code></pre>
+</div>
+</div>
+<p>本例中，前2个主成分的累计方差贡献率为86.8%，首次超过85%的阈值。</p>
+</section>
+<section id="computation-04-01-解释前两个主成分" class="level2">
+<h4 class="anchored" data-anchor-id="computation-04-01-解释前两个主成分">解释前两个主成分</h4>
+<p>主成分得分是标准化样本在主成分方向上的坐标。因子负荷定义为主成分与原变量的相关系数；其绝对值越大，表示该变量与相应主成分的线性关系越强。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb19-1"><a href="#computation-04-01-cb19-1" aria-hidden="true" tabindex="-1"></a>pca_directions <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="computation-04-01-cb19-2"><a href="#computation-04-01-cb19-2" aria-hidden="true" tabindex="-1"></a>  standardized_pc1_direction,</span>
+<span id="computation-04-01-cb19-3"><a href="#computation-04-01-cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">ncol</span>(pca_standardized<span class="sc">$</span>x) <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="computation-04-01-cb19-4"><a href="#computation-04-01-cb19-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb19-5"><a href="#computation-04-01-cb19-5" aria-hidden="true" tabindex="-1"></a>pca_scores <span class="ot">&lt;-</span> <span class="fu">sweep</span>(pca_standardized<span class="sc">$</span>x, <span class="dv">2</span>, pca_directions, <span class="st">`</span><span class="at">*</span><span class="st">`</span>)</span>
+<span id="computation-04-01-cb19-6"><a href="#computation-04-01-cb19-6" aria-hidden="true" tabindex="-1"></a>factor_loadings <span class="ot">&lt;-</span> <span class="fu">cor</span>(standardized_arrests, pca_scores)</span>
+<span id="computation-04-01-cb19-7"><a href="#computation-04-01-cb19-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb19-8"><a href="#computation-04-01-cb19-8" aria-hidden="true" tabindex="-1"></a>state_regions <span class="ot">&lt;-</span> <span class="fu">as.character</span>(</span>
+<span id="computation-04-01-cb19-9"><a href="#computation-04-01-cb19-9" aria-hidden="true" tabindex="-1"></a>  state.region[<span class="fu">match</span>(<span class="fu">rownames</span>(arrests), state.name)]</span>
+<span id="computation-04-01-cb19-10"><a href="#computation-04-01-cb19-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb19-11"><a href="#computation-04-01-cb19-11" aria-hidden="true" tabindex="-1"></a>score_contributions <span class="ot">&lt;-</span> <span class="fu">sweep</span>(</span>
+<span id="computation-04-01-cb19-12"><a href="#computation-04-01-cb19-12" aria-hidden="true" tabindex="-1"></a>  pca_scores[, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">drop =</span> <span class="cn">FALSE</span>]<span class="sc">^</span><span class="dv">2</span>,</span>
+<span id="computation-04-01-cb19-13"><a href="#computation-04-01-cb19-13" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2</span>,</span>
+<span id="computation-04-01-cb19-14"><a href="#computation-04-01-cb19-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">colSums</span>(pca_scores[, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">drop =</span> <span class="cn">FALSE</span>]<span class="sc">^</span><span class="dv">2</span>),</span>
+<span id="computation-04-01-cb19-15"><a href="#computation-04-01-cb19-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">/</span><span class="st">`</span></span>
+<span id="computation-04-01-cb19-16"><a href="#computation-04-01-cb19-16" aria-hidden="true" tabindex="-1"></a>) <span class="sc">*</span></span>
+<span id="computation-04-01-cb19-17"><a href="#computation-04-01-cb19-17" aria-hidden="true" tabindex="-1"></a>  <span class="dv">100</span></span>
+<span id="computation-04-01-cb19-18"><a href="#computation-04-01-cb19-18" aria-hidden="true" tabindex="-1"></a>states_to_label <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">unlist</span>(<span class="fu">lapply</span>(</span>
+<span id="computation-04-01-cb19-19"><a href="#computation-04-01-cb19-19" aria-hidden="true" tabindex="-1"></a>  <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>,</span>
+<span id="computation-04-01-cb19-20"><a href="#computation-04-01-cb19-20" aria-hidden="true" tabindex="-1"></a>  <span class="cf">function</span>(component) {</span>
+<span id="computation-04-01-cb19-21"><a href="#computation-04-01-cb19-21" aria-hidden="true" tabindex="-1"></a>    <span class="fu">names</span>(<span class="fu">sort</span>(score_contributions[, component], <span class="at">decreasing =</span> <span class="cn">TRUE</span>))[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]</span>
+<span id="computation-04-01-cb19-22"><a href="#computation-04-01-cb19-22" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="computation-04-01-cb19-23"><a href="#computation-04-01-cb19-23" aria-hidden="true" tabindex="-1"></a>)))</span>
+<span id="computation-04-01-cb19-24"><a href="#computation-04-01-cb19-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb19-25"><a href="#computation-04-01-cb19-25" aria-hidden="true" tabindex="-1"></a>displayed_loadings <span class="ot">&lt;-</span> factor_loadings[</span>
+<span id="computation-04-01-cb19-26"><a href="#computation-04-01-cb19-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nrow</span>(factor_loadings)<span class="sc">:</span><span class="dv">1</span>,</span>
+<span id="computation-04-01-cb19-27"><a href="#computation-04-01-cb19-27" aria-hidden="true" tabindex="-1"></a>  <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>,</span>
+<span id="computation-04-01-cb19-28"><a href="#computation-04-01-cb19-28" aria-hidden="true" tabindex="-1"></a>  drop <span class="ot">=</span> <span class="cn">FALSE</span></span>
+<span id="computation-04-01-cb19-29"><a href="#computation-04-01-cb19-29" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="computation-04-01-cb19-30"><a href="#computation-04-01-cb19-30" aria-hidden="true" tabindex="-1"></a>loading_palette <span class="ot">&lt;-</span> <span class="fu">colorRampPalette</span>(<span class="fu">c</span>(<span class="st">&quot;#b2182b&quot;</span>, <span class="st">&quot;#f7f7f7&quot;</span>, <span class="st">&quot;#2166ac&quot;</span>))(<span class="dv">201</span>)</span>
+<span id="computation-04-01-cb19-31"><a href="#computation-04-01-cb19-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb19-32"><a href="#computation-04-01-cb19-32" aria-hidden="true" tabindex="-1"></a>old_par <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="computation-04-01-cb19-33"><a href="#computation-04-01-cb19-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb19-34"><a href="#computation-04-01-cb19-34" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(</span>
+<span id="computation-04-01-cb19-35"><a href="#computation-04-01-cb19-35" aria-hidden="true" tabindex="-1"></a>  pca_scores[, <span class="dv">1</span>],</span>
+<span id="computation-04-01-cb19-36"><a href="#computation-04-01-cb19-36" aria-hidden="true" tabindex="-1"></a>  pca_scores[, <span class="dv">2</span>],</span>
+<span id="computation-04-01-cb19-37"><a href="#computation-04-01-cb19-37" aria-hidden="true" tabindex="-1"></a>  <span class="at">pch =</span> <span class="dv">19</span>,</span>
+<span id="computation-04-01-cb19-38"><a href="#computation-04-01-cb19-38" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> <span class="fu">unname</span>(region_colours[state_regions]),</span>
+<span id="computation-04-01-cb19-39"><a href="#computation-04-01-cb19-39" aria-hidden="true" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="fu">sprintf</span>(<span class="st">&quot;PC1 (%.1f%%)&quot;</span>, <span class="dv">100</span> <span class="sc">*</span> standardized_ratio[<span class="dv">1</span>]),</span>
+<span id="computation-04-01-cb19-40"><a href="#computation-04-01-cb19-40" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="fu">sprintf</span>(<span class="st">&quot;PC2 (%.1f%%)&quot;</span>, <span class="dv">100</span> <span class="sc">*</span> standardized_ratio[<span class="dv">2</span>]),</span>
+<span id="computation-04-01-cb19-41"><a href="#computation-04-01-cb19-41" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Scores on the First Two Components&quot;</span></span>
+<span id="computation-04-01-cb19-42"><a href="#computation-04-01-cb19-42" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb19-43"><a href="#computation-04-01-cb19-43" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">0</span>, <span class="at">v =</span> <span class="dv">0</span>, <span class="at">lty =</span> <span class="dv">3</span>, <span class="at">col =</span> <span class="st">&quot;grey55&quot;</span>)</span>
+<span id="computation-04-01-cb19-44"><a href="#computation-04-01-cb19-44" aria-hidden="true" tabindex="-1"></a><span class="fu">text</span>(</span>
+<span id="computation-04-01-cb19-45"><a href="#computation-04-01-cb19-45" aria-hidden="true" tabindex="-1"></a>  pca_scores[states_to_label, <span class="dv">1</span>],</span>
+<span id="computation-04-01-cb19-46"><a href="#computation-04-01-cb19-46" aria-hidden="true" tabindex="-1"></a>  pca_scores[states_to_label, <span class="dv">2</span>],</span>
+<span id="computation-04-01-cb19-47"><a href="#computation-04-01-cb19-47" aria-hidden="true" tabindex="-1"></a>  <span class="at">labels =</span> states_to_label,</span>
+<span id="computation-04-01-cb19-48"><a href="#computation-04-01-cb19-48" aria-hidden="true" tabindex="-1"></a>  <span class="at">pos =</span> <span class="dv">3</span>,</span>
+<span id="computation-04-01-cb19-49"><a href="#computation-04-01-cb19-49" aria-hidden="true" tabindex="-1"></a>  <span class="at">cex =</span> <span class="fl">0.66</span>,</span>
+<span id="computation-04-01-cb19-50"><a href="#computation-04-01-cb19-50" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> <span class="st">&quot;grey20&quot;</span></span>
+<span id="computation-04-01-cb19-51"><a href="#computation-04-01-cb19-51" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb19-52"><a href="#computation-04-01-cb19-52" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(</span>
+<span id="computation-04-01-cb19-53"><a href="#computation-04-01-cb19-53" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;topright&quot;</span>,</span>
+<span id="computation-04-01-cb19-54"><a href="#computation-04-01-cb19-54" aria-hidden="true" tabindex="-1"></a>  <span class="at">legend =</span> <span class="fu">names</span>(region_colours),</span>
+<span id="computation-04-01-cb19-55"><a href="#computation-04-01-cb19-55" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> region_colours,</span>
+<span id="computation-04-01-cb19-56"><a href="#computation-04-01-cb19-56" aria-hidden="true" tabindex="-1"></a>  <span class="at">pch =</span> <span class="dv">19</span>,</span>
+<span id="computation-04-01-cb19-57"><a href="#computation-04-01-cb19-57" aria-hidden="true" tabindex="-1"></a>  <span class="at">bty =</span> <span class="st">&quot;n&quot;</span>,</span>
+<span id="computation-04-01-cb19-58"><a href="#computation-04-01-cb19-58" aria-hidden="true" tabindex="-1"></a>  <span class="at">cex =</span> <span class="fl">0.8</span></span>
+<span id="computation-04-01-cb19-59"><a href="#computation-04-01-cb19-59" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb19-60"><a href="#computation-04-01-cb19-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb19-61"><a href="#computation-04-01-cb19-61" aria-hidden="true" tabindex="-1"></a><span class="fu">image</span>(</span>
+<span id="computation-04-01-cb19-62"><a href="#computation-04-01-cb19-62" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>,</span>
+<span id="computation-04-01-cb19-63"><a href="#computation-04-01-cb19-63" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(displayed_loadings)),</span>
+<span id="computation-04-01-cb19-64"><a href="#computation-04-01-cb19-64" aria-hidden="true" tabindex="-1"></a>  <span class="at">z =</span> <span class="fu">t</span>(displayed_loadings),</span>
+<span id="computation-04-01-cb19-65"><a href="#computation-04-01-cb19-65" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> loading_palette,</span>
+<span id="computation-04-01-cb19-66"><a href="#computation-04-01-cb19-66" aria-hidden="true" tabindex="-1"></a>  <span class="at">zlim =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="computation-04-01-cb19-67"><a href="#computation-04-01-cb19-67" aria-hidden="true" tabindex="-1"></a>  <span class="at">axes =</span> <span class="cn">FALSE</span>,</span>
+<span id="computation-04-01-cb19-68"><a href="#computation-04-01-cb19-68" aria-hidden="true" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;&quot;</span>,</span>
+<span id="computation-04-01-cb19-69"><a href="#computation-04-01-cb19-69" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;&quot;</span>,</span>
+<span id="computation-04-01-cb19-70"><a href="#computation-04-01-cb19-70" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Factor Loadings&quot;</span></span>
+<span id="computation-04-01-cb19-71"><a href="#computation-04-01-cb19-71" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb19-72"><a href="#computation-04-01-cb19-72" aria-hidden="true" tabindex="-1"></a><span class="fu">axis</span>(<span class="dv">1</span>, <span class="at">at =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;PC1&quot;</span>, <span class="st">&quot;PC2&quot;</span>), <span class="at">tick =</span> <span class="cn">FALSE</span>)</span>
+<span id="computation-04-01-cb19-73"><a href="#computation-04-01-cb19-73" aria-hidden="true" tabindex="-1"></a><span class="fu">axis</span>(</span>
+<span id="computation-04-01-cb19-74"><a href="#computation-04-01-cb19-74" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2</span>,</span>
+<span id="computation-04-01-cb19-75"><a href="#computation-04-01-cb19-75" aria-hidden="true" tabindex="-1"></a>  <span class="at">at =</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(displayed_loadings)),</span>
+<span id="computation-04-01-cb19-76"><a href="#computation-04-01-cb19-76" aria-hidden="true" tabindex="-1"></a>  <span class="at">labels =</span> <span class="fu">rownames</span>(displayed_loadings),</span>
+<span id="computation-04-01-cb19-77"><a href="#computation-04-01-cb19-77" aria-hidden="true" tabindex="-1"></a>  <span class="at">las =</span> <span class="dv">2</span>,</span>
+<span id="computation-04-01-cb19-78"><a href="#computation-04-01-cb19-78" aria-hidden="true" tabindex="-1"></a>  <span class="at">tick =</span> <span class="cn">FALSE</span></span>
+<span id="computation-04-01-cb19-79"><a href="#computation-04-01-cb19-79" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb19-80"><a href="#computation-04-01-cb19-80" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (row <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(displayed_loadings))) {</span>
+<span id="computation-04-01-cb19-81"><a href="#computation-04-01-cb19-81" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (column <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>) {</span>
+<span id="computation-04-01-cb19-82"><a href="#computation-04-01-cb19-82" aria-hidden="true" tabindex="-1"></a>    value <span class="ot">&lt;-</span> displayed_loadings[row, column]</span>
+<span id="computation-04-01-cb19-83"><a href="#computation-04-01-cb19-83" aria-hidden="true" tabindex="-1"></a>    <span class="fu">text</span>(</span>
+<span id="computation-04-01-cb19-84"><a href="#computation-04-01-cb19-84" aria-hidden="true" tabindex="-1"></a>      column,</span>
+<span id="computation-04-01-cb19-85"><a href="#computation-04-01-cb19-85" aria-hidden="true" tabindex="-1"></a>      row,</span>
+<span id="computation-04-01-cb19-86"><a href="#computation-04-01-cb19-86" aria-hidden="true" tabindex="-1"></a>      <span class="at">labels =</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, value),</span>
+<span id="computation-04-01-cb19-87"><a href="#computation-04-01-cb19-87" aria-hidden="true" tabindex="-1"></a>      <span class="at">col =</span> <span class="fu">ifelse</span>(<span class="fu">abs</span>(value) <span class="sc">&gt;=</span> <span class="fl">0.55</span>, <span class="st">&quot;white&quot;</span>, <span class="st">&quot;grey15&quot;</span>),</span>
+<span id="computation-04-01-cb19-88"><a href="#computation-04-01-cb19-88" aria-hidden="true" tabindex="-1"></a>      <span class="at">cex =</span> <span class="fl">0.9</span></span>
+<span id="computation-04-01-cb19-89"><a href="#computation-04-01-cb19-89" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-04-01-cb19-90"><a href="#computation-04-01-cb19-90" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="computation-04-01-cb19-91"><a href="#computation-04-01-cb19-91" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-04-01-cb19-92"><a href="#computation-04-01-cb19-92" aria-hidden="true" tabindex="-1"></a><span class="fu">box</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/d2794f101282bb6e18cba6ee9a5b37eefc34fee0826d1e2b3d2b944bdfba28ab.png" class="img-fluid figure-img" width="2304" alt="实验 04「主成分分析」结果 1（图 4）" height="1056" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb20-1"><a href="#computation-04-01-cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(old_par)</span>
+<span id="computation-04-01-cb20-2"><a href="#computation-04-01-cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb20-3"><a href="#computation-04-01-cb20-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(factor_loadings[, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">drop =</span> <span class="cn">FALSE</span>], <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>           PC1    PC2
+Murder   0.844 -0.416
+Assault  0.918 -0.187
+UrbanPop 0.438  0.868
+Rape     0.856  0.166</code></pre>
+</div>
+</div>
+<p>第一主成分在三项犯罪指标上的因子负荷都较高，可以解释为“暴力犯罪总体水平”：PC1得分越高，<code>Murder</code>、<code>Assault</code>和<code>Rape</code>通常越高。第二主成分在<code>UrbanPop</code>上的因子负荷为0.868，远大于其他变量，主要刻画城市人口比例方向。由于PC2在<code>Murder</code>上的负荷为负，它还包含“城市化程度较高但谋杀率相对较低”与相反情形之间的对比。</p>
+</section>
+<section id="computation-04-01-识别对主成分影响较大的州" class="level2">
+<h4 class="anchored" data-anchor-id="computation-04-01-识别对主成分影响较大的州">识别对主成分影响较大的州</h4>
+<p>一个州在第<span class="math inline">\(k\)</span>个主成分上的贡献定义为其得分平方占该主成分全部得分平方和的比例：</p>
+<p><span class="math display">\[
+\operatorname{Ctr}_{ik}
+=\frac{y_{ik}^2}{\sum_{j=1}^{50}y_{jk}^2}.
+\]</span></p>
+<p>贡献较大的州位于相应主成分轴的两端，对该方向的样本差异具有较强代表性。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb22-1"><a href="#computation-04-01-cb22-1" aria-hidden="true" tabindex="-1"></a>top_contributing_states <span class="ot">&lt;-</span> <span class="fu">do.call</span>(</span>
+<span id="computation-04-01-cb22-2"><a href="#computation-04-01-cb22-2" aria-hidden="true" tabindex="-1"></a>  rbind,</span>
+<span id="computation-04-01-cb22-3"><a href="#computation-04-01-cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(</span>
+<span id="computation-04-01-cb22-4"><a href="#computation-04-01-cb22-4" aria-hidden="true" tabindex="-1"></a>    <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>,</span>
+<span id="computation-04-01-cb22-5"><a href="#computation-04-01-cb22-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">function</span>(component) {</span>
+<span id="computation-04-01-cb22-6"><a href="#computation-04-01-cb22-6" aria-hidden="true" tabindex="-1"></a>      state_names <span class="ot">&lt;-</span> <span class="fu">names</span>(<span class="fu">sort</span>(</span>
+<span id="computation-04-01-cb22-7"><a href="#computation-04-01-cb22-7" aria-hidden="true" tabindex="-1"></a>        score_contributions[, component],</span>
+<span id="computation-04-01-cb22-8"><a href="#computation-04-01-cb22-8" aria-hidden="true" tabindex="-1"></a>        <span class="at">decreasing =</span> <span class="cn">TRUE</span></span>
+<span id="computation-04-01-cb22-9"><a href="#computation-04-01-cb22-9" aria-hidden="true" tabindex="-1"></a>      ))[<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>]</span>
+<span id="computation-04-01-cb22-10"><a href="#computation-04-01-cb22-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb22-11"><a href="#computation-04-01-cb22-11" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
+<span id="computation-04-01-cb22-12"><a href="#computation-04-01-cb22-12" aria-hidden="true" tabindex="-1"></a>        <span class="at">Component =</span> <span class="fu">paste0</span>(<span class="st">&quot;PC&quot;</span>, component),</span>
+<span id="computation-04-01-cb22-13"><a href="#computation-04-01-cb22-13" aria-hidden="true" tabindex="-1"></a>        <span class="at">State =</span> state_names,</span>
+<span id="computation-04-01-cb22-14"><a href="#computation-04-01-cb22-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">Region =</span> state_regions[<span class="fu">match</span>(state_names, <span class="fu">rownames</span>(arrests))],</span>
+<span id="computation-04-01-cb22-15"><a href="#computation-04-01-cb22-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">Score =</span> pca_scores[state_names, component],</span>
+<span id="computation-04-01-cb22-16"><a href="#computation-04-01-cb22-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">ContributionPercent =</span> score_contributions[state_names, component],</span>
+<span id="computation-04-01-cb22-17"><a href="#computation-04-01-cb22-17" aria-hidden="true" tabindex="-1"></a>        arrests[state_names, , <span class="at">drop =</span> <span class="cn">FALSE</span>],</span>
+<span id="computation-04-01-cb22-18"><a href="#computation-04-01-cb22-18" aria-hidden="true" tabindex="-1"></a>        <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-04-01-cb22-19"><a href="#computation-04-01-cb22-19" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="computation-04-01-cb22-20"><a href="#computation-04-01-cb22-20" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="computation-04-01-cb22-21"><a href="#computation-04-01-cb22-21" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-04-01-cb22-22"><a href="#computation-04-01-cb22-22" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb22-23"><a href="#computation-04-01-cb22-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb22-24"><a href="#computation-04-01-cb22-24" aria-hidden="true" tabindex="-1"></a>top_contributing_states</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Component          State        Region   Score ContributionPercent Murder Assault UrbanPop Rape
+1        PC1        Florida         South  2.9828              7.3206   15.4     335       80 31.9
+2        PC1   North Dakota North Central -2.9622              7.2198    0.8      45       44  7.3
+3        PC1         Nevada          West  2.8455              6.6624   12.2     252       81 46.0
+4        PC1        Vermont     Northeast -2.7733              6.3283    2.2      48       32 11.2
+5        PC1     California          West  2.4986              5.1370    9.0     276       91 40.6
+6        PC2    Mississippi         South -2.3697             11.5790   16.1     259       44 17.1
+7        PC2 North Carolina         South -2.2056             10.0307   13.0     337       45 16.1
+8        PC2 South Carolina         South -1.9140              7.5534   14.4     279       48 22.5
+9        PC2         Hawaii          West  1.5547              4.9837    5.3      46       83 20.2
+10       PC2     California          West  1.5274              4.8105    9.0     276       91 40.6</code></pre>
+</div>
+</div>
+<p>PC1贡献最大的州同时出现在暴力犯罪指标的高端或低端。例如，Florida、Nevada和California具有较高的PC1得分，而North Dakota、Vermont等州位于相反方向。PC2贡献较大的州主要由<code>UrbanPop</code>与犯罪指标之间的相对关系决定，而不只是由某一个指标的绝对大小决定。</p>
+<p>最后汇总各地区在前两个主成分上的平均位置与内部离散程度。地区信息仍然没有参与PCA拟合，只用于事后解释。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-04-01-cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-04-01-cb24-1"><a href="#computation-04-01-cb24-1" aria-hidden="true" tabindex="-1"></a>region_score_summary <span class="ot">&lt;-</span> <span class="fu">do.call</span>(</span>
+<span id="computation-04-01-cb24-2"><a href="#computation-04-01-cb24-2" aria-hidden="true" tabindex="-1"></a>  rbind,</span>
+<span id="computation-04-01-cb24-3"><a href="#computation-04-01-cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(</span>
+<span id="computation-04-01-cb24-4"><a href="#computation-04-01-cb24-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">names</span>(region_colours),</span>
+<span id="computation-04-01-cb24-5"><a href="#computation-04-01-cb24-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">function</span>(region) {</span>
+<span id="computation-04-01-cb24-6"><a href="#computation-04-01-cb24-6" aria-hidden="true" tabindex="-1"></a>      region_rows <span class="ot">&lt;-</span> state_regions <span class="sc">==</span> region</span>
+<span id="computation-04-01-cb24-7"><a href="#computation-04-01-cb24-7" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
+<span id="computation-04-01-cb24-8"><a href="#computation-04-01-cb24-8" aria-hidden="true" tabindex="-1"></a>        <span class="at">Region =</span> region,</span>
+<span id="computation-04-01-cb24-9"><a href="#computation-04-01-cb24-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">States =</span> <span class="fu">sum</span>(region_rows),</span>
+<span id="computation-04-01-cb24-10"><a href="#computation-04-01-cb24-10" aria-hidden="true" tabindex="-1"></a>        <span class="at">MeanPC1 =</span> <span class="fu">mean</span>(pca_scores[region_rows, <span class="dv">1</span>]),</span>
+<span id="computation-04-01-cb24-11"><a href="#computation-04-01-cb24-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">SDPC1 =</span> <span class="fu">sd</span>(pca_scores[region_rows, <span class="dv">1</span>]),</span>
+<span id="computation-04-01-cb24-12"><a href="#computation-04-01-cb24-12" aria-hidden="true" tabindex="-1"></a>        <span class="at">MeanPC2 =</span> <span class="fu">mean</span>(pca_scores[region_rows, <span class="dv">2</span>]),</span>
+<span id="computation-04-01-cb24-13"><a href="#computation-04-01-cb24-13" aria-hidden="true" tabindex="-1"></a>        <span class="at">SDPC2 =</span> <span class="fu">sd</span>(pca_scores[region_rows, <span class="dv">2</span>]),</span>
+<span id="computation-04-01-cb24-14"><a href="#computation-04-01-cb24-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-04-01-cb24-15"><a href="#computation-04-01-cb24-15" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="computation-04-01-cb24-16"><a href="#computation-04-01-cb24-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="computation-04-01-cb24-17"><a href="#computation-04-01-cb24-17" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-04-01-cb24-18"><a href="#computation-04-01-cb24-18" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-04-01-cb24-19"><a href="#computation-04-01-cb24-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-04-01-cb24-20"><a href="#computation-04-01-cb24-20" aria-hidden="true" tabindex="-1"></a>region_score_summary</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         Region States  MeanPC1  SDPC1  MeanPC2   SDPC2
+1     Northeast      9 -1.02460 1.4051  0.56522 0.98158
+2         South     16  0.70536 1.2029 -0.85648 0.87283
+3 North Central     12 -0.79327 1.5465  0.19664 0.48041
+4          West     13  0.57345 1.5409  0.48132 0.85325</code></pre>
+</div>
+</div>
+<p>南部和西部地区的平均PC1得分较高，说明它们在这份1973年数据中的三项暴力犯罪指标整体偏高；南部地区的平均PC2得分较低，而东北部和西部较高，主要反映城市化程度及其与犯罪指标的相对关系。各地区内部的标准差仍然较大，因此这些结果只能描述该历史数据集中的总体结构，不能据此作因果解释，也不能代表当前情况。</p>
+</section></div></section></article></section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="machine-learning--computation-case-03.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">决策树与集成树模型的性能比较</span></a><a rel="next" href="machine-learning--computation-case-05.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">K-means</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

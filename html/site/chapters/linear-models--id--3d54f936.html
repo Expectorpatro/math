@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>13.6 方差分析模型</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/time-series.html" rel="next">
+<link href="../chapters/statistical-computing.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 13 章 线性模型 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:image" content="https://expectorpatro.github.io/math/_tikz/tikz-439a4359850e57dd2bc6.png">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta property="og:image:height" content="1054">
+<meta property="og:image:width" content="1991">
+<meta name="twitter:title" content="第 13 章 线性模型 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:image" content="https://expectorpatro.github.io/math/_tikz/tikz-439a4359850e57dd2bc6.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="linear-models.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/linear-models.html"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-id--7b01b2c8" href="#id--7b01b2c8" data-scroll-target="#id--7b01b2c8">13.6.1 单因子方差分析</a><ul><li><a class="nav-link" id="toc-id-2-e623a5eb" href="#id-2-e623a5eb" data-scroll-target="#id-2-e623a5eb">13.6.1.1 参数估计</a></li><li><a class="nav-link" id="toc-id--20bf3945" href="#id--20bf3945" data-scroll-target="#id--20bf3945">13.6.1.2 模型的假设检验</a></li><li><a class="nav-link" id="toc-id--1bc53e41" href="#id--1bc53e41" data-scroll-target="#id--1bc53e41">13.6.1.3 对比的假设检验</a></li><li><a class="nav-link" id="toc-id--aa6efd82" href="#id--aa6efd82" data-scroll-target="#id--aa6efd82">13.6.1.4 实际计算</a></li><li><a class="nav-link" id="toc-id--7afb7478" href="#id--7afb7478" data-scroll-target="#id--7afb7478">13.6.1.5 置信区间</a></li></ul></li><li><a class="nav-link" id="toc-id--7d5a0d76" href="#id--7d5a0d76" data-scroll-target="#id--7d5a0d76">13.6.2 可加效应的两因子方差分析</a></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="linear-models.html">返回章首页</a></p><section id="id--3d54f936" class="level2">
+<h2 class="anchored" data-anchor-id="id--3d54f936"><span class="header-section-number">13.6</span> 方差分析模型</h2>
+<p><a href="../chapters/glossary-a.html#term-ANOVA" class="term" title="analysis of variance, ANOVA">方差分析<span class="term-english">（analysis of variance, ANOVA）</span></a>模型是一种特殊的正态线性模型，它的自变量取值只能为<span class="math inline">\(0\)</span>或<span class="math inline">\(1\)</span>。</p>
+<section id="id--7b01b2c8" class="level3">
+<h3 class="anchored" data-anchor-id="id--7b01b2c8"><span class="header-section-number">13.6.1</span> 单因子方差分析</h3>
+<div id="definition-13-25" class="definition theorem-block env-definition">
+<p><strong>Definition 13.25</strong>. 设因子<span class="math inline">\(A\)</span>有<span class="math inline">\(a\)</span>个水平，分别为<span class="math inline">\(A_1, A_2, \dots, A_{a}\)</span>，有数据：</p>
+<div class="textbook-table-scroll textbook-latex-table-scroll" role="region" tabindex="0">
+<table class="textbook-latex-table">
+<caption>
+表 13.1 单因子试验数据
+</caption>
+<thead>
+<tr class="latex-table-rule-above">
+<th class="latex-table-align-center latex-table-vrule-right">
+水平
+</th>
+<th class="latex-table-align-center" colspan="4">
+观测值
+</th>
+</tr>
+</thead>
+<tbody>
+<tr class="latex-table-rule-above">
+<td class="latex-table-align-center latex-table-vrule-right">
+<span class="math inline">\(A_1\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{11}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{12}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\cdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{1n_1}\)</span>
+</td>
+</tr>
+<tr>
+<td class="latex-table-align-center latex-table-vrule-right">
+<span class="math inline">\(A_2\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{21}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{22}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\cdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{2n_2}\)</span>
+</td>
+</tr>
+<tr>
+<td class="latex-table-align-center latex-table-vrule-right">
+<span class="math inline">\(\vdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\vdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\vdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\ddots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\vdots\)</span>
+</td>
+</tr>
+<tr class="latex-table-rule-below">
+<td class="latex-table-align-center latex-table-vrule-right">
+<span class="math inline">\(A_a\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{a1}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{a2}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\cdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{an_a}\)</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="model-one-way-anova-b6d95f4d" class="equation-block">
+<p>其中<span class="math inline">\(y_{ij}\)</span>表示在第<span class="math inline">\(i\)</span>个水平<span class="math inline">\(A_i\)</span>下第<span class="math inline">\(j\)</span>次重复试验的观察值。记<span class="math inline">\(n=\sum\limits_{i=1}^{a}n_i\)</span>，则此时的单因子方差分析模型为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KXGxhYmVse21vZGVsOm9uZS13YXktYW5vdmF9CgkJXGJlZ2lue2Nhc2VzfQoJCQl5X3tpan09XG11K1xhbHBoYV9pK1x2YXJlcHNpbG9uX3tpan0gXFwKCQkJXHZhcmVwc2lsb25fe2lqfVxxdWFkXG1hdGhybXtpLmkuZC5+fU4oMCxcc2lnbWFeMikgXFwKCQkJXG9wZXJhdG9ybmFtZXtzLnQufVxxdWFkXHN1bVxsaW1pdHNfe2k9MX1eYW5faVxhbHBoYV9pPTAKCQlcZW5ke2Nhc2VzfQoJCVxxcXVhZCBpPTEsMixcZG90cyxhLFw7aj0xLDIsXGRvdHMsbl9pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tag{13.1}
+\begin{cases}
+y_{ij}=\mu+\alpha_i+\varepsilon_{ij} \\
+\varepsilon_{ij}\quad\mathrm{i.i.d.~}N(0,\sigma^2) \\
+\operatorname{s.t.}\quad\sum\limits_{i=1}^an_i\alpha_i=0
+\end{cases}
+\qquad i=1,2,\dots,a,\;j=1,2,\dots,n_i
+\end{equation*}\]</span></p>
+<p>称模型中的约束条件为<a href="../chapters/glossary-b.html#term-BoundaryCondition" class="term" title="boundary condition">边界条件<span class="term-english">（boundary condition）</span></a>，<span class="math inline">\(\mu\)</span>为一般平均（这里表示因子<span class="math inline">\(A\)</span>的这<span class="math inline">\(a\)</span>个水平对数据的一般影响），<span class="math inline">\(\alpha_i\)</span>为水平<span class="math inline">\(A_i\)</span>的<a href="../chapters/glossary-e.html#term-Effect" class="term" title="effect">效应<span class="term-english">（effect）</span></a>，<span class="math inline">\(\varepsilon_{ij}\)</span>为随机误差。于是模型的<span class="math inline">\(y\)</span>值向量和对应的设计阵、参数向量可写作： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJeT0oeV97MTF9LHlfezEyfSxcZG90cyx5X3sxbl8xfSx5X3syMX0seV97MjJ9LFxkb3RzLHlfezJuXzJ9LFxkb3RzLHlfe2ExfSx5X3thMn0sXGRvdHMseV97YW5fYX0pXntcdG9wfSBcXAoJCVg9CgkJXGJlZ2lue3BtYXRyaXh9CgkJCVxtYXRoYmZ7MX1fe25fMX0gJiBcbWF0aGJmezF9X3tuXzF9ICYgXG1hdGhiZnswfSAmIFxjZG90cyAmIFxtYXRoYmZ7MH0gXFwKCQkJXG1hdGhiZnsxfV97bl8yfSAmIFxtYXRoYmZ7MH0gJiBcbWF0aGJmezF9X3tuXzJ9ICYgXGNkb3RzICYgXG1hdGhiZnswfSBcXAoJCQlcdmRvdHMgJiBcdmRvdHMgJiBcdmRvdHMgJiBcZGRvdHMgJiBcdmRvdHMgXFwKCQkJXG1hdGhiZnsxfV97bl9hfSAmIFxtYXRoYmZ7MH0gJiBcbWF0aGJmezB9ICYgXGNkb3RzICYgXG1hdGhiZnsxfV97bl9hfQoJCVxlbmR7cG1hdHJpeH0sXHF1YWQKCQlcYmV0YT0KCQlcYmVnaW57cG1hdHJpeH0KCQkJXG11IFxcCgkJCVxhbHBoYV8xIFxcCgkJCVxhbHBoYV8yIFxcCgkJCVxjZG90cyBcXAoJCQlcYWxwaGFfYQoJCVxlbmR7cG1hdHJpeH0KXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+y=(y_{11},y_{12},\dots,y_{1n_1},y_{21},y_{22},\dots,y_{2n_2},\dots,y_{a1},y_{a2},\dots,y_{an_a})^{\top} \\
+X=
+\begin{pmatrix}
+\mathbf{1}_{n_1} &amp; \mathbf{1}_{n_1} &amp; \mathbf{0} &amp; \cdots &amp; \mathbf{0} \\
+\mathbf{1}_{n_2} &amp; \mathbf{0} &amp; \mathbf{1}_{n_2} &amp; \cdots &amp; \mathbf{0} \\
+\vdots &amp; \vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+\mathbf{1}_{n_a} &amp; \mathbf{0} &amp; \mathbf{0} &amp; \cdots &amp; \mathbf{1}_{n_a}
+\end{pmatrix},\quad
+\beta=
+\begin{pmatrix}
+\mu \\
+\alpha_1 \\
+\alpha_2 \\
+\cdots \\
+\alpha_a
+\end{pmatrix}
+\end{gather*}\]</span></p>
+</div>
+</div>
+<section id="id-2-e623a5eb" class="level4">
+<h4 class="anchored" data-anchor-id="id-2-e623a5eb"><span class="header-section-number">13.6.1.1</span> 参数估计</h4>
+<div id="definition-13-26" class="definition theorem-block env-definition">
+<p><strong>Definition 13.26</strong>. 对于<a href="#model-one-way-anova-b6d95f4d" class="textbook-cross-reference" data-reference-key="model:one-way-anova" data-reference-kind="ref+label" data-reference-title="公式 13.1">公式 13.1</a>，称满足条件<span class="math inline">\(\sum\limits_{i=1}^{a}c_i=0\)</span>的函数<span class="math inline">\(\sum\limits_{i=1}^{a}c_i\alpha_i\)</span>为一个<a href="../chapters/glossary-c.html#term-Contrast" class="term" title="contrast">对照<span class="term-english">（contrast）</span></a>。</p>
+</div>
+<div id="theo-one-way-anova-estimate-ac357c80" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.17</strong>. 对于<a href="#model-one-way-anova-b6d95f4d" class="textbook-cross-reference" data-reference-key="model:one-way-anova" data-reference-kind="ref+label" data-reference-title="公式 13.1">公式 13.1</a>，记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5X3suLn09XHN1bV97aT0xfV5hXHN1bV97aj0xfV57bl9pfXlfe2lqfSxccXVhZFxvdmVybGluZXt5fV97Li59PVxmcmFje3lfey4ufX17bn0sXHF1YWQgeV97aS59PVxzdW1fe2o9MX1ee25faX15X3tpan0sXHF1YWQgXG92ZXJsaW5le3l9X3tpLn09XGZyYWN7eV97aS59fXtuX2l9LFw7aT0xLDIsXGRvdHMsYQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+y_{..}=\sum_{i=1}^a\sum_{j=1}^{n_i}y_{ij},\quad\overline{y}_{..}=\frac{y_{..}}{n},\quad y_{i.}=\sum_{j=1}^{n_i}y_{ij},\quad \overline{y}_{i.}=\frac{y_{i.}}{n_i},\;i=1,2,\dots,a
+\end{equation*}\]</span></p>
+<p>则有如下结论：</p>
+<ol type="1">
+<li><p><span class="math inline">\(\operatorname{rank}(X)=a\)</span>；</p></li>
+<li><p>正则方程<span class="math inline">\(X^{\top}X\beta=X^{\top}y\)</span>为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJblxtdStcc3VtX3tpPTF9XnthfW5faVxhbHBoYV9pPXlfey4ufSxccXVhZCBuX2lcbXUrbl9pXGFscGhhX2k9eV97aS59LFxxdWFkIGk9MSwyLFxkb3RzLGEKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                n\mu+\sum_{i=1}^{a}n_i\alpha_i=y_{..},\quad n_i\mu+n_i\alpha_i=y_{i.},\quad i=1,2,\dots,a
+    \end{equation*}\]</span></p></li>
+<li><p><span class="math inline">\(\mu\)</span>和<span class="math inline">\(\alpha_i\)</span>是不可估的；</p></li>
+<li><p><span class="math inline">\(\mu\)</span>和<span class="math inline">\(\alpha_i\)</span>在边界条件下的解为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGhhdHtcbXV9PVxvdmVybGluZXt5fV97Li59LFxxdWFkXGhhdHtcYWxwaGF9X2k9XG92ZXJsaW5le3l9X3tpLn0tXG92ZXJsaW5le3l9X3suLn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \hat{\mu}=\overline{y}_{..},\quad\hat{\alpha}_i=\overline{y}_{i.}-\overline{y}_{..}
+    \end{equation*}\]</span></p>
+<p><span class="math inline">\(\sigma^2\)</span>的无偏估计为<span class="math inline">\(\operatorname{SSE}/(n-a)\)</span>；</p></li>
+<li><p><span class="math inline">\(\mu+\alpha_i,\;i=1,2,\dots,a\)</span>是可估的且线性无关，进而任一可估函数都可表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXHN1bV97aT0xfV57YX1jX2koXG11K1xhbHBoYV9pKT1cbXVcc3VtX3tpPTF9XnthfWNfaStcc3VtX3tpPTF9XnthfWNfaVxhbHBoYV9pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \sum_{i=1}^{a}c_i(\mu+\alpha_i)=\mu\sum_{i=1}^{a}c_i+\sum_{i=1}^{a}c_i\alpha_i
+    \end{equation*}\]</span></p></li>
+<li><p><span class="math inline">\(\sum\limits_{i=1}^{a}c_i\alpha_i\)</span>可估当且仅当<span class="math inline">\(\sum\limits_{i=1}^{a}c_i\alpha_i\)</span>是一个对照；</p></li>
+<li><p>对照<span class="math inline">\(\sum\limits_{i=1}^{a}c_i\alpha_i\)</span>唯一的BLUE为<span class="math inline">\(\sum\limits_{i=1}^{a}c_i\overline{y}_{i.}\)</span>。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)通过矩阵的初等行列变换显然可得。</p>
+<p>(2)将<span class="math inline">\(X\)</span>和<span class="math inline">\(\beta\)</span>带入运算即可得到。</p>
+<p>(3)由可估函数的定义，若<span class="math inline">\(\mu\)</span>可估，则存在<span class="math inline">\(\alpha\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFxhbHBoYV57XHRvcH15KT1cbXU9KDEsMCwwLFxkb3RzLDApXntcdG9wfVxiZXRhClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(\alpha^{\top}y)=\mu=(1,0,0,\dots,0)^{\top}\beta
+\end{equation*}\]</span></p>
+<p>由<a href="linear-models--id--9bf6a06f.html#prop-EstimableFunction-31d7362e" class="textbook-cross-reference" data-reference-key="prop:EstimableFunction" data-reference-kind="ref+label" data-reference-title="性质 13.1.1" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 13.1.1(1)</a>可知此时关于<span class="math inline">\(a\)</span>的线性方程组： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmVnaW57cG1hdHJpeH0KCQkJXG1hdGhiZnsxfV97bl8xfV57XHRvcH0gJiBcbWF0aGJmezF9X3tuXzJ9XntcdG9wfSAmIFxtYXRoYmZ7MX1fe25fM31ee1x0b3B9ICYgXGNkb3RzICYgXG1hdGhiZnsxfV97bl9hfV57XHRvcH0gXFwKCQkJXG1hdGhiZnsxfV97bl8xfV57XHRvcH0gJiBcbWF0aGJmezB9ICYgXG1hdGhiZnswfSAmIFxjZG90cyAmIFxtYXRoYmZ7MH0gXFwKCQkJXG1hdGhiZnswfSAmIFxtYXRoYmZ7MX1fe25fMn1ee1x0b3B9ICYgXG1hdGhiZnswfSAmIFxjZG90cyAmIFxtYXRoYmZ7MH0gXFwKCQkJXHZkb3RzICYgXHZkb3RzICYgXHZkb3RzICYgXGRkb3RzICYgXHZkb3RzIFxcCgkJCVxtYXRoYmZ7MH0gJiBcbWF0aGJmezB9ICYgXG1hdGhiZnswfSAmIFxjZG90cyAmIFxtYXRoYmZ7MX1fe25fYX1ee1x0b3B9CgkJXGVuZHtwbWF0cml4fWE9CgkJXGJlZ2lue3BtYXRyaXh9CgkJCTEgXFwKCQkJMCBcXAoJCQkwIFxcCgkJCVx2ZG90cyBcXAoJCQkwCgkJXGVuZHtwbWF0cml4fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\begin{pmatrix}
+\mathbf{1}_{n_1}^{\top} &amp; \mathbf{1}_{n_2}^{\top} &amp; \mathbf{1}_{n_3}^{\top} &amp; \cdots &amp; \mathbf{1}_{n_a}^{\top} \\
+\mathbf{1}_{n_1}^{\top} &amp; \mathbf{0} &amp; \mathbf{0} &amp; \cdots &amp; \mathbf{0} \\
+\mathbf{0} &amp; \mathbf{1}_{n_2}^{\top} &amp; \mathbf{0} &amp; \cdots &amp; \mathbf{0} \\
+\vdots &amp; \vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+\mathbf{0} &amp; \mathbf{0} &amp; \mathbf{0} &amp; \cdots &amp; \mathbf{1}_{n_a}^{\top}
+\end{pmatrix}a=
+\begin{pmatrix}
+1 \\
+0 \\
+0 \\
+\vdots \\
+0
+\end{pmatrix}
+\end{equation*}\]</span></p>
+<p>有解，但将增广矩阵的第一行依次减去第二行到第<span class="math inline">\(a+1\)</span>行，第一行便变为方程<span class="math inline">\(0=1\)</span>，由<a href="matrix--id--c106a40c.html#theo-SolutionOfSLE1-b82e55b5" class="textbook-cross-reference" data-reference-key="theo:SolutionOfSLE1" data-reference-kind="ref+label" data-reference-title="定理 2.3">定理 2.3</a>可知该线性方程组无解，于是<span class="math inline">\(\mu\)</span>不可估。</p>
+<p>若<span class="math inline">\(\alpha_i\)</span>可估，则关于<span class="math inline">\(a\)</span>的线性方程组： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmVnaW57cG1hdHJpeH0KCQkJXG1hdGhiZnsxfV97bl8xfV57XHRvcH0gJiBcbWF0aGJmezF9X3tuXzJ9XntcdG9wfSAmIFxtYXRoYmZ7MX1fe25fM31ee1x0b3B9ICYgXGNkb3RzICYgXG1hdGhiZnsxfV97bl9hfV57XHRvcH0gXFwKCQkJXG1hdGhiZnsxfV97bl8xfV57XHRvcH0gJiBcbWF0aGJmezB9ICYgXG1hdGhiZnswfSAmIFxjZG90cyAmIFxtYXRoYmZ7MH0gXFwKCQkJXG1hdGhiZnswfSAmIFxtYXRoYmZ7MX1fe25fMn1ee1x0b3B9ICYgXG1hdGhiZnswfSAmIFxjZG90cyAmIFxtYXRoYmZ7MH0gXFwKCQkJXHZkb3RzICYgXHZkb3RzICYgXHZkb3RzICYgXGRkb3RzICYgXHZkb3RzIFxcCgkJCVxtYXRoYmZ7MH0gJiBcbWF0aGJmezB9ICYgXG1hdGhiZnswfSAmIFxjZG90cyAmIFxtYXRoYmZ7MX1fe25fYX1ee1x0b3B9CgkJXGVuZHtwbWF0cml4fWE9KDAsMCxcZG90cywxLDAsMCxcZG90cywwKV57XHRvcH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\begin{pmatrix}
+\mathbf{1}_{n_1}^{\top} &amp; \mathbf{1}_{n_2}^{\top} &amp; \mathbf{1}_{n_3}^{\top} &amp; \cdots &amp; \mathbf{1}_{n_a}^{\top} \\
+\mathbf{1}_{n_1}^{\top} &amp; \mathbf{0} &amp; \mathbf{0} &amp; \cdots &amp; \mathbf{0} \\
+\mathbf{0} &amp; \mathbf{1}_{n_2}^{\top} &amp; \mathbf{0} &amp; \cdots &amp; \mathbf{0} \\
+\vdots &amp; \vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+\mathbf{0} &amp; \mathbf{0} &amp; \mathbf{0} &amp; \cdots &amp; \mathbf{1}_{n_a}^{\top}
+\end{pmatrix}a=(0,0,\dots,1,0,0,\dots,0)^{\top}
+\end{equation*}\]</span></p>
+<p>有解，其中等式右边向量第<span class="math inline">\(i+1\)</span>个分量为<span class="math inline">\(1\)</span>，其它分量都为<span class="math inline">\(0\)</span>。将增广矩阵的第一行依次减去除了<span class="math inline">\(i+1\)</span>行的所有行，再用第<span class="math inline">\(i+1\)</span>行减去第一行，第<span class="math inline">\(i+1\)</span>行便变为<span class="math inline">\(0=1\)</span>，由<a href="matrix--id--c106a40c.html#theo-SolutionOfSLE1-b82e55b5" class="textbook-cross-reference" data-reference-key="theo:SolutionOfSLE1" data-reference-kind="ref+label" data-reference-title="定理 2.3">定理 2.3</a>可知该线性方程组无解，于是<span class="math inline">\(\alpha_i\)</span>不可估。</p>
+<p>(4)考虑到模型中增加的约束条件<span class="math inline">\(\sum\limits_{i=1}^{a}n_i\alpha_i=0\)</span>，由(2)可直接得到关于<span class="math inline">\(\mu\)</span>和<span class="math inline">\(\alpha_i\)</span>的结论。由<a href="linear-models--id--9bf6a06f.html#theo-VarianceOfErrorTerm-f7ac46aa" class="textbook-cross-reference" data-reference-key="theo:VarianceOfErrorTerm" data-reference-kind="ref+label" data-reference-title="定理 13.2">定理 13.2</a>和(1)可直接得到关于<span class="math inline">\(\sigma^2\)</span>的结论</p>
+<p>(5)类似(3)可得，关于表示方法的结论可由<a href="linear-models--id--9bf6a06f.html#prop-EstimableFunction-31d7362e" class="textbook-cross-reference" data-reference-key="prop:EstimableFunction" data-reference-kind="ref+label" data-reference-title="性质 13.1.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 13.1.1(2)</a>得到。</p>
+<p>(6)由(5)可得。</p>
+<p>(7)由(6)可知此时<span class="math inline">\(\sum\limits_{i=1}^{a}c_i\alpha_i\)</span>可估，由<a href="linear-models--id--9bf6a06f.html#prop-EstimableFunction-31d7362e" class="textbook-cross-reference" data-reference-key="prop:EstimableFunction" data-reference-kind="ref+label" data-reference-title="性质 13.1.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 13.1.1(3)</a>可知其最小二乘解与<span class="math inline">\(X^{\top}X\beta=X^{\top}y\)</span>解的选择无关，用(4)代入可得该对照的最小二乘解为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tpPTF9XnthfWNfaVxoYXR7XGFscGhhX2l9PVxzdW1fe2k9MX1ee2F9Y19pXG92ZXJsaW5le3l9X3tpLn0tXHN1bV97aT0xfV57YX1jX2lcb3ZlcmxpbmV7eX1fey4ufT1cc3VtX3tpPTF9XnthfWNfaVxvdmVybGluZXt5fV97aS59ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{i=1}^{a}c_i\hat{\alpha_i}=\sum_{i=1}^{a}c_i\overline{y}_{i.}-\sum_{i=1}^{a}c_i\overline{y}_{..}=\sum_{i=1}^{a}c_i\overline{y}_{i.}
+\end{equation*}\]</span></p>
+<p>由<a href="linear-models--id--9bf6a06f.html#prop-EstimableFunction-31d7362e" class="textbook-cross-reference" data-reference-key="prop:EstimableFunction" data-reference-kind="ref+label" data-reference-title="性质 13.1.1" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 13.1.1(6)</a>可得上式是唯一的BLUE。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--20bf3945" class="level4">
+<h4 class="anchored" data-anchor-id="id--20bf3945"><span class="header-section-number">13.6.1.2</span> 模型的假设检验</h4>
+<div id="note-13-17" class="note theorem-block env-note">
+<p><strong>note 13.17</strong>. 对于<a href="#model-one-way-anova-b6d95f4d" class="textbook-cross-reference" data-reference-key="model:one-way-anova" data-reference-kind="ref+label" data-reference-title="公式 13.1">公式 13.1</a>，我们关心的是因子<span class="math inline">\(A\)</span>的<span class="math inline">\(a\)</span>个水平效应是否有显著差异，此时的原假设为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlIXzA6XGFscGhhXzE9XGFscGhhXzI9XGNkb3RzPVxhbHBoYV9hClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+H_0:\alpha_1=\alpha_2=\cdots=\alpha_a
+\end{equation*}\]</span></p>
+<p>注意到上式的等价形式为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlIXzA6XGFscGhhXzEtXGFscGhhX2E9XGFscGhhXzItXGFscGhhX2E9XGFscGhhX3thLTF9LVxhbHBoYV9hPVxtYXRoYmZ7MH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+H_0:\alpha_1-\alpha_a=\alpha_2-\alpha_a=\alpha_{a-1}-\alpha_a=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>令<span class="math inline">\(H=(I_{a-1},-\mathbf{1}_{a-1}),\;\alpha=(\alpha_1, \alpha_2, \dots, \alpha_{a})^{\top}\)</span>，则上述原假设可写作矩阵形式<span class="math inline">\(H\alpha=\mathbf{0}\)</span>。</p>
+</div>
+<div id="theo-AOVHypothesisTesting-57ba0ba0" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.18</strong>. 对于<a href="#model-one-way-anova-b6d95f4d" class="textbook-cross-reference" data-reference-key="model:one-way-anova" data-reference-kind="ref+label" data-reference-title="公式 13.1">公式 13.1</a>，设<span class="math inline">\(H=(I_{a-1},-\mathbf{1}_{a-1}),\;\alpha=(\alpha_1, \alpha_2, \dots, \alpha_{a})^{\top}\)</span>，则假设检验问题： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlIXzA6XGFscGhhXzE9XGFscGhhXzI9XGNkb3RzPVxhbHBoYV9hClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+H_0:\alpha_1=\alpha_2=\cdots=\alpha_a
+\end{equation*}\]</span></p>
+<p>的检验统计量和置信水平为<span class="math inline">\(1-\alpha\)</span>的拒绝域分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlGPVxmcmFjeyhcb3BlcmF0b3JuYW1le1NTRX1fSC1cb3BlcmF0b3JuYW1le1NTRX0pLyhhLTEpfXtcb3BlcmF0b3JuYW1le1NTRX0vKG4tYSl9LFxxdWFkXHtGOkY+XG9wZXJhdG9ybmFtZXtGfV97YS0xLG4tYX0oXGFscGhhKVx9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+F=\frac{(\operatorname{SSE}_H-\operatorname{SSE})/(a-1)}{\operatorname{SSE}/(n-a)},\quad\{F:F&gt;\operatorname{F}_{a-1,n-a}(\alpha)\}
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="#theo-one-way-anova-estimate-ac357c80" class="textbook-cross-reference" data-reference-key="theo:one-way-anova-estimate" data-reference-kind="ref+label" data-reference-title="定理 13.17" data-reference-items="1" data-reference-hint="请查看第 1 项">定理 13.17(1)</a>可知<span class="math inline">\(\operatorname{rank}(X)=a\)</span>，由<span class="math inline">\(H\)</span>的定义可知<span class="math inline">\(\operatorname{rank}(H)=a-1\)</span>，根据<a href="#theo-one-way-anova-estimate-ac357c80" class="textbook-cross-reference" data-reference-key="theo:one-way-anova-estimate" data-reference-kind="ref+label" data-reference-title="定理 13.17" data-reference-items="6" data-reference-hint="请查看第 6 项">定理 13.17(6)</a>可知<span class="math inline">\(\mathcal{M}(H^{\top})\subseteq\mathcal{M}(X^{\top})\)</span>，所以由<a href="linear-models--id--b32833db.html#theo-NormalLinearModelHypothesisTesting-645780c8" class="textbook-cross-reference" data-reference-key="theo:NormalLinearModelHypothesisTesting" data-reference-kind="ref+label" data-reference-title="定理 13.6" data-reference-items="5" data-reference-hint="请查看第 5 项">定理 13.6(5)</a>直接可得出结论。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--1bc53e41" class="level4">
+<h4 class="anchored" data-anchor-id="id--1bc53e41"><span class="header-section-number">13.6.1.3</span> 对比的假设检验</h4>
+<div id="theorem-13-19" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.19</strong>. 对于<a href="#model-one-way-anova-b6d95f4d" class="textbook-cross-reference" data-reference-key="model:one-way-anova" data-reference-kind="ref+label" data-reference-title="公式 13.1">公式 13.1</a>，设<span class="math inline">\(H=(c_1, c_2, \dots, c_{a}),\;\alpha=(\alpha_1, \alpha_2, \dots, \alpha_{a})^{\top}\)</span>，则对比<span class="math inline">\(\sum\limits_{i=1}^{a}c_i\alpha_i\)</span>的假设检验问题： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlIXzA6XHN1bV97aT0xfV57YX1jX2lcYWxwaGFfaT0wLFxxdWFkIEhfMTpcc3VtX3tpPTF9XnthfWNfaVxhbHBoYV9pXG5lMApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+H_0:\sum_{i=1}^{a}c_i\alpha_i=0,\quad H_1:\sum_{i=1}^{a}c_i\alpha_i\ne0
+\end{equation*}\]</span></p>
+<p>的检验统计量和置信水平为<span class="math inline">\(1-\alpha\)</span>的拒绝域分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlGPVxmcmFje1xvcGVyYXRvcm5hbWV7U1NFfV9ILVxvcGVyYXRvcm5hbWV7U1NFfX17XG9wZXJhdG9ybmFtZXtTU0V9LyhuLWEpfSxccXVhZFx7RjpGPlxvcGVyYXRvcm5hbWV7Rn1fezEsbi1hfShcYWxwaGEpXH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+F=\frac{\operatorname{SSE}_H-\operatorname{SSE}}{\operatorname{SSE}/(n-a)},\quad\{F:F&gt;\operatorname{F}_{1,n-a}(\alpha)\}
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="#theo-one-way-anova-estimate-ac357c80" class="textbook-cross-reference" data-reference-key="theo:one-way-anova-estimate" data-reference-kind="ref+label" data-reference-title="定理 13.17" data-reference-items="6" data-reference-hint="请查看第 6 项">定理 13.17(6)</a>和<a href="#theo-AOVHypothesisTesting-57ba0ba0" class="textbook-cross-reference" data-reference-key="theo:AOVHypothesisTesting" data-reference-kind="ref+label" data-reference-title="定理 13.18">定理 13.18</a>立即可得。&nbsp;◻</p>
+</div>
+<p>接下来介绍各水平等重复情形下Duncan多重比较法。</p>
+<div id="note-13-18" class="note theorem-block env-note">
+<p><strong>note 13.18</strong>. 请注意Duncan多重比较法并没有作多重假设检验修正。</p>
+</div>
+<div id="definition-13-27" class="definition theorem-block env-definition">
+<p><strong>Definition 13.27</strong>. 将<span class="math inline">\(a\)</span>个水平下观察值的平均值<span class="math inline">\(\overline{y}_{1.},\overline{y}_{2.},\dots,\overline{y}_{a.}\)</span>从小到大排序。如果<span class="math inline">\(\overline{y}_i\)</span>与<span class="math inline">\(\overline{y}_j\)</span>（<span class="math inline">\(\overline{y}_i\leqslant\overline{y}_j\)</span>）在排序后中间有<span class="math inline">\(p-2,\;p\geqslant2\)</span>个数，那么称<span class="math inline">\(\overline{y}_j-\overline{y}_i\)</span>为<span class="math inline">\(p\)</span>级极差，记为<span class="math inline">\(R_p\)</span>。</p>
+</div>
+<div id="theorem-13-20" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.20</strong>. 对于<a href="#model-one-way-anova-b6d95f4d" class="textbook-cross-reference" data-reference-key="model:one-way-anova" data-reference-kind="ref+label" data-reference-title="公式 13.1">公式 13.1</a>，多重假设检验问题： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUhfMDpcYWxwaGFfaT1cYWxwaGFfaixcO1xmb3JhbGxcO2lcbmUgagpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+H_0:\alpha_i=\alpha_j,\;\forall\;i\ne j
+\end{equation*}\]</span></p>
+<p>的检验统计量和置信水平为<span class="math inline">\(1-\alpha\)</span>的拒绝域分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlyKHAsbi1hKT1cZnJhY3tSX3B9e1xzcXJ0e01TRS9tfX0sXHF1YWRce3I6cj5yX3twLGZ9KFxhbHBoYSlcfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+r(p,n-a)=\frac{R_p}{\sqrt{MSE/m}},\quad\{r:r&gt;r_{p,f}(\alpha)\}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(p\)</span>为极差级数，<span class="math inline">\(m\)</span>为因子<span class="math inline">\(A\)</span>每个水平下重复实验的次数。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>设<span class="math inline">\(\overline{y}_i-\overline{y}_j\)</span>是<span class="math inline">\(p\)</span>级极差。</p>
+<p>(1)将<span class="math inline">\(r(p,n-a)\)</span>分子分母同除<span class="math inline">\(\sigma\)</span>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlyKHAsbi1hKT1cZnJhY3tcZGZyYWN7Ul9wfXtcc2lnbWEvXHNxcnR7bX19fXtcc3FydHtNU0UvXHNpZ21hXjJ9fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+r(p,n-a)=\frac{\dfrac{R_p}{\sigma/\sqrt{m}}}{\sqrt{MSE/\sigma^2}}
+\end{equation*}\]</span></p>
+<p>注意到分母： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tNU2V9e1xzaWdtYV4yfT1cZnJhY3sxfXtuLWF9XGZyYWN7U1NlfXtcc2lnbWFeMn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{MSe}{\sigma^2}=\frac{1}{n-a}\frac{SSe}{\sigma^2}
+\end{equation*}\]</span></p>
+<p>由<a href="linear-models--id--b32833db.html#prop-NormalLinearModel-6e0f5257" class="textbook-cross-reference" data-reference-key="prop:NormalLinearModel" data-reference-kind="ref+label" data-reference-title="性质 13.2.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 13.2.1(2)</a>可知上式是一个服从<span class="math inline">\(\chi^2(f)\)</span>分布变量的<span class="math inline">\(\dfrac{1}{f}\)</span>倍的变量，其分布与<span class="math inline">\(\mu,\;\sigma^2\)</span>无关。</p>
+<p>当<span class="math inline">\(\alpha_i=\alpha_j\)</span>时： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tcb3ZlcmxpbmV7eX1fe2kufS1cbnV9e1xzaWdtYS9cc3FydHttfX1cc2ltIE4oMCxcOzEpLFxxdWFkXGZyYWN7XG92ZXJsaW5le3l9X3tqLn0tXG51fXtcc2lnbWEvXHNxcnR7bX19XHNpbSBOKDAsXDsxKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\overline{y}_{i.}-\nu}{\sigma/\sqrt{m}}\sim N(0,\;1),\quad\frac{\overline{y}_{j.}-\nu}{\sigma/\sqrt{m}}\sim N(0,\;1)
+\end{equation*}\]</span></p>
+<p>这里<span class="math inline">\(\nu=\mu+\alpha_i=\mu+\alpha_j\)</span>，上式中两个随机变量的分布与<span class="math inline">\(\mu,\sigma^2\)</span>都无关，所以分子： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tSX3B9e1xzaWdtYS9cc3FydHttfX09XG1heChcZnJhY3tcb3ZlcmxpbmV7eX1fe2oufS1cbnV9e1xzaWdtYS9cc3FydHttfX0sXGZyYWN7XG92ZXJsaW5le3l9X3tpLn0tXG51fXtcc2lnbWEvXHNxcnR7bX19KS1cbWluKFxmcmFje1xvdmVybGluZXt5fV97ai59LVxudX17XHNpZ21hL1xzcXJ0e219fSxcZnJhY3tcb3ZlcmxpbmV7eX1fe2kufS1cbnV9e1xzaWdtYS9cc3FydHttfX0pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{R_p}{\sigma/\sqrt{m}}=\max(\frac{\overline{y}_{j.}-\nu}{\sigma/\sqrt{m}},\frac{\overline{y}_{i.}-\nu}{\sigma/\sqrt{m}})-\min(\frac{\overline{y}_{j.}-\nu}{\sigma/\sqrt{m}},\frac{\overline{y}_{i.}-\nu}{\sigma/\sqrt{m}})
+\end{equation*}\]</span></p>
+<p>也与<span class="math inline">\(\mu,\sigma^2\)</span>无关。</p>
+<p>综上，原假设情况下<span class="math inline">\(r(p,n-a)\)</span>与<span class="math inline">\(\mu,\sigma^2\)</span>无关。</p>
+<p>(2)当<span class="math inline">\(\alpha_i=\alpha_j\)</span>不成立时，对应的<span class="math inline">\(R_p\)</span>会较大。因此当<span class="math inline">\(r(p,n-a)\)</span>较大时，有理由怀疑零假设。所以<span class="math inline">\(H_0\)</span>的拒绝域是右向单尾的，置信水平为<span class="math inline">\(1-\alpha\)</span>的拒绝域为<span class="math inline">\(\{r:r&gt;r_{p,f}(\alpha)\}\)</span>。&nbsp;◻</p>
+</div>
+<div id="note-13-19" class="note theorem-block env-note">
+<p><strong>note 13.19</strong>. Duncan多重比较的检验步骤为：将<span class="math inline">\(\overline{y}_{1.},\overline{y}_{2.},\dots,\overline{y}_{a.}\)</span>从小到大排序为<span class="math inline">\(\overline{y}^1,\overline{y}^2,\dots,\overline{y}^a\)</span>。令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlyX3twLG4tYX0oXGFscGhhKVxzcXJ0e1xmcmFje01TZX17bX19PVJfcF57XHN0YXJ9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+r_{p,n-a}(\alpha)\sqrt{\frac{MSe}{m}}=R_p^{\star}
+\end{equation*}\]</span></p>
+<p>按以下顺序进行比较： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXG92ZXJsaW5le3l9XmEtXG92ZXJsaW5le3l9XjFcdGV4dHvkuI4kUl9hXntcc3Rhcn0k6L+b6KGM5q+U6L6DfSBcXAoJCVxvdmVybGluZXt5fV5hLVxvdmVybGluZXt5fV4yXHRleHR75LiOJFJfe2EtMX1ee1xzdGFyfSTov5vooYzmr5TovoN9IFxcCgkJXGNkb3RzXGNkb3RzIFxcCgkJXG92ZXJsaW5le3l9XmEtXG92ZXJsaW5le3l9XnthLTF9XHRleHR75LiOJFJfMl57XHN0YXJ9JOi/m+ihjOavlOi+g30gXFwKCQlcb3ZlcmxpbmV7eX1ee2EtMX0tXG92ZXJsaW5le3l9XjFcdGV4dHvkuI4kUl97YS0xfV57XHN0YXJ9JOi/m+ihjOavlOi+g30gXFwKCQlcb3ZlcmxpbmV7eX1ee2EtMX0tXG92ZXJsaW5le3l9XjJcdGV4dHvkuI4kUl97YS0yfV57XHN0YXJ9JOi/m+ihjOavlOi+g30gXFwKCQlcY2RvdHNcY2RvdHMKXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\overline{y}^a-\overline{y}^1\text{与$R_a^{\star}$进行比较} \\
+\overline{y}^a-\overline{y}^2\text{与$R_{a-1}^{\star}$进行比较} \\
+\cdots\cdots \\
+\overline{y}^a-\overline{y}^{a-1}\text{与$R_2^{\star}$进行比较} \\
+\overline{y}^{a-1}-\overline{y}^1\text{与$R_{a-1}^{\star}$进行比较} \\
+\overline{y}^{a-1}-\overline{y}^2\text{与$R_{a-2}^{\star}$进行比较} \\
+\cdots\cdots
+\end{gather*}\]</span></p>
+<p>若前者大于后者，则拒绝原假设，直到全部<span class="math inline">\(\binom{a}{2}\)</span>对水平均值比较完为止。因为<span class="math inline">\(r_{p_n-a}\)</span>的分布不好求解，使用Monte Carlo方法求<span class="math inline">\(r_{p,n-a}(\alpha)\)</span>的近似值。</p>
+</div>
+<div id="source-alg-DuncanMonteCarlo-2d897e74" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 13.2</span> <span class="algorithm-title">Duncan多重比较法统计量分布的蒙特卡洛模拟</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> <span class="math inline">\(m\)</span>、<span class="math inline">\(p\)</span>、<span class="math inline">\(n-a\)</span>、<span class="math inline">\(N\)</span> <em>（组内重复次数、极差的级数、SSe的自由度、模拟次数）</em></p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> <span class="math inline">\(r(p,n-a)\)</span>的模拟分布</p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="1">
+<p>初始化模拟值存储向量：<span class="math inline">\(List\gets\varnothing\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-0" data-depth="0" data-line="2">
+<p><strong>for</strong> <span class="math inline">\(i\gets1\)</span> <strong>to</strong> <span class="math inline">\(N\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="3">
+<p>生成<span class="math inline">\(p\)</span>个随机数<span class="math inline">\(x_j\sim\operatorname{N}(0,1),\;j=1,2,\dots,p\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="4">
+<p>计算<span class="math inline">\(\frac{R_p}{\sigma/\sqrt{m}}\)</span>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJCVxmcmFje1JfcH17XHNpZ21hL1xzcXJ0e219fT1cbWF4XHt4X2o6aj0xLDIsXGRvdHMscFx9LVxtaW5ce3hfajpqPTEsMixcZG90cyxwXH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{R_p}{\sigma/\sqrt{m}}=\max\{x_j:j=1,2,\dots,p\}-\min\{x_j:j=1,2,\dots,p\}
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="5">
+<p>从<span class="math inline">\(\chi^2(n-a)\)</span>中产生一个随机数记为<span class="math inline">\(\chi^2\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="6">
+<p>计算<span class="math inline">\(r(p,n-a)\)</span>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJCXIocCxuLWEpPVxmcmFje1xkZnJhY3tSX3B9e1xzaWdtYS9cc3FydHttfX19e1xzcXJ0e1xjaGleMi8obi1hKX19ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+r(p,n-a)=\frac{\dfrac{R_p}{\sigma/\sqrt{m}}}{\sqrt{\chi^2/(n-a)}}
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="7">
+<p>将<span class="math inline">\(r(p,n-a)\)</span>加入<span class="math inline">\(List\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-0" data-depth="0" data-line="8">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="9">
+<p><strong>return</strong> <span class="math inline">\(List\)</span></p>
+</div>
+</div>
+</div>
+</section>
+<section id="id--aa6efd82" class="level4">
+<h4 class="anchored" data-anchor-id="id--aa6efd82"><span class="header-section-number">13.6.1.4</span> 实际计算</h4>
+<div id="theo-SSESSEACalculateAOV-7a1a11ac" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.21</strong>. <span class="math inline">\(\operatorname{SSE}_H\)</span>和<span class="math inline">\(\operatorname{SSE}\)</span>有如下计算公式： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1NTRX1fSC1cb3BlcmF0b3JuYW1le1NTRX09XHN1bV97aT0xfV57YX1cZnJhY3t5X3tpLn1eMn17bl9pfS1cZnJhY3t5X3suLn1eMn17bn0sXHF1YWQgXG9wZXJhdG9ybmFtZXtTU0V9PVxzdW1fe2k9MX1ee2F9XHN1bV97aj0xfV57bl9pfXlfe2lqfV4yLVxzdW1fe2k9MX1ee2F9XGZyYWN7eV97aS59XjJ9e25faX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{SSE}_H-\operatorname{SSE}=\sum_{i=1}^{a}\frac{y_{i.}^2}{n_i}-\frac{y_{..}^2}{n},\quad \operatorname{SSE}=\sum_{i=1}^{a}\sum_{j=1}^{n_i}y_{ij}^2-\sum_{i=1}^{a}\frac{y_{i.}^2}{n_i}
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>在约束<span class="math inline">\(H\alpha=\mathbf{0}\)</span>的情况下，因为<span class="math inline">\(\alpha_1=\alpha_2=\cdots=\alpha_a\)</span>，所以可将它们并入<span class="math inline">\(\mu\)</span>，于是<span class="math inline">\(\mu\)</span>的估计为<span class="math inline">\(\overline{y}_{..}\)</span>，此时： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1JTU31fSChcbXUpPVxoYXR7XG11fVxtYXRoYmZ7MX1fbl57XHRvcH15PVxvdmVybGluZXt5fV97Li59eV97Li59PVxmcmFje3lfey4ufX17bn15X3suLn09XGZyYWN7eV97Li59XjJ9e259ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{RSS}_H(\mu)=\hat{\mu}\mathbf{1}_n^{\top}y=\overline{y}_{..}y_{..}=\frac{y_{..}}{n}y_{..}=\frac{y_{..}^2}{n}
+\end{equation*}\]</span></p>
+<p>在无约束的情况下由<a href="#theo-one-way-anova-estimate-ac357c80" class="textbook-cross-reference" data-reference-key="theo:one-way-anova-estimate" data-reference-kind="ref+label" data-reference-title="定理 13.17" data-reference-items="4" data-reference-hint="请查看第 4 项">定理 13.17(4)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le1JTU30oXGJldGEpJj1caGF0e1xiZXRhfV57XHRvcH1YXntcdG9wfXk9XGhhdHtcbXV9eV97Li59K1xzdW1fe2k9MX1ee2F9XGhhdHtcYWxwaGF9X2l5X3tpLn0gPVxmcmFje3lfey4ufX17bn15X3suLn0rXHN1bV97aT0xfV57YX0oXG92ZXJsaW5le3l9X3tpLn0tXG92ZXJsaW5le3l9X3suLn0peV97aS59IFxcCgkJJj1cZnJhY3t5X3suLn1eMn17bn0rXHN1bV97aT0xfV57YX1cbGVmdChcZnJhY3t5X3tpLn19e25faX0tXGZyYWN7eV97Li59fXtufVxyaWdodCl5X3tpLn0gPVxmcmFje3lfey4ufV4yfXtufStcc3VtX3tpPTF9XnthfVxmcmFje3lfe2kufV4yfXtuX2l9LVxzdW1fe2k9MX1ee2F9eV97aS59XGZyYWN7eV97Li59fXtufT1cc3VtX3tpPTF9XnthfVxmcmFje3lfe2kufV4yfXtuX2l9ClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{RSS}(\beta)&amp;=\hat{\beta}^{\top}X^{\top}y=\hat{\mu}y_{..}+\sum_{i=1}^{a}\hat{\alpha}_iy_{i.} =\frac{y_{..}}{n}y_{..}+\sum_{i=1}^{a}(\overline{y}_{i.}-\overline{y}_{..})y_{i.} \\
+&amp;=\frac{y_{..}^2}{n}+\sum_{i=1}^{a}\left(\frac{y_{i.}}{n_i}-\frac{y_{..}}{n}\right)y_{i.} =\frac{y_{..}^2}{n}+\sum_{i=1}^{a}\frac{y_{i.}^2}{n_i}-\sum_{i=1}^{a}y_{i.}\frac{y_{..}}{n}=\sum_{i=1}^{a}\frac{y_{i.}^2}{n_i}
+\end{align*}\]</span></p>
+<p>于是由<a href="linear-models--id--9bf6a06f.html#prop-ehat-d0724140" class="textbook-cross-reference" data-reference-key="prop:ehat" data-reference-kind="ref+label" data-reference-title="性质 13.1.2" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 13.1.2(2)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1NTRX09eV57XHRvcH15LVxvcGVyYXRvcm5hbWV7UlNTfShcYmV0YSk9XHN1bV97aT0xfV57YX1cc3VtX3tqPTF9XntuX2l9eV97aWp9XjItXHN1bV97aT0xfV57YX1cZnJhY3t5X3tpLn1eMn17bl9pfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{SSE}=y^{\top}y-\operatorname{RSS}(\beta)=\sum_{i=1}^{a}\sum_{j=1}^{n_i}y_{ij}^2-\sum_{i=1}^{a}\frac{y_{i.}^2}{n_i}
+\end{equation*}\]</span></p>
+<p>所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le1NTRX1fSC1cb3BlcmF0b3JuYW1le1NTRX09eV57XHRvcH15LVxvcGVyYXRvcm5hbWV7UlNTfV9IKFxtdSkteV57XHRvcH15K1xvcGVyYXRvcm5hbWV7UlNTfShcYmV0YSk9XHN1bV97aT0xfV57YX1cZnJhY3t5X3tpLn1eMn17bl9pfS1cZnJhY3t5X3suLn1eMn17bn0KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{SSE}_H-\operatorname{SSE}=y^{\top}y-\operatorname{RSS}_H(\mu)-y^{\top}y+\operatorname{RSS}(\beta)=\sum_{i=1}^{a}\frac{y_{i.}^2}{n_i}-\frac{y_{..}^2}{n}
+\end{align*}\]</span></p>
+<p>◻</p>
+</div>
+<div id="definition-13-28" class="definition theorem-block env-definition">
+<p><strong>Definition 13.28</strong>. 对于<a href="#model-one-way-anova-b6d95f4d" class="textbook-cross-reference" data-reference-key="model:one-way-anova" data-reference-kind="ref+label" data-reference-title="公式 13.1">公式 13.1</a>，令<span class="math inline">\(H=(I_{a-1},-\mathbf{1}_{a-1}),\;\alpha=(\alpha_1, \alpha_2, \dots, \alpha_{a})^{\top}\)</span>。记<span class="math inline">\(\operatorname{SSE}_H-\operatorname{SSE}\)</span>为<span class="math inline">\(SSA\)</span>，称其为<strong>因子<span class="math inline">\(A\)</span>的平方和</strong>或<strong>组间平方和</strong>。称<span class="math inline">\(\operatorname{SSE}\)</span>为<strong>组内平方和</strong>。分别称<span class="math inline">\(MSA=SSA/(a-1)\)</span>和<span class="math inline">\(MSE=\operatorname{SSE}/(n-a)\)</span>为因子<span class="math inline">\(A\)</span>和误差的<strong>均方和</strong>。</p>
+</div>
+<div id="note-13-20" class="note theorem-block env-note">
+<p><strong>note 13.20</strong>. 下给出上述定义的解释。</p>
+<p>记<span class="math inline">\(\overline{\varepsilon}_{i.}=\frac{1}{n_i}\sum\limits_{j=1}^{n_i}\varepsilon_{ij}\)</span>，由<a href="#theo-SSESSEACalculateAOV-7a1a11ac" class="textbook-cross-reference" data-reference-key="theo:SSESSEACalculateAOV" data-reference-kind="ref+label" data-reference-title="定理 13.21">定理 13.21</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1NTRX09XHN1bV97aT0xfV57YX1cc3VtX3tqPTF9XntuX2l9eV97aWp9XjItXHN1bV97aT0xfV57YX1cZnJhY3t5X3tpLn1eMn17bl9pfT1cc3VtX3tpPTF9XnthfVxzdW1fe2o9MX1ee25faX0oeV97aWp9LVxvdmVybGluZXt5fV97aS59KV4yPVxzdW1fe2k9MX1ee2F9XHN1bV97aj0xfV57bl9pfShcdmFyZXBzaWxvbl97aWp9LVxvdmVybGluZXtcdmFyZXBzaWxvbn1fe2kufSleMgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{SSE}=\sum_{i=1}^{a}\sum_{j=1}^{n_i}y_{ij}^2-\sum_{i=1}^{a}\frac{y_{i.}^2}{n_i}=\sum_{i=1}^{a}\sum_{j=1}^{n_i}(y_{ij}-\overline{y}_{i.})^2=\sum_{i=1}^{a}\sum_{j=1}^{n_i}(\varepsilon_{ij}-\overline{\varepsilon}_{i.})^2
+\end{equation*}\]</span></p>
+<p>可见该项完全是由误差引起的。</p>
+<p>对于<span class="math inline">\(\operatorname{SSA}\)</span>，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1NTQX09XHN1bV97aT0xfV57YX1cZnJhY3t5X3tpLn1eMn17bl9pfS1cZnJhY3t5X3suLn1eMn17bn09XHN1bV97aT0xfV57YX1uX2koXG92ZXJsaW5le3l9X3tpLn0tXG92ZXJsaW5le3l9X3suLn0pXjIKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{SSA}=\sum_{i=1}^{a}\frac{y_{i.}^2}{n_i}-\frac{y_{..}^2}{n}=\sum_{i=1}^{a}n_i(\overline{y}_{i.}-\overline{y}_{..})^2
+\end{equation*}\]</span></p>
+<p>可见该项是由因子<span class="math inline">\(A\)</span>的水平变化所引起的观测数据的变差平方和。</p>
+</div>
+<div class="textbook-table-scroll textbook-latex-table-scroll" role="region" tabindex="0">
+<table class="textbook-latex-table">
+<caption>
+表 13.2 单因子试验方差分析表
+</caption>
+<thead>
+<tr class="latex-table-rule-above">
+<th class="latex-table-align-center latex-table-vrule-right">
+来源
+</th>
+<th class="latex-table-align-center">
+平方和
+</th>
+<th class="latex-table-align-center">
+自由度
+</th>
+<th class="latex-table-align-center">
+均方和
+</th>
+<th class="latex-table-align-center">
+F值
+</th>
+</tr>
+</thead>
+<tbody>
+<tr class="latex-table-rule-above">
+<td class="latex-table-align-center latex-table-vrule-right">
+因子A
+</td>
+<td class="latex-table-align-center">
+SSA
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(f_A=a-1\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\operatorname{MSA}=\dfrac{\operatorname{SSA}}{a-1}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(F=\dfrac{MSA}{MSe}\)</span>
+</td>
+</tr>
+<tr>
+<td class="latex-table-align-center latex-table-vrule-right">
+误差
+</td>
+<td class="latex-table-align-center">
+SSE
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(f_e=n-a\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\operatorname{MSe}=\dfrac{\operatorname{SSE}}{n-a}\)</span>
+</td>
+<td class="latex-table-align-center">
+</td>
+</tr>
+<tr class="latex-table-rule-below">
+<td class="latex-table-align-center latex-table-vrule-right">
+总
+</td>
+<td class="latex-table-align-center">
+SST
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(f_T=n-1\)</span>
+</td>
+<td class="latex-table-align-center">
+</td>
+<td class="latex-table-align-center">
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="id--7afb7478" class="level4">
+<h4 class="anchored" data-anchor-id="id--7afb7478"><span class="header-section-number">13.6.1.5</span> 置信区间</h4>
+<div id="theorem-13-22" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.22</strong>. 任意<span class="math inline">\(m\)</span>个对照<span class="math inline">\(\sum\limits_{i=1}^{a}c_i^{(j)}\alpha_i,\;j=1,2,\dots,m\)</span>的置信水平为<span class="math inline">\(1-\alpha\)</span>的Bonferroni置信区间和所有对照<span class="math inline">\(\sum\limits_{i=1}^{a}c_i\alpha_i\)</span>的置信水平为<span class="math inline">\(1-\alpha\)</span>的Scheffe置信区间分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXHN1bV97aT0xfV57YX1jX2leeyhqKX1cb3ZlcmxpbmV7eX1fe2kufVxwbSB0X3tuLWF9XGxlZnQoXGZyYWN7XGFscGhhfXsybX1ccmlnaHQpXHNxcnR7XGhhdHtcc2lnbWF9XjJcc3VtX3tpPTF9XnthfVxmcmFjeyhjX2leeyhqKX0pXjJ9e25faX19LFxxdWFkIGo9MSwyLFxkb3RzLG0gXFwKCQlcc3VtX3tpPTF9XnthfWNfaVxvdmVybGluZXt5fV97aS59XHBtXHNxcnR7KGEtMSlcaGF0e1xzaWdtYX1eMkZfe2EtMSxuLWF9KFxhbHBoYSlcc3VtX3tpPTF9XnthfVxmcmFje2NfaV4yfXtuX2l9fQpcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+\sum_{i=1}^{a}c_i^{(j)}\overline{y}_{i.}\pm t_{n-a}\left(\frac{\alpha}{2m}\right)\sqrt{\hat{\sigma}^2\sum_{i=1}^{a}\frac{(c_i^{(j)})^2}{n_i}},\quad j=1,2,\dots,m \\
+\sum_{i=1}^{a}c_i\overline{y}_{i.}\pm\sqrt{(a-1)\hat{\sigma}^2F_{a-1,n-a}(\alpha)\sum_{i=1}^{a}\frac{c_i^2}{n_i}}
+\end{gather*}\]</span></p>
+<p>特别的。对于<span class="math inline">\(m\)</span>个形如<span class="math inline">\(a_i-a_j\)</span>的对照的置信水平为<span class="math inline">\(1-\alpha\)</span>的Bonferroni置信区间和所有<span class="math inline">\(a_i-a_j\)</span>的置信水平为<span class="math inline">\(1-\alpha\)</span>的Scheffe置信区间为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXG92ZXJsaW5le3l9X3tpLn0tXG92ZXJsaW5le3l9X3tqLn1ccG0gdF97bi1hfVxsZWZ0KFxmcmFje1xhbHBoYX17Mm19XHJpZ2h0KVxzcXJ0e1xoYXR7XHNpZ21hfV4yXGxlZnQoXGZyYWN7MX17bl9pfStcZnJhY3sxfXtuX2p9XHJpZ2h0KX0gXFwKCQlcb3ZlcmxpbmV7eX1fe2kufS1cb3ZlcmxpbmV7eX1fe2oufVxwbVxzcXJ0eyhhLTEpXGhhdHtcc2lnbWF9XjJGX3thLTEsbi1hfShcYWxwaGEpXGxlZnQoXGZyYWN7MX17bl9pfStcZnJhY3sxfXtuX2p9XHJpZ2h0KX0KXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\overline{y}_{i.}-\overline{y}_{j.}\pm t_{n-a}\left(\frac{\alpha}{2m}\right)\sqrt{\hat{\sigma}^2\left(\frac{1}{n_i}+\frac{1}{n_j}\right)} \\
+\overline{y}_{i.}-\overline{y}_{j.}\pm\sqrt{(a-1)\hat{\sigma}^2F_{a-1,n-a}(\alpha)\left(\frac{1}{n_i}+\frac{1}{n_j}\right)}
+\end{gather*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>根据<a href="linear-models--id--b32833db.html#theo-BonferroniCI-ba8db453" class="textbook-cross-reference" data-reference-key="theo:BonferroniCI" data-reference-kind="ref+label" data-reference-title="定理 13.9">定理 13.9</a>和<a href="linear-models--id--b32833db.html#theo-ScheffeCI-f1e1b61e" class="textbook-cross-reference" data-reference-key="theo:ScheffeCI" data-reference-kind="ref+label" data-reference-title="定理 13.8">定理 13.8</a>，只需证明： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGxlZnQoMCxjXzEsIGNfMiwgXGRvdHMsIGNfe2F9XHJpZ2h0KV57XHRvcH0oWF57XHRvcH1YKV4tXGxlZnQoMCxjXzEsIGNfMiwgXGRvdHMsIGNfe2F9XHJpZ2h0KT1cc3VtX3tpPTF9XnthfVxmcmFjeyhjX2leeyhqKX0pXjJ9e25faX0gXFwKCQkoZV9pLWVfailee1x0b3B9KFhee1x0b3B9WCleLShlX2ktZV9qKT1cZnJhY3sxfXtuX2l9K1xmcmFjezF9e25fan0KXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\left(0,c_1, c_2, \dots, c_{a}\right)^{\top}(X^{\top}X)^-\left(0,c_1, c_2, \dots, c_{a}\right)=\sum_{i=1}^{a}\frac{(c_i^{(j)})^2}{n_i} \\
+(e_i-e_j)^{\top}(X^{\top}X)^-(e_i-e_j)=\frac{1}{n_i}+\frac{1}{n_j}
+\end{gather*}\]</span></p>
+<p>其中<span class="math inline">\(e_i,e_j\)</span>分别是第<span class="math inline">\(i\)</span>个分量和第<span class="math inline">\(j\)</span>各分量为<span class="math inline">\(1\)</span>的单位向量，<span class="todo-note todo-info" role="note">搞明白<span class="math inline">\(A(X^{\top}X)^-A^{\top}\)</span>后回来补充</span>&nbsp;◻</p>
+</div>
+</section>
+</section>
+<section id="id--7d5a0d76" class="level3">
+<h3 class="anchored" data-anchor-id="id--7d5a0d76"><span class="header-section-number">13.6.2</span> 可加效应的两因子方差分析</h3>
+<p><span class="todo-note todo-info" role="note">可加的含义与无重复</span></p>
+<div id="definition-13-29" class="definition theorem-block env-definition">
+<p><strong>Definition 13.29</strong>. 设因子<span class="math inline">\(A\)</span>有<span class="math inline">\(a\)</span>个水平，分别为<span class="math inline">\(A_1, A_2, \dots, A_{a}\)</span>，因子<span class="math inline">\(B\)</span>有<span class="math inline">\(b\)</span>个水平，分别为<span class="math inline">\(B_1, B_2, \dots, B_{b}\)</span>，有数据：</p>
+<div class="textbook-table-scroll textbook-latex-table-scroll" role="region" tabindex="0">
+<table class="textbook-latex-table">
+<caption>
+表 13.3 无重复两因子试验数据表
+</caption>
+<thead>
+<tr class="latex-table-rule-above">
+<th class="latex-table-align-center latex-table-vrule-right">
+<span class="latex-table-diagbox"><span class="latex-table-diagbox-upper">因子B</span><span class="latex-table-diagbox-lower">因子A</span></span>
+</th>
+<th class="latex-table-align-center">
+<span class="math inline">\(B_1\)</span>
+</th>
+<th class="latex-table-align-center">
+<span class="math inline">\(B_2\)</span>
+</th>
+<th class="latex-table-align-center">
+<span class="math inline">\(\cdots\)</span>
+</th>
+<th class="latex-table-align-center">
+<span class="math inline">\(B_b\)</span>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr class="latex-table-rule-above">
+<td class="latex-table-align-center latex-table-vrule-right">
+<span class="math inline">\(A_1\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{11}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{12}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\cdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{1b}\)</span>
+</td>
+</tr>
+<tr>
+<td class="latex-table-align-center latex-table-vrule-right">
+<span class="math inline">\(A_2\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{21}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{22}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\cdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{2b}\)</span>
+</td>
+</tr>
+<tr>
+<td class="latex-table-align-center latex-table-vrule-right">
+<span class="math inline">\(\vdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\vdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\vdots\)</span>
+</td>
+<td class="latex-table-align-center">
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\vdots\)</span>
+</td>
+</tr>
+<tr class="latex-table-rule-below">
+<td class="latex-table-align-center latex-table-vrule-right">
+<span class="math inline">\(A_a\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{a1}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{a2}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(\cdots\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(y_{ab}\)</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="model-additive-effect-two-way-anova-1c347e2a" class="equation-block">
+<p>其中<span class="math inline">\(y_{ij}\)</span>表示在因子A的第<span class="math inline">\(i\)</span>个水平<span class="math inline">\(A_i\)</span>和因子B的第<span class="math inline">\(j\)</span>个水平<span class="math inline">\(B_j\)</span>下试验的观察值。记<span class="math inline">\(n=ab\)</span>，则此时可加效应的两因子方差分析模型为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KXGxhYmVse21vZGVsOmFkZGl0aXZlLWVmZmVjdC10d28td2F5LWFub3ZhfQoJCVxiZWdpbntjYXNlc30KCQkJeV97aWp9PVxtdStcdGF1X2krXGJldGFfaitcdmFyZXBzaWxvbl97aWp9IFxcCgkJCVx2YXJlcHNpbG9uX3tpan1ccXVhZFxtYXRocm17aS5pLmQufn1OKDAsXHNpZ21hXjIpIFxcCgkJCVxvcGVyYXRvcm5hbWV7cy50Ln1ccXVhZFxzdW1cbGltaXRzX3tpPTF9XmFcdGF1X2k9MCxccXVhZFxzdW1cbGltaXRzX3tqPTF9XmJcYmV0YV9qPTAgXFwKCQkJaT0xLDIsXGRvdHMsYSxcO2o9MSwyLFxkb3RzLGIKCQlcZW5ke2Nhc2VzfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tag{13.2}
+\begin{cases}
+y_{ij}=\mu+\tau_i+\beta_j+\varepsilon_{ij} \\
+\varepsilon_{ij}\quad\mathrm{i.i.d.~}N(0,\sigma^2) \\
+\operatorname{s.t.}\quad\sum\limits_{i=1}^a\tau_i=0,\quad\sum\limits_{j=1}^b\beta_j=0 \\
+i=1,2,\dots,a,\;j=1,2,\dots,b
+\end{cases}
+\end{equation*}\]</span></p>
+<p>称<span class="math inline">\(\mu\)</span>为一般平均，表示<span class="math inline">\(ab\)</span>个总体的均值的平均值；称<span class="math inline">\(\tau_i\)</span>为因子A第<span class="math inline">\(i\)</span>个水平<span class="math inline">\(A_i\)</span>的主效应；称<span class="math inline">\(\beta_j\)</span>为因子B第<span class="math inline">\(j\)</span>个水平<span class="math inline">\(B_j\)</span>的主效应。<span class="math inline">\(\varepsilon_{ij}\)</span>为随机误差。于是模型的<span class="math inline">\(y\)</span>值向量和对应的设计阵、参数向量可写作： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJeT0oeV97MTF9LHlfezEyfSxcZG90cyx5X3sxYn0seV97MjF9LHlfezIyfSxcZG90cyx5X3syYn0sXGRvdHMseV97YTF9LHlfe2EyfSxcZG90cyx5X3thYn0pXntcdG9wfSBcXAoJCVxiZXRhPShcbXUsXGFscGhhXzEsXGFscGhhXzIsXGRvdHMsXGFscGhhX2EsXGJldGFfMSxcYmV0YV8yLFxkb3RzLFxiZXRhX2IpXntcdG9wfSBcXAoJCVg9CgkJXGJlZ2lue3BtYXRyaXh9CgkJCVxtYXRoYmZ7MX1fYiAmIFxtYXRoYmZ7MX1fYiAmIFxtYXRoYmZ7MH0gJiBcY2RvdHMgJiBcbWF0aGJmezB9ICYgSV9iIFxcCgkJCVxtYXRoYmZ7MX1fYiAmIFxtYXRoYmZ7MH0gJiBcbWF0aGJmezF9X2IgJiBcY2RvdHMgJiBcbWF0aGJmezB9ICYgSV9iIFxcCgkJCVx2ZG90cyAmIFx2ZG90cyAmIFx2ZG90cyAmIFxkZG90cyAmIFxtYXRoYmZ7MH0gJiBJX2IgXFwKCQkJXG1hdGhiZnsxfV9iICYgXG1hdGhiZnswfSAmIFxtYXRoYmZ7MH0gJiBcY2RvdHMgJiBcbWF0aGJmezF9X2IgJiBJX2IgCgkJXGVuZHtwbWF0cml4fQpcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+y=(y_{11},y_{12},\dots,y_{1b},y_{21},y_{22},\dots,y_{2b},\dots,y_{a1},y_{a2},\dots,y_{ab})^{\top} \\
+\beta=(\mu,\alpha_1,\alpha_2,\dots,\alpha_a,\beta_1,\beta_2,\dots,\beta_b)^{\top} \\
+X=
+\begin{pmatrix}
+\mathbf{1}_b &amp; \mathbf{1}_b &amp; \mathbf{0} &amp; \cdots &amp; \mathbf{0} &amp; I_b \\
+\mathbf{1}_b &amp; \mathbf{0} &amp; \mathbf{1}_b &amp; \cdots &amp; \mathbf{0} &amp; I_b \\
+\vdots &amp; \vdots &amp; \vdots &amp; \ddots &amp; \mathbf{0} &amp; I_b \\
+\mathbf{1}_b &amp; \mathbf{0} &amp; \mathbf{0} &amp; \cdots &amp; \mathbf{1}_b &amp; I_b
+\end{pmatrix}
+\end{gather*}\]</span></p>
+</div>
+</div>
+</section>
+</section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="linear-models--id--cf215845.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">13.5 线性回归模型</span></a><a rel="next" href="linear-models--id--be7d9e29.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">13.7 广义线性模型</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

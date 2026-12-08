@@ -8,7 +8,7 @@
 python3 html/build.py
 ```
 
-网页生成在 `html/site/`，每个 `chapter` 对应一个 Quarto Book 页面，左侧是整本书的章节索引，页面右侧是当前章目录。
+网页生成在 `html/site/`，每章保留原网址作为导读和目录，每个 LaTeX `section` 独立成页，节内的 `subsection` 和证明随该节显示。计算实验各自成页，内嵌图片在发布时提取为共享资源。旧章内锚点会跳到对应页面。
 
 首页正文写在 `html/content/home.md`，可直接使用 Markdown 修改或补充。标题、作者、邮箱和日期读取自 `settings.tex` 中的 `title/author/date`。
 

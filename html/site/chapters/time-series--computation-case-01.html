@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>AR、MA 与 ARMA 模型识别</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/machine-learning.html" rel="next">
+<link href="../chapters/linear-models.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 14 章 时间序列分析 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:title" content="第 14 章 时间序列分析 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:card" content="summary">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="time-series.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/time-series.html"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-computation-01-01-实验一ar模型" href="#computation-01-01-实验一ar模型" data-scroll-target="#computation-01-01-实验一ar模型">实验一：AR模型</a><ul><li><a class="nav-link" id="toc-computation-01-01-实验二ma模型" href="#computation-01-01-实验二ma模型" data-scroll-target="#computation-01-01-实验二ma模型">实验二：MA模型</a></li><li><a class="nav-link" id="toc-computation-01-01-实验三arma模型" href="#computation-01-01-实验三arma模型" data-scroll-target="#computation-01-01-实验三arma模型">实验三：ARMA模型</a></li><li><a class="nav-link" id="toc-computation-01-01-三个实验的对照" href="#computation-01-01-三个实验的对照" data-scroll-target="#computation-01-01-三个实验的对照">三个实验的对照</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="time-series.html">返回章首页</a></p><section class="standalone-experiment"><article class="computation-case" id="computation-case-01"><div class="computation-case-index"><span>实验</span><strong>01</strong></div><h3 class="computation-case-title">AR、MA 与 ARMA 模型识别</h3><section class="computation-result"><div class="computation-result-label">R · Quarto</div><div class="computation-result-body"><p>下面的辅助函数分别整理ADF检验的<span class="math inline">\(p\)</span>值、ACF/PACF数值、参数估计与Ljung–Box检验结果，并统一绘制诊断图和预测图。函数代码作为实验的一部分完整展示，便于读者直接复现计算。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb1-1"><a href="#computation-01-01-cb1-1" aria-hidden="true" tabindex="-1"></a>adf_result_table <span class="ot">&lt;-</span> <span class="cf">function</span>(x, series_name) {</span>
+<span id="computation-01-01-cb1-2"><a href="#computation-01-01-cb1-2" aria-hidden="true" tabindex="-1"></a>  test <span class="ot">&lt;-</span> tseries<span class="sc">::</span><span class="fu">adf.test</span>(<span class="fu">as.numeric</span>(<span class="fu">na.omit</span>(x)))</span>
+<span id="computation-01-01-cb1-3"><a href="#computation-01-01-cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="computation-01-01-cb1-4"><a href="#computation-01-01-cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">Series =</span> series_name,</span>
+<span id="computation-01-01-cb1-5"><a href="#computation-01-01-cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">LagOrder =</span> <span class="fu">unname</span>(test<span class="sc">$</span>parameter),</span>
+<span id="computation-01-01-cb1-6"><a href="#computation-01-01-cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">PValue =</span> <span class="fu">unname</span>(test<span class="sc">$</span>p.value),</span>
+<span id="computation-01-01-cb1-7"><a href="#computation-01-01-cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-01-01-cb1-8"><a href="#computation-01-01-cb1-8" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-9"><a href="#computation-01-01-cb1-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-01-01-cb1-10"><a href="#computation-01-01-cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb1-11"><a href="#computation-01-01-cb1-11" aria-hidden="true" tabindex="-1"></a>correlation_table <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">lag_max =</span> <span class="dv">10</span>L) {</span>
+<span id="computation-01-01-cb1-12"><a href="#computation-01-01-cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="computation-01-01-cb1-13"><a href="#computation-01-01-cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">Lag =</span> <span class="fu">seq_len</span>(lag_max),</span>
+<span id="computation-01-01-cb1-14"><a href="#computation-01-01-cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">ACF =</span> <span class="fu">as.numeric</span>(<span class="fu">acf</span>(x, <span class="at">lag.max =</span> lag_max, <span class="at">plot =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>acf)[<span class="sc">-</span><span class="dv">1</span>],</span>
+<span id="computation-01-01-cb1-15"><a href="#computation-01-01-cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">PACF =</span> <span class="fu">as.numeric</span>(<span class="fu">pacf</span>(x, <span class="at">lag.max =</span> lag_max, <span class="at">plot =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>acf),</span>
+<span id="computation-01-01-cb1-16"><a href="#computation-01-01-cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">Approximate95PercentBound =</span> <span class="fl">1.96</span> <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">length</span>(x)),</span>
+<span id="computation-01-01-cb1-17"><a href="#computation-01-01-cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-01-01-cb1-18"><a href="#computation-01-01-cb1-18" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-19"><a href="#computation-01-01-cb1-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-01-01-cb1-20"><a href="#computation-01-01-cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb1-21"><a href="#computation-01-01-cb1-21" aria-hidden="true" tabindex="-1"></a>coefficient_table <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
+<span id="computation-01-01-cb1-22"><a href="#computation-01-01-cb1-22" aria-hidden="true" tabindex="-1"></a>  standard_errors <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(model<span class="sc">$</span>var.coef))</span>
+<span id="computation-01-01-cb1-23"><a href="#computation-01-01-cb1-23" aria-hidden="true" tabindex="-1"></a>  z_statistics <span class="ot">&lt;-</span> <span class="fu">coef</span>(model) <span class="sc">/</span> standard_errors</span>
+<span id="computation-01-01-cb1-24"><a href="#computation-01-01-cb1-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="computation-01-01-cb1-25"><a href="#computation-01-01-cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">Term =</span> <span class="fu">names</span>(<span class="fu">coef</span>(model)),</span>
+<span id="computation-01-01-cb1-26"><a href="#computation-01-01-cb1-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">Estimate =</span> <span class="fu">unname</span>(<span class="fu">coef</span>(model)),</span>
+<span id="computation-01-01-cb1-27"><a href="#computation-01-01-cb1-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">StandardError =</span> <span class="fu">unname</span>(standard_errors),</span>
+<span id="computation-01-01-cb1-28"><a href="#computation-01-01-cb1-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">PValue =</span> <span class="fu">unname</span>(<span class="dv">2</span> <span class="sc">*</span> <span class="fu">pnorm</span>(<span class="sc">-</span><span class="fu">abs</span>(z_statistics))),</span>
+<span id="computation-01-01-cb1-29"><a href="#computation-01-01-cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-01-01-cb1-30"><a href="#computation-01-01-cb1-30" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-31"><a href="#computation-01-01-cb1-31" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-01-01-cb1-32"><a href="#computation-01-01-cb1-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb1-33"><a href="#computation-01-01-cb1-33" aria-hidden="true" tabindex="-1"></a>ljung_box_table <span class="ot">&lt;-</span> <span class="cf">function</span>(model, lag, fitdf) {</span>
+<span id="computation-01-01-cb1-34"><a href="#computation-01-01-cb1-34" aria-hidden="true" tabindex="-1"></a>  test <span class="ot">&lt;-</span> <span class="fu">Box.test</span>(</span>
+<span id="computation-01-01-cb1-35"><a href="#computation-01-01-cb1-35" aria-hidden="true" tabindex="-1"></a>    <span class="fu">na.omit</span>(<span class="fu">residuals</span>(model)),</span>
+<span id="computation-01-01-cb1-36"><a href="#computation-01-01-cb1-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">lag =</span> lag,</span>
+<span id="computation-01-01-cb1-37"><a href="#computation-01-01-cb1-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">type =</span> <span class="st">&quot;Ljung-Box&quot;</span>,</span>
+<span id="computation-01-01-cb1-38"><a href="#computation-01-01-cb1-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">fitdf =</span> fitdf</span>
+<span id="computation-01-01-cb1-39"><a href="#computation-01-01-cb1-39" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-40"><a href="#computation-01-01-cb1-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="computation-01-01-cb1-41"><a href="#computation-01-01-cb1-41" aria-hidden="true" tabindex="-1"></a>    <span class="at">Lag =</span> lag,</span>
+<span id="computation-01-01-cb1-42"><a href="#computation-01-01-cb1-42" aria-hidden="true" tabindex="-1"></a>    <span class="at">Statistic =</span> <span class="fu">unname</span>(test<span class="sc">$</span>statistic),</span>
+<span id="computation-01-01-cb1-43"><a href="#computation-01-01-cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="at">DegreesOfFreedom =</span> <span class="fu">unname</span>(test<span class="sc">$</span>parameter),</span>
+<span id="computation-01-01-cb1-44"><a href="#computation-01-01-cb1-44" aria-hidden="true" tabindex="-1"></a>    <span class="at">PValue =</span> <span class="fu">unname</span>(test<span class="sc">$</span>p.value),</span>
+<span id="computation-01-01-cb1-45"><a href="#computation-01-01-cb1-45" aria-hidden="true" tabindex="-1"></a>    <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-01-01-cb1-46"><a href="#computation-01-01-cb1-46" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-47"><a href="#computation-01-01-cb1-47" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-01-01-cb1-48"><a href="#computation-01-01-cb1-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb1-49"><a href="#computation-01-01-cb1-49" aria-hidden="true" tabindex="-1"></a>forecast_table <span class="ot">&lt;-</span> <span class="cf">function</span>(prediction) {</span>
+<span id="computation-01-01-cb1-50"><a href="#computation-01-01-cb1-50" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="computation-01-01-cb1-51"><a href="#computation-01-01-cb1-51" aria-hidden="true" tabindex="-1"></a>    <span class="at">Horizon =</span> <span class="fu">seq_along</span>(prediction<span class="sc">$</span>pred),</span>
+<span id="computation-01-01-cb1-52"><a href="#computation-01-01-cb1-52" aria-hidden="true" tabindex="-1"></a>    <span class="at">PointForecast =</span> <span class="fu">as.numeric</span>(prediction<span class="sc">$</span>pred),</span>
+<span id="computation-01-01-cb1-53"><a href="#computation-01-01-cb1-53" aria-hidden="true" tabindex="-1"></a>    <span class="at">Lower95 =</span> <span class="fu">as.numeric</span>(prediction<span class="sc">$</span>pred <span class="sc">-</span> <span class="fl">1.96</span> <span class="sc">*</span> prediction<span class="sc">$</span>se),</span>
+<span id="computation-01-01-cb1-54"><a href="#computation-01-01-cb1-54" aria-hidden="true" tabindex="-1"></a>    <span class="at">Upper95 =</span> <span class="fu">as.numeric</span>(prediction<span class="sc">$</span>pred <span class="sc">+</span> <span class="fl">1.96</span> <span class="sc">*</span> prediction<span class="sc">$</span>se),</span>
+<span id="computation-01-01-cb1-55"><a href="#computation-01-01-cb1-55" aria-hidden="true" tabindex="-1"></a>    <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="computation-01-01-cb1-56"><a href="#computation-01-01-cb1-56" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-57"><a href="#computation-01-01-cb1-57" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-01-01-cb1-58"><a href="#computation-01-01-cb1-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb1-59"><a href="#computation-01-01-cb1-59" aria-hidden="true" tabindex="-1"></a>plot_acf_pacf <span class="ot">&lt;-</span> <span class="cf">function</span>(x, series_name) {</span>
+<span id="computation-01-01-cb1-60"><a href="#computation-01-01-cb1-60" aria-hidden="true" tabindex="-1"></a>  old_par <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="computation-01-01-cb1-61"><a href="#computation-01-01-cb1-61" aria-hidden="true" tabindex="-1"></a>  <span class="fu">acf</span>(</span>
+<span id="computation-01-01-cb1-62"><a href="#computation-01-01-cb1-62" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.numeric</span>(x),</span>
+<span id="computation-01-01-cb1-63"><a href="#computation-01-01-cb1-63" aria-hidden="true" tabindex="-1"></a>    <span class="at">lag.max =</span> <span class="dv">20</span>,</span>
+<span id="computation-01-01-cb1-64"><a href="#computation-01-01-cb1-64" aria-hidden="true" tabindex="-1"></a>    <span class="at">col =</span> colour_main,</span>
+<span id="computation-01-01-cb1-65"><a href="#computation-01-01-cb1-65" aria-hidden="true" tabindex="-1"></a>    <span class="at">main =</span> <span class="fu">paste</span>(<span class="st">&quot;ACF:&quot;</span>, series_name)</span>
+<span id="computation-01-01-cb1-66"><a href="#computation-01-01-cb1-66" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-67"><a href="#computation-01-01-cb1-67" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pacf</span>(</span>
+<span id="computation-01-01-cb1-68"><a href="#computation-01-01-cb1-68" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.numeric</span>(x),</span>
+<span id="computation-01-01-cb1-69"><a href="#computation-01-01-cb1-69" aria-hidden="true" tabindex="-1"></a>    <span class="at">lag.max =</span> <span class="dv">20</span>,</span>
+<span id="computation-01-01-cb1-70"><a href="#computation-01-01-cb1-70" aria-hidden="true" tabindex="-1"></a>    <span class="at">col =</span> colour_smooth,</span>
+<span id="computation-01-01-cb1-71"><a href="#computation-01-01-cb1-71" aria-hidden="true" tabindex="-1"></a>    <span class="at">main =</span> <span class="fu">paste</span>(<span class="st">&quot;PACF:&quot;</span>, series_name)</span>
+<span id="computation-01-01-cb1-72"><a href="#computation-01-01-cb1-72" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-73"><a href="#computation-01-01-cb1-73" aria-hidden="true" tabindex="-1"></a>  <span class="fu">par</span>(old_par)</span>
+<span id="computation-01-01-cb1-74"><a href="#computation-01-01-cb1-74" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-01-01-cb1-75"><a href="#computation-01-01-cb1-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb1-76"><a href="#computation-01-01-cb1-76" aria-hidden="true" tabindex="-1"></a>plot_residuals <span class="ot">&lt;-</span> <span class="cf">function</span>(model, model_name) {</span>
+<span id="computation-01-01-cb1-77"><a href="#computation-01-01-cb1-77" aria-hidden="true" tabindex="-1"></a>  model_residuals <span class="ot">&lt;-</span> <span class="fu">na.omit</span>(<span class="fu">residuals</span>(model))</span>
+<span id="computation-01-01-cb1-78"><a href="#computation-01-01-cb1-78" aria-hidden="true" tabindex="-1"></a>  old_par <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="computation-01-01-cb1-79"><a href="#computation-01-01-cb1-79" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot</span>(</span>
+<span id="computation-01-01-cb1-80"><a href="#computation-01-01-cb1-80" aria-hidden="true" tabindex="-1"></a>    model_residuals,</span>
+<span id="computation-01-01-cb1-81"><a href="#computation-01-01-cb1-81" aria-hidden="true" tabindex="-1"></a>    <span class="at">type =</span> <span class="st">&quot;l&quot;</span>,</span>
+<span id="computation-01-01-cb1-82"><a href="#computation-01-01-cb1-82" aria-hidden="true" tabindex="-1"></a>    <span class="at">lwd =</span> <span class="fl">1.2</span>,</span>
+<span id="computation-01-01-cb1-83"><a href="#computation-01-01-cb1-83" aria-hidden="true" tabindex="-1"></a>    <span class="at">col =</span> colour_main,</span>
+<span id="computation-01-01-cb1-84"><a href="#computation-01-01-cb1-84" aria-hidden="true" tabindex="-1"></a>    <span class="at">main =</span> <span class="fu">paste</span>(model_name, <span class="st">&quot;Residuals&quot;</span>),</span>
+<span id="computation-01-01-cb1-85"><a href="#computation-01-01-cb1-85" aria-hidden="true" tabindex="-1"></a>    <span class="at">xlab =</span> <span class="st">&quot;Time&quot;</span>,</span>
+<span id="computation-01-01-cb1-86"><a href="#computation-01-01-cb1-86" aria-hidden="true" tabindex="-1"></a>    <span class="at">ylab =</span> <span class="st">&quot;Residual&quot;</span></span>
+<span id="computation-01-01-cb1-87"><a href="#computation-01-01-cb1-87" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-88"><a href="#computation-01-01-cb1-88" aria-hidden="true" tabindex="-1"></a>  <span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">0</span>, <span class="at">lty =</span> <span class="dv">2</span>, <span class="at">col =</span> <span class="st">&quot;grey45&quot;</span>)</span>
+<span id="computation-01-01-cb1-89"><a href="#computation-01-01-cb1-89" aria-hidden="true" tabindex="-1"></a>  <span class="fu">acf</span>(</span>
+<span id="computation-01-01-cb1-90"><a href="#computation-01-01-cb1-90" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.numeric</span>(model_residuals),</span>
+<span id="computation-01-01-cb1-91"><a href="#computation-01-01-cb1-91" aria-hidden="true" tabindex="-1"></a>    <span class="at">lag.max =</span> <span class="dv">20</span>,</span>
+<span id="computation-01-01-cb1-92"><a href="#computation-01-01-cb1-92" aria-hidden="true" tabindex="-1"></a>    <span class="at">col =</span> colour_smooth,</span>
+<span id="computation-01-01-cb1-93"><a href="#computation-01-01-cb1-93" aria-hidden="true" tabindex="-1"></a>    <span class="at">main =</span> <span class="fu">paste</span>(<span class="st">&quot;Residual ACF:&quot;</span>, model_name)</span>
+<span id="computation-01-01-cb1-94"><a href="#computation-01-01-cb1-94" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-95"><a href="#computation-01-01-cb1-95" aria-hidden="true" tabindex="-1"></a>  <span class="fu">par</span>(old_par)</span>
+<span id="computation-01-01-cb1-96"><a href="#computation-01-01-cb1-96" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-01-01-cb1-97"><a href="#computation-01-01-cb1-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb1-98"><a href="#computation-01-01-cb1-98" aria-hidden="true" tabindex="-1"></a>plot_forecast <span class="ot">&lt;-</span> <span class="cf">function</span>(observed, prediction, title, y_label) {</span>
+<span id="computation-01-01-cb1-99"><a href="#computation-01-01-cb1-99" aria-hidden="true" tabindex="-1"></a>  point_forecast <span class="ot">&lt;-</span> prediction<span class="sc">$</span>pred</span>
+<span id="computation-01-01-cb1-100"><a href="#computation-01-01-cb1-100" aria-hidden="true" tabindex="-1"></a>  lower <span class="ot">&lt;-</span> point_forecast <span class="sc">-</span> <span class="fl">1.96</span> <span class="sc">*</span> prediction<span class="sc">$</span>se</span>
+<span id="computation-01-01-cb1-101"><a href="#computation-01-01-cb1-101" aria-hidden="true" tabindex="-1"></a>  upper <span class="ot">&lt;-</span> point_forecast <span class="sc">+</span> <span class="fl">1.96</span> <span class="sc">*</span> prediction<span class="sc">$</span>se</span>
+<span id="computation-01-01-cb1-102"><a href="#computation-01-01-cb1-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb1-103"><a href="#computation-01-01-cb1-103" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot</span>(</span>
+<span id="computation-01-01-cb1-104"><a href="#computation-01-01-cb1-104" aria-hidden="true" tabindex="-1"></a>    observed,</span>
+<span id="computation-01-01-cb1-105"><a href="#computation-01-01-cb1-105" aria-hidden="true" tabindex="-1"></a>    <span class="at">type =</span> <span class="st">&quot;l&quot;</span>,</span>
+<span id="computation-01-01-cb1-106"><a href="#computation-01-01-cb1-106" aria-hidden="true" tabindex="-1"></a>    <span class="at">lwd =</span> <span class="fl">1.4</span>,</span>
+<span id="computation-01-01-cb1-107"><a href="#computation-01-01-cb1-107" aria-hidden="true" tabindex="-1"></a>    <span class="at">col =</span> colour_main,</span>
+<span id="computation-01-01-cb1-108"><a href="#computation-01-01-cb1-108" aria-hidden="true" tabindex="-1"></a>    <span class="at">xlim =</span> <span class="fu">range</span>(<span class="fu">c</span>(<span class="fu">time</span>(observed), <span class="fu">time</span>(point_forecast))),</span>
+<span id="computation-01-01-cb1-109"><a href="#computation-01-01-cb1-109" aria-hidden="true" tabindex="-1"></a>    <span class="at">ylim =</span> <span class="fu">range</span>(<span class="fu">c</span>(observed, lower, upper), <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="computation-01-01-cb1-110"><a href="#computation-01-01-cb1-110" aria-hidden="true" tabindex="-1"></a>    <span class="at">main =</span> title,</span>
+<span id="computation-01-01-cb1-111"><a href="#computation-01-01-cb1-111" aria-hidden="true" tabindex="-1"></a>    <span class="at">xlab =</span> <span class="st">&quot;Time&quot;</span>,</span>
+<span id="computation-01-01-cb1-112"><a href="#computation-01-01-cb1-112" aria-hidden="true" tabindex="-1"></a>    <span class="at">ylab =</span> y_label</span>
+<span id="computation-01-01-cb1-113"><a href="#computation-01-01-cb1-113" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-114"><a href="#computation-01-01-cb1-114" aria-hidden="true" tabindex="-1"></a>  <span class="fu">polygon</span>(</span>
+<span id="computation-01-01-cb1-115"><a href="#computation-01-01-cb1-115" aria-hidden="true" tabindex="-1"></a>    <span class="fu">c</span>(<span class="fu">time</span>(point_forecast), <span class="fu">rev</span>(<span class="fu">time</span>(point_forecast))),</span>
+<span id="computation-01-01-cb1-116"><a href="#computation-01-01-cb1-116" aria-hidden="true" tabindex="-1"></a>    <span class="fu">c</span>(lower, <span class="fu">rev</span>(upper)),</span>
+<span id="computation-01-01-cb1-117"><a href="#computation-01-01-cb1-117" aria-hidden="true" tabindex="-1"></a>    <span class="at">border =</span> <span class="cn">NA</span>,</span>
+<span id="computation-01-01-cb1-118"><a href="#computation-01-01-cb1-118" aria-hidden="true" tabindex="-1"></a>    <span class="at">col =</span> grDevices<span class="sc">::</span><span class="fu">adjustcolor</span>(colour_smooth, <span class="at">alpha.f =</span> <span class="fl">0.22</span>)</span>
+<span id="computation-01-01-cb1-119"><a href="#computation-01-01-cb1-119" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-120"><a href="#computation-01-01-cb1-120" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lines</span>(point_forecast, <span class="at">lwd =</span> <span class="fl">1.6</span>, <span class="at">col =</span> colour_smooth)</span>
+<span id="computation-01-01-cb1-121"><a href="#computation-01-01-cb1-121" aria-hidden="true" tabindex="-1"></a>  <span class="fu">legend</span>(</span>
+<span id="computation-01-01-cb1-122"><a href="#computation-01-01-cb1-122" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;topleft&quot;</span>,</span>
+<span id="computation-01-01-cb1-123"><a href="#computation-01-01-cb1-123" aria-hidden="true" tabindex="-1"></a>    <span class="at">legend =</span> <span class="fu">c</span>(<span class="st">&quot;Observed&quot;</span>, <span class="st">&quot;Forecast&quot;</span>, <span class="st">&quot;95% interval&quot;</span>),</span>
+<span id="computation-01-01-cb1-124"><a href="#computation-01-01-cb1-124" aria-hidden="true" tabindex="-1"></a>    <span class="at">col =</span> <span class="fu">c</span>(colour_main, colour_smooth, <span class="cn">NA</span>),</span>
+<span id="computation-01-01-cb1-125"><a href="#computation-01-01-cb1-125" aria-hidden="true" tabindex="-1"></a>    <span class="at">lty =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="cn">NA</span>),</span>
+<span id="computation-01-01-cb1-126"><a href="#computation-01-01-cb1-126" aria-hidden="true" tabindex="-1"></a>    <span class="at">lwd =</span> <span class="fu">c</span>(<span class="fl">1.4</span>, <span class="fl">1.6</span>, <span class="cn">NA</span>),</span>
+<span id="computation-01-01-cb1-127"><a href="#computation-01-01-cb1-127" aria-hidden="true" tabindex="-1"></a>    <span class="at">fill =</span> <span class="fu">c</span>(</span>
+<span id="computation-01-01-cb1-128"><a href="#computation-01-01-cb1-128" aria-hidden="true" tabindex="-1"></a>      <span class="cn">NA</span>,</span>
+<span id="computation-01-01-cb1-129"><a href="#computation-01-01-cb1-129" aria-hidden="true" tabindex="-1"></a>      <span class="cn">NA</span>,</span>
+<span id="computation-01-01-cb1-130"><a href="#computation-01-01-cb1-130" aria-hidden="true" tabindex="-1"></a>      grDevices<span class="sc">::</span><span class="fu">adjustcolor</span>(colour_smooth, <span class="at">alpha.f =</span> <span class="fl">0.22</span>)</span>
+<span id="computation-01-01-cb1-131"><a href="#computation-01-01-cb1-131" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="computation-01-01-cb1-132"><a href="#computation-01-01-cb1-132" aria-hidden="true" tabindex="-1"></a>    <span class="at">border =</span> <span class="cn">NA</span>,</span>
+<span id="computation-01-01-cb1-133"><a href="#computation-01-01-cb1-133" aria-hidden="true" tabindex="-1"></a>    <span class="at">bty =</span> <span class="st">&quot;n&quot;</span></span>
+<span id="computation-01-01-cb1-134"><a href="#computation-01-01-cb1-134" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="computation-01-01-cb1-135"><a href="#computation-01-01-cb1-135" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>本实验用三个彼此独立的真实时间序列，完成从原始数据、平稳性判断、ACF与PACF识别，到模型拟合、残差诊断和预测的完整过程。重点是根据样本相关图提出一个有统计依据的低阶模型，而不是自动搜索模型或比较信息准则。</p>
+<p>三个实验使用统一的识别逻辑：AR模型的ACF通常逐渐衰减而PACF近似截尾；MA模型的ACF近似截尾而PACF逐渐衰减；ARMA模型的ACF和PACF通常都不在某个很低的阶数后突然消失。样本相关图不会完全复制理论图形，因而应结合相邻滞后的整体形态，而不能根据某一根偶然越过置信界限的竖线机械判断。</p>
+<p>平稳性辅助判断采用<code>tseries::adf.test()</code>。该实现以“序列具有单位根”为原假设、以“序列平稳”为备择假设，在检验回归中包含常数项和线性趋势项，默认滞后阶数为<span class="math inline">\(\lfloor(n-1)^{1/3}\rfloor\)</span>。下面直接报告<span class="math inline">\(p\)</span>值，并与5%显著性水平比较：<span class="math inline">\(p&lt;0.05\)</span>时拒绝单位根原假设。ADF检验只作为时间序列图和ACF之外的辅助证据。</p>
+<section id="computation-01-01-实验一ar模型" class="level2">
+<h4 class="anchored" data-anchor-id="computation-01-01-实验一ar模型">实验一：AR模型</h4>
+<section id="computation-01-01-原始序列与平稳性" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-原始序列与平稳性">原始序列与平稳性</h5>
+<p>R自带的<code>lh</code>数据记录一名女性血样中黄体生成素的浓度，共连续观测48次，相邻观测间隔10分钟。时间坐标表示观测次序，而不是年份。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb2-1"><a href="#computation-01-01-cb2-1" aria-hidden="true" tabindex="-1"></a>ar_series <span class="ot">&lt;-</span> datasets<span class="sc">::</span>lh</span>
+<span id="computation-01-01-cb2-2"><a href="#computation-01-01-cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb2-3"><a href="#computation-01-01-cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="computation-01-01-cb2-4"><a href="#computation-01-01-cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">Series =</span> <span class="st">&quot;lh&quot;</span>,</span>
+<span id="computation-01-01-cb2-5"><a href="#computation-01-01-cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Observations =</span> <span class="fu">length</span>(ar_series),</span>
+<span id="computation-01-01-cb2-6"><a href="#computation-01-01-cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">FirstObservation =</span> <span class="fu">start</span>(ar_series)[<span class="dv">1</span>],</span>
+<span id="computation-01-01-cb2-7"><a href="#computation-01-01-cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">LastObservation =</span> <span class="fu">end</span>(ar_series)[<span class="dv">1</span>],</span>
+<span id="computation-01-01-cb2-8"><a href="#computation-01-01-cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">SamplingIntervalMinutes =</span> <span class="dv">10</span></span>
+<span id="computation-01-01-cb2-9"><a href="#computation-01-01-cb2-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Series Observations FirstObservation LastObservation SamplingIntervalMinutes
+1     lh           48                1              48                      10</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb4-1"><a href="#computation-01-01-cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(</span>
+<span id="computation-01-01-cb4-2"><a href="#computation-01-01-cb4-2" aria-hidden="true" tabindex="-1"></a>  ar_series,</span>
+<span id="computation-01-01-cb4-3"><a href="#computation-01-01-cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;l&quot;</span>,</span>
+<span id="computation-01-01-cb4-4"><a href="#computation-01-01-cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">lwd =</span> <span class="fl">1.4</span>,</span>
+<span id="computation-01-01-cb4-5"><a href="#computation-01-01-cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> colour_main,</span>
+<span id="computation-01-01-cb4-6"><a href="#computation-01-01-cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Luteinizing Hormone Level&quot;</span>,</span>
+<span id="computation-01-01-cb4-7"><a href="#computation-01-01-cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Observation number&quot;</span>,</span>
+<span id="computation-01-01-cb4-8"><a href="#computation-01-01-cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;Hormone level&quot;</span></span>
+<span id="computation-01-01-cb4-9"><a href="#computation-01-01-cb4-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/10b2a058f1ec38746186ba2a852653f537fc470994c791f7672907705fefcdf2.png" class="img-fluid figure-img" width="1536" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 1）" height="864" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>序列在1.4至3.5之间上下波动，没有持续趋势或随时间扩大的波动幅度。ADF检验得到<span class="math inline">\(p=0.0462\)</span>，在5%水平拒绝单位根原假设，不过这一结果接近<span class="math inline">\(0.05\)</span>的判断界限。结合时间序列图，没有必要再作差分；原序列直接作为平稳工作序列。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb5-1"><a href="#computation-01-01-cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">adf_result_table</span>(ar_series, <span class="st">&quot;lh&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Series LagOrder   PValue
+1     lh        3 0.046242</code></pre>
+</div>
+</div>
+</section>
+<section id="computation-01-01-acfpacf与阶数判断" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-acfpacf与阶数判断">ACF、PACF与阶数判断</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb7-1"><a href="#computation-01-01-cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_acf_pacf</span>(ar_series, <span class="st">&quot;Hormone Level&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/694dc0b0974941e4265ed6024751381710ed64ca38b7cc68501673abefc08a79.png" class="img-fluid figure-img" width="2112" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 2）" height="864" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb8-1"><a href="#computation-01-01-cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">correlation_table</span>(ar_series, <span class="at">lag_max =</span> <span class="dv">10</span>L)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Lag        ACF      PACF Approximate95PercentBound
+1    1  0.5755245  0.575524                    0.2829
+2    2  0.1818182 -0.223410                    0.2829
+3    3 -0.1447552 -0.226940                    0.2829
+4    4 -0.1748252  0.102768                    0.2829
+5    5 -0.1496503 -0.075934                    0.2829
+6    6 -0.0209790  0.067558                    0.2829
+7    7 -0.0202797 -0.104170                    0.2829
+8    8 -0.0041958  0.012014                    0.2829
+9    9 -0.1356643 -0.187687                    0.2829
+10  10 -0.1538462  0.002551                    0.2829</code></pre>
+</div>
+</div>
+<p>样本ACF在第1阶为<span class="math inline">\(0.5755\)</span>，随后迅速减弱并以正负交替的小幅相关逐渐趋近于零，表现为较快的拖尾。PACF只有第1阶的<span class="math inline">\(0.5755\)</span>越过约<span class="math inline">\(\pm0.2829\)</span>的置信界限，第2阶及以后均落在界限内，因而呈现清楚的一阶截尾特征。这一组合与AR(1)模型最为一致。</p>
+</section>
+<section id="computation-01-01-模型拟合" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-模型拟合">模型拟合</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb10-1"><a href="#computation-01-01-cb10-1" aria-hidden="true" tabindex="-1"></a>ar_model <span class="ot">&lt;-</span> <span class="fu">arima</span>(</span>
+<span id="computation-01-01-cb10-2"><a href="#computation-01-01-cb10-2" aria-hidden="true" tabindex="-1"></a>  ar_series,</span>
+<span id="computation-01-01-cb10-3"><a href="#computation-01-01-cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>),</span>
+<span id="computation-01-01-cb10-4"><a href="#computation-01-01-cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">include.mean =</span> <span class="cn">TRUE</span>,</span>
+<span id="computation-01-01-cb10-5"><a href="#computation-01-01-cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">&quot;ML&quot;</span></span>
+<span id="computation-01-01-cb10-6"><a href="#computation-01-01-cb10-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-01-01-cb10-7"><a href="#computation-01-01-cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb10-8"><a href="#computation-01-01-cb10-8" aria-hidden="true" tabindex="-1"></a><span class="fu">coefficient_table</span>(ar_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       Term Estimate StandardError     PValue
+1       ar1  0.57394       0.11614 7.7414e-07
+2 intercept  2.41326       0.14662 7.1301e-61</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb12-1"><a href="#computation-01-01-cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(<span class="at">InnovationVariance =</span> ar_model<span class="sc">$</span>sigma2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  InnovationVariance
+1            0.19749</code></pre>
+</div>
+</div>
+<p>AR系数估计为<span class="math inline">\(0.5739\)</span>，标准误为<span class="math inline">\(0.1161\)</span>，近似双侧检验得到<span class="math inline">\(p&lt;0.001\)</span>，说明一阶线性依赖十分明确。均值参数估计为<span class="math inline">\(2.4133\)</span>，其<span class="math inline">\(p&lt;0.001\)</span>。<code>arima()</code>输出的<code>intercept</code>是平稳序列的均值参数，而不是非中心化方程中的常数项；估计模型应写为</p>
+<p><span class="math display">\[
+X_t-2.4133=0.5739(X_{t-1}-2.4133)+\varepsilon_t,
+\qquad \widehat{\sigma}^2_{\varepsilon}=0.1975.
+\]</span></p>
+</section>
+<section id="computation-01-01-残差诊断" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-残差诊断">残差诊断</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb14-1"><a href="#computation-01-01-cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_residuals</span>(ar_model, <span class="st">&quot;Hormone Level AR(1)&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/159a1ac32fcd44b727ee2606695eccc286879cc640b8e28c7b900147b7e65aff.png" class="img-fluid figure-img" width="2112" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 3）" height="864" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb15-1"><a href="#computation-01-01-cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ljung_box_table</span>(ar_model, <span class="at">lag =</span> <span class="dv">10</span>L, <span class="at">fitdf =</span> <span class="dv">1</span>L)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Lag Statistic DegreesOfFreedom  PValue
+1  10    9.3564                9 0.40505</code></pre>
+</div>
+</div>
+<p>残差围绕零波动，前20阶残差ACF全部位于约<span class="math inline">\(\pm0.2829\)</span>的置信界限内。10阶Ljung–Box统计量为<span class="math inline">\(9.3564\)</span>，自由度为9，<span class="math inline">\(p=0.4050\)</span>，没有证据拒绝残差无自相关的原假设。因此，AR(1)已经提取了该序列中主要的线性时间依赖；这里的“近似白噪声”仅指没有发现剩余线性自相关，并不等同于证明残差彼此独立。</p>
+</section>
+<section id="computation-01-01-向前预测" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-向前预测">向前预测</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb17-1"><a href="#computation-01-01-cb17-1" aria-hidden="true" tabindex="-1"></a>ar_prediction <span class="ot">&lt;-</span> <span class="fu">predict</span>(ar_model, <span class="at">n.ahead =</span> <span class="dv">8</span>L)</span>
+<span id="computation-01-01-cb17-2"><a href="#computation-01-01-cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">forecast_table</span>(ar_prediction)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Horizon PointForecast Lower95 Upper95
+1       1        2.6926  1.8216  3.5636
+2       2        2.5736  1.5693  3.5779
+3       3        2.5053  1.4608  3.5498
+4       4        2.4661  1.4087  3.5234
+5       5        2.4436  1.3820  3.5052
+6       6        2.4307  1.3677  3.4936
+7       7        2.4232  1.3598  3.4867
+8       8        2.4190  1.3554  3.4826</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb19-1"><a href="#computation-01-01-cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_forecast</span>(</span>
+<span id="computation-01-01-cb19-2"><a href="#computation-01-01-cb19-2" aria-hidden="true" tabindex="-1"></a>  ar_series,</span>
+<span id="computation-01-01-cb19-3"><a href="#computation-01-01-cb19-3" aria-hidden="true" tabindex="-1"></a>  ar_prediction,</span>
+<span id="computation-01-01-cb19-4"><a href="#computation-01-01-cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;AR(1) Forecast for Hormone Level&quot;</span>,</span>
+<span id="computation-01-01-cb19-5"><a href="#computation-01-01-cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Hormone level&quot;</span></span>
+<span id="computation-01-01-cb19-6"><a href="#computation-01-01-cb19-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/6b716477f3d861f86a763373123494f050b326a604bb4df279012d7e13b63f07.png" class="img-fluid figure-img" width="1728" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 4）" height="960" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>点预测从<span class="math inline">\(2.6926\)</span>逐步回到长期均值<span class="math inline">\(2.4133\)</span>附近，这是平稳AR(1)多步预测的典型形态；随着预测步长增加，预测区间先扩张，然后逐渐接近长期预测不确定性。</p>
+</section>
+</section>
+<section id="computation-01-01-实验二ma模型" class="level2">
+<h4 class="anchored" data-anchor-id="computation-01-01-实验二ma模型">实验二：MA模型</h4>
+<section id="computation-01-01-原始序列与一阶差分" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-原始序列与一阶差分">原始序列与一阶差分</h5>
+<p>R自带的<code>Nile</code>数据记录1871年至1970年阿斯旺的尼罗河年流量，单位为<span class="math inline">\(10^8\ \mathrm{m}^3\)</span>。原始图在约1898年前后出现明显的水平变化，均值稳定性值得怀疑。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb20-1"><a href="#computation-01-01-cb20-1" aria-hidden="true" tabindex="-1"></a>ma_series <span class="ot">&lt;-</span> datasets<span class="sc">::</span>Nile</span>
+<span id="computation-01-01-cb20-2"><a href="#computation-01-01-cb20-2" aria-hidden="true" tabindex="-1"></a>ma_working <span class="ot">&lt;-</span> <span class="fu">diff</span>(ma_series)</span>
+<span id="computation-01-01-cb20-3"><a href="#computation-01-01-cb20-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb20-4"><a href="#computation-01-01-cb20-4" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="computation-01-01-cb20-5"><a href="#computation-01-01-cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Series =</span> <span class="st">&quot;Nile&quot;</span>,</span>
+<span id="computation-01-01-cb20-6"><a href="#computation-01-01-cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Observations =</span> <span class="fu">length</span>(ma_series),</span>
+<span id="computation-01-01-cb20-7"><a href="#computation-01-01-cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">FirstYear =</span> <span class="fu">start</span>(ma_series)[<span class="dv">1</span>],</span>
+<span id="computation-01-01-cb20-8"><a href="#computation-01-01-cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">LastYear =</span> <span class="fu">end</span>(ma_series)[<span class="dv">1</span>],</span>
+<span id="computation-01-01-cb20-9"><a href="#computation-01-01-cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">Unit =</span> <span class="st">&quot;10^8 cubic metres&quot;</span></span>
+<span id="computation-01-01-cb20-10"><a href="#computation-01-01-cb20-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Series Observations FirstYear LastYear              Unit
+1   Nile          100      1871     1970 10^8 cubic metres</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb22-1"><a href="#computation-01-01-cb22-1" aria-hidden="true" tabindex="-1"></a>old_par <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="computation-01-01-cb22-2"><a href="#computation-01-01-cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(</span>
+<span id="computation-01-01-cb22-3"><a href="#computation-01-01-cb22-3" aria-hidden="true" tabindex="-1"></a>  ma_series,</span>
+<span id="computation-01-01-cb22-4"><a href="#computation-01-01-cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;l&quot;</span>,</span>
+<span id="computation-01-01-cb22-5"><a href="#computation-01-01-cb22-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">lwd =</span> <span class="fl">1.4</span>,</span>
+<span id="computation-01-01-cb22-6"><a href="#computation-01-01-cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> colour_main,</span>
+<span id="computation-01-01-cb22-7"><a href="#computation-01-01-cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Annual Nile Flow&quot;</span>,</span>
+<span id="computation-01-01-cb22-8"><a href="#computation-01-01-cb22-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Year&quot;</span>,</span>
+<span id="computation-01-01-cb22-9"><a href="#computation-01-01-cb22-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="fu">expression</span>(Flow <span class="sc">~</span> (<span class="dv">10</span><span class="sc">^</span><span class="dv">8</span> <span class="sc">~</span> m<span class="sc">^</span><span class="dv">3</span>))</span>
+<span id="computation-01-01-cb22-10"><a href="#computation-01-01-cb22-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-01-01-cb22-11"><a href="#computation-01-01-cb22-11" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(</span>
+<span id="computation-01-01-cb22-12"><a href="#computation-01-01-cb22-12" aria-hidden="true" tabindex="-1"></a>  ma_working,</span>
+<span id="computation-01-01-cb22-13"><a href="#computation-01-01-cb22-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;l&quot;</span>,</span>
+<span id="computation-01-01-cb22-14"><a href="#computation-01-01-cb22-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">lwd =</span> <span class="fl">1.2</span>,</span>
+<span id="computation-01-01-cb22-15"><a href="#computation-01-01-cb22-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> colour_accent,</span>
+<span id="computation-01-01-cb22-16"><a href="#computation-01-01-cb22-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;First Difference of Annual Nile Flow&quot;</span>,</span>
+<span id="computation-01-01-cb22-17"><a href="#computation-01-01-cb22-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Year&quot;</span>,</span>
+<span id="computation-01-01-cb22-18"><a href="#computation-01-01-cb22-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;First difference&quot;</span></span>
+<span id="computation-01-01-cb22-19"><a href="#computation-01-01-cb22-19" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/cf5d19f670b5a9e91d35e78a27c11279fe46c79b04c4ebb0df8b3bc569bb5ef0.png" class="img-fluid figure-img" width="2112" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 5）" height="864" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb23-1"><a href="#computation-01-01-cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(old_par)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>原序列ADF检验得到<span class="math inline">\(p=0.0642\)</span>，在5%水平不能拒绝单位根原假设。作一次普通一阶差分后，序列围绕零上下波动，没有继续差分的图形理由；差分序列的ADF检验输出<span class="math inline">\(p=0.0100\)</span>，并提示真实<span class="math inline">\(p\)</span>值小于该数值。因而可以拒绝单位根原假设，后续对<span class="math inline">\(W_t=Y_t-Y_{t-1}\)</span>进行相关结构识别。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb24-1"><a href="#computation-01-01-cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(</span>
+<span id="computation-01-01-cb24-2"><a href="#computation-01-01-cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">adf_result_table</span>(ma_series, <span class="st">&quot;Nile level&quot;</span>),</span>
+<span id="computation-01-01-cb24-3"><a href="#computation-01-01-cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">adf_result_table</span>(ma_working, <span class="st">&quot;First difference&quot;</span>)</span>
+<span id="computation-01-01-cb24-4"><a href="#computation-01-01-cb24-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>            Series LagOrder   PValue
+1       Nile level        4 0.064195
+2 First difference        4 0.010000</code></pre>
+</div>
+</div>
+</section>
+<section id="computation-01-01-acfpacf与阶数判断-1" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-acfpacf与阶数判断-1">ACF、PACF与阶数判断</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb26-1"><a href="#computation-01-01-cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_acf_pacf</span>(ma_working, <span class="st">&quot;First Difference of Nile Flow&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/20d017ca2dfac3f0156c971868737c1e52ab5134af81003e73c3961c1eed7903.png" class="img-fluid figure-img" width="2112" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 6）" height="864" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb27-1"><a href="#computation-01-01-cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">correlation_table</span>(ma_working, <span class="at">lag_max =</span> <span class="dv">10</span>L)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Lag         ACF      PACF Approximate95PercentBound
+1    1 -0.40204263 -0.402043                   0.19699
+2    2 -0.04427462 -0.245613                   0.19699
+3    3  0.02740458 -0.118706                   0.19699
+4    4 -0.08789743 -0.173308                   0.19699
+5    5  0.00050262 -0.155406                   0.19699
+6    6  0.04652927 -0.073677                   0.19699
+7    7 -0.13322828 -0.220527                   0.19699
+8    8  0.23116331  0.073627                   0.19699
+9    9 -0.08493644  0.016780                   0.19699
+10  10 -0.18486616 -0.234254                   0.19699</code></pre>
+</div>
+</div>
+<p>差分序列ACF在第1阶为<span class="math inline">\(-0.4020\)</span>，明显越过约<span class="math inline">\(\pm0.1970\)</span>的置信界限；第2阶起大部分相关已经接近零。第8阶的<span class="math inline">\(0.2312\)</span>是一个孤立的样本尖峰，并没有形成连续衰减结构。与此相对，PACF从<span class="math inline">\(-0.4020\)</span>、<span class="math inline">\(-0.2456\)</span>开始，随后以较小的负相关总体向零衰减，表现为拖尾。因而，这里将ACF解释为近似一阶截尾，并为差分序列选择MA(1)模型；对原始流量而言，这就是无漂移的ARIMA(0,1,1)模型。</p>
+</section>
+<section id="computation-01-01-模型拟合-1" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-模型拟合-1">模型拟合</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb29-1"><a href="#computation-01-01-cb29-1" aria-hidden="true" tabindex="-1"></a>ma_model <span class="ot">&lt;-</span> <span class="fu">arima</span>(</span>
+<span id="computation-01-01-cb29-2"><a href="#computation-01-01-cb29-2" aria-hidden="true" tabindex="-1"></a>  ma_series,</span>
+<span id="computation-01-01-cb29-3"><a href="#computation-01-01-cb29-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="computation-01-01-cb29-4"><a href="#computation-01-01-cb29-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">include.mean =</span> <span class="cn">FALSE</span>,</span>
+<span id="computation-01-01-cb29-5"><a href="#computation-01-01-cb29-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">&quot;ML&quot;</span></span>
+<span id="computation-01-01-cb29-6"><a href="#computation-01-01-cb29-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-01-01-cb29-7"><a href="#computation-01-01-cb29-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb29-8"><a href="#computation-01-01-cb29-8" aria-hidden="true" tabindex="-1"></a><span class="fu">coefficient_table</span>(ma_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Term Estimate StandardError           PValue
+1  ma1 -0.73294       0.11432 0.00000000014431</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb31-1"><a href="#computation-01-01-cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(<span class="at">InnovationVariance =</span> ma_model<span class="sc">$</span>sigma2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  InnovationVariance
+1              20600</code></pre>
+</div>
+</div>
+<p>MA系数估计为<span class="math inline">\(-0.7329\)</span>，标准误为<span class="math inline">\(0.1143\)</span>，近似双侧检验得到<span class="math inline">\(p&lt;0.001\)</span>。工作序列的估计方程为</p>
+<p><span class="math display">\[
+W_t=\varepsilon_t-0.7329\varepsilon_{t-1},
+\qquad W_t=Y_t-Y_{t-1},
+\qquad \widehat{\sigma}^2_{\varepsilon}=20599.9.
+\]</span></p>
+</section>
+<section id="computation-01-01-残差诊断-1" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-残差诊断-1">残差诊断</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb33-1"><a href="#computation-01-01-cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_residuals</span>(ma_model, <span class="st">&quot;Nile ARIMA(0,1,1)&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/af0656cfc3f1b98ca66ec11e85e263cf1a8060649e303aec428e5c97e277833f.png" class="img-fluid figure-img" width="2112" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 7）" height="864" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb34-1"><a href="#computation-01-01-cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ljung_box_table</span>(ma_model, <span class="at">lag =</span> <span class="dv">10</span>L, <span class="at">fitdf =</span> <span class="dv">1</span>L)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Lag Statistic DegreesOfFreedom  PValue
+1  10    13.387                9 0.14585</code></pre>
+</div>
+</div>
+<p>残差ACF没有持续的拖尾，第10阶相关<span class="math inline">\(-0.1978\)</span>仅略微越过约<span class="math inline">\(\pm0.1960\)</span>的界限。10阶Ljung–Box统计量为<span class="math inline">\(13.3873\)</span>，自由度为9，<span class="math inline">\(p=0.1459\)</span>，整体上没有证据拒绝无自相关原假设。综合判断，ARIMA(0,1,1)已经提取了主要线性依赖；孤立的边界尖峰提醒我们，“近似白噪声”是有限样本下的判断，而不是所有样本相关恰好为零。</p>
+</section>
+<section id="computation-01-01-向前预测-1" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-向前预测-1">向前预测</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb36-1"><a href="#computation-01-01-cb36-1" aria-hidden="true" tabindex="-1"></a>ma_prediction <span class="ot">&lt;-</span> <span class="fu">predict</span>(ma_model, <span class="at">n.ahead =</span> <span class="dv">8</span>L)</span>
+<span id="computation-01-01-cb36-2"><a href="#computation-01-01-cb36-2" aria-hidden="true" tabindex="-1"></a><span class="fu">forecast_table</span>(ma_prediction)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Horizon PointForecast Lower95 Upper95
+1       1        798.37  517.05  1079.7
+2       2        798.37  507.20  1089.5
+3       3        798.37  497.66  1099.1
+4       4        798.37  488.42  1108.3
+5       5        798.37  479.44  1117.3
+6       6        798.37  470.71  1126.0
+7       7        798.37  462.21  1134.5
+8       8        798.37  453.92  1142.8</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb38-1"><a href="#computation-01-01-cb38-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_forecast</span>(</span>
+<span id="computation-01-01-cb38-2"><a href="#computation-01-01-cb38-2" aria-hidden="true" tabindex="-1"></a>  ma_series,</span>
+<span id="computation-01-01-cb38-3"><a href="#computation-01-01-cb38-3" aria-hidden="true" tabindex="-1"></a>  ma_prediction,</span>
+<span id="computation-01-01-cb38-4"><a href="#computation-01-01-cb38-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;ARIMA(0,1,1) Forecast for Annual Nile Flow&quot;</span>,</span>
+<span id="computation-01-01-cb38-5"><a href="#computation-01-01-cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expression</span>(Flow <span class="sc">~</span> (<span class="dv">10</span><span class="sc">^</span><span class="dv">8</span> <span class="sc">~</span> m<span class="sc">^</span><span class="dv">3</span>))</span>
+<span id="computation-01-01-cb38-6"><a href="#computation-01-01-cb38-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/756f8038b1d336a6985ef7a9399b706a3a28171c3dca90b3dc9a114dbce2b2aa.png" class="img-fluid figure-img" width="1728" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 8）" height="960" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>无漂移ARIMA(0,1,1)的8个点预测均为<span class="math inline">\(798.367\)</span>，而预测区间随步长逐渐变宽。点预测保持不变并不表示未来流量没有波动；它表示在模型给定的信息下，未来创新的条件均值为零，而累积的不确定性仍在增加。</p>
+</section>
+</section>
+<section id="computation-01-01-实验三arma模型" class="level2">
+<h4 class="anchored" data-anchor-id="computation-01-01-实验三arma模型">实验三：ARMA模型</h4>
+<section id="computation-01-01-原始序列与平稳性-1" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-原始序列与平稳性-1">原始序列与平稳性</h5>
+<p><code>fpp3::us_change</code>记录美国消费、收入、生产、储蓄和失业率等经济变量的季度百分比变动。本实验使用1970年第1季度至2019年第2季度的失业率变动序列，共198个观测。这里分析的是“失业率的季度变动”，而不是失业率水平本身。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb39-1"><a href="#computation-01-01-cb39-1" aria-hidden="true" tabindex="-1"></a>unemployment_data <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(fpp3<span class="sc">::</span>us_change)</span>
+<span id="computation-01-01-cb39-2"><a href="#computation-01-01-cb39-2" aria-hidden="true" tabindex="-1"></a>quarter_label <span class="ot">&lt;-</span> <span class="fu">as.character</span>(unemployment_data<span class="sc">$</span>Quarter[<span class="dv">1</span>])</span>
+<span id="computation-01-01-cb39-3"><a href="#computation-01-01-cb39-3" aria-hidden="true" tabindex="-1"></a>start_year <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="fu">substr</span>(quarter_label, <span class="dv">1</span>L, <span class="dv">4</span>L))</span>
+<span id="computation-01-01-cb39-4"><a href="#computation-01-01-cb39-4" aria-hidden="true" tabindex="-1"></a>start_quarter <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="fu">sub</span>(<span class="st">&quot;.*Q&quot;</span>, <span class="st">&quot;&quot;</span>, quarter_label))</span>
+<span id="computation-01-01-cb39-5"><a href="#computation-01-01-cb39-5" aria-hidden="true" tabindex="-1"></a>arma_series <span class="ot">&lt;-</span> <span class="fu">ts</span>(</span>
+<span id="computation-01-01-cb39-6"><a href="#computation-01-01-cb39-6" aria-hidden="true" tabindex="-1"></a>  unemployment_data<span class="sc">$</span>Unemployment,</span>
+<span id="computation-01-01-cb39-7"><a href="#computation-01-01-cb39-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">start =</span> <span class="fu">c</span>(start_year, start_quarter),</span>
+<span id="computation-01-01-cb39-8"><a href="#computation-01-01-cb39-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">frequency =</span> <span class="dv">4</span></span>
+<span id="computation-01-01-cb39-9"><a href="#computation-01-01-cb39-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-01-01-cb39-10"><a href="#computation-01-01-cb39-10" aria-hidden="true" tabindex="-1"></a>arma_working <span class="ot">&lt;-</span> arma_series</span>
+<span id="computation-01-01-cb39-11"><a href="#computation-01-01-cb39-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb39-12"><a href="#computation-01-01-cb39-12" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="computation-01-01-cb39-13"><a href="#computation-01-01-cb39-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">Series =</span> <span class="st">&quot;Quarterly change in US unemployment&quot;</span>,</span>
+<span id="computation-01-01-cb39-14"><a href="#computation-01-01-cb39-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">Observations =</span> <span class="fu">length</span>(arma_series),</span>
+<span id="computation-01-01-cb39-15"><a href="#computation-01-01-cb39-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">FirstQuarter =</span> <span class="st">&quot;1970 Q1&quot;</span>,</span>
+<span id="computation-01-01-cb39-16"><a href="#computation-01-01-cb39-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">LastQuarter =</span> <span class="st">&quot;2019 Q2&quot;</span></span>
+<span id="computation-01-01-cb39-17"><a href="#computation-01-01-cb39-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                               Series Observations FirstQuarter LastQuarter
+1 Quarterly change in US unemployment          198      1970 Q1     2019 Q2</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb41-1"><a href="#computation-01-01-cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(</span>
+<span id="computation-01-01-cb41-2"><a href="#computation-01-01-cb41-2" aria-hidden="true" tabindex="-1"></a>  arma_series,</span>
+<span id="computation-01-01-cb41-3"><a href="#computation-01-01-cb41-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;l&quot;</span>,</span>
+<span id="computation-01-01-cb41-4"><a href="#computation-01-01-cb41-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">lwd =</span> <span class="fl">1.4</span>,</span>
+<span id="computation-01-01-cb41-5"><a href="#computation-01-01-cb41-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">col =</span> colour_main,</span>
+<span id="computation-01-01-cb41-6"><a href="#computation-01-01-cb41-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Quarterly Change in US Unemployment&quot;</span>,</span>
+<span id="computation-01-01-cb41-7"><a href="#computation-01-01-cb41-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Year&quot;</span>,</span>
+<span id="computation-01-01-cb41-8"><a href="#computation-01-01-cb41-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;Percentage change&quot;</span></span>
+<span id="computation-01-01-cb41-9"><a href="#computation-01-01-cb41-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-01-01-cb41-10"><a href="#computation-01-01-cb41-10" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">0</span>, <span class="at">lty =</span> <span class="dv">2</span>, <span class="at">col =</span> <span class="st">&quot;grey45&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/2a87255c8c5edba3c06d16683f08ab6d0d24663946c95bab01614a312c6de59d.png" class="img-fluid figure-img" width="1536" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 9）" height="864" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>序列大部分时间围绕零上下波动，没有持续趋势，也没有需要季节差分的稳定季度周期；少数经济冲击时期出现较大的正负变动。ADF检验输出<span class="math inline">\(p=0.0100\)</span>，并提示真实<span class="math inline">\(p\)</span>值小于该数值，因此在5%水平拒绝单位根原假设。原序列已经适合作为平稳工作序列，不作额外差分或去趋势。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb42-1"><a href="#computation-01-01-cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">adf_result_table</span>(arma_series, <span class="st">&quot;US unemployment change&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                  Series LagOrder PValue
+1 US unemployment change        5   0.01</code></pre>
+</div>
+</div>
+</section>
+<section id="computation-01-01-acfpacf与混合结构" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-acfpacf与混合结构">ACF、PACF与混合结构</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb44-1"><a href="#computation-01-01-cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_acf_pacf</span>(arma_working, <span class="st">&quot;US Unemployment Change&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/4a1aa6ff96946ce4d910cf26fe5e8ca164fbd4a10aede2e6a3a520e4dbe81914.png" class="img-fluid figure-img" width="2112" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 10）" height="864" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb45-1"><a href="#computation-01-01-cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">correlation_table</span>(arma_working, <span class="at">lag_max =</span> <span class="dv">20</span>L)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Lag         ACF       PACF Approximate95PercentBound
+1    1  0.52372878  0.5237288                   0.13929
+2    2  0.38341180  0.1503634                   0.13929
+3    3  0.24686847 -0.0035125                   0.13929
+4    4  0.03281128 -0.1883304                   0.13929
+5    5 -0.00481512  0.0056000                   0.13929
+6    6  0.01474097  0.0900630                   0.13929
+7    7 -0.00030809  0.0131158                   0.13929
+8    8 -0.16058403 -0.2744015                   0.13929
+9    9 -0.10416163  0.0380855                   0.13929
+10  10 -0.11320628  0.0465084                   0.13929
+11  11 -0.17831235 -0.0861485                   0.13929
+12  12 -0.12564840 -0.0726362                   0.13929
+13  13 -0.12829722 -0.0388179                   0.13929
+14  14 -0.09556564  0.0747686                   0.13929
+15  15 -0.12491507 -0.0881683                   0.13929
+16  16 -0.10197295 -0.0995464                   0.13929
+17  17 -0.05268364  0.0679308                   0.13929
+18  18 -0.03725462  0.0672445                   0.13929
+19  19 -0.00263431 -0.0590087                   0.13929
+20  20 -0.02027515 -0.1133737                   0.13929</code></pre>
+</div>
+</div>
+<p>ACF前3阶依次为<span class="math inline">\(0.5237\)</span>、<span class="math inline">\(0.3834\)</span>和<span class="math inline">\(0.2469\)</span>，先逐步衰减而不是在第1阶突然截尾；随后出现一段接近零的相关，又在第8至16阶形成较小的负相关尾部。PACF前两阶为<span class="math inline">\(0.5237\)</span>和<span class="math inline">\(0.1504\)</span>，第4阶和第8阶分别为<span class="math inline">\(-0.1883\)</span>和<span class="math inline">\(-0.2744\)</span>，其余多为较小的正负相关。两幅图都没有呈现纯AR或纯MA模型那种整齐、低阶的截尾，而是带有逐渐减弱和零星波动的拖尾形态。因此先考虑同时包含一阶AR和一阶MA项的最简混合模型ARMA(1,1)。</p>
+<p>为了检验这一图形判断，下面只检查两个最直接的纯模型候选AR(1)和MA(1)是否留下明显相关。这是对ACF/PACF解释的针对性核验，不是枚举模型或按信息准则选阶。</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb47-1"><a href="#computation-01-01-cb47-1" aria-hidden="true" tabindex="-1"></a>arma_ar1 <span class="ot">&lt;-</span> <span class="fu">arima</span>(</span>
+<span id="computation-01-01-cb47-2"><a href="#computation-01-01-cb47-2" aria-hidden="true" tabindex="-1"></a>  arma_working,</span>
+<span id="computation-01-01-cb47-3"><a href="#computation-01-01-cb47-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>),</span>
+<span id="computation-01-01-cb47-4"><a href="#computation-01-01-cb47-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">include.mean =</span> <span class="cn">TRUE</span>,</span>
+<span id="computation-01-01-cb47-5"><a href="#computation-01-01-cb47-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">&quot;ML&quot;</span></span>
+<span id="computation-01-01-cb47-6"><a href="#computation-01-01-cb47-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-01-01-cb47-7"><a href="#computation-01-01-cb47-7" aria-hidden="true" tabindex="-1"></a>arma_ma1 <span class="ot">&lt;-</span> <span class="fu">arima</span>(</span>
+<span id="computation-01-01-cb47-8"><a href="#computation-01-01-cb47-8" aria-hidden="true" tabindex="-1"></a>  arma_working,</span>
+<span id="computation-01-01-cb47-9"><a href="#computation-01-01-cb47-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="computation-01-01-cb47-10"><a href="#computation-01-01-cb47-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">include.mean =</span> <span class="cn">TRUE</span>,</span>
+<span id="computation-01-01-cb47-11"><a href="#computation-01-01-cb47-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">&quot;ML&quot;</span></span>
+<span id="computation-01-01-cb47-12"><a href="#computation-01-01-cb47-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-01-01-cb47-13"><a href="#computation-01-01-cb47-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb47-14"><a href="#computation-01-01-cb47-14" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(</span>
+<span id="computation-01-01-cb47-15"><a href="#computation-01-01-cb47-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">AR1 =</span> <span class="fu">ljung_box_table</span>(arma_ar1, <span class="at">lag =</span> <span class="dv">20</span>L, <span class="at">fitdf =</span> <span class="dv">1</span>L),</span>
+<span id="computation-01-01-cb47-16"><a href="#computation-01-01-cb47-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">MA1 =</span> <span class="fu">ljung_box_table</span>(arma_ma1, <span class="at">lag =</span> <span class="dv">20</span>L, <span class="at">fitdf =</span> <span class="dv">1</span>L)</span>
+<span id="computation-01-01-cb47-17"><a href="#computation-01-01-cb47-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    Lag Statistic DegreesOfFreedom     PValue
+AR1  20    30.309               19 0.04799336
+MA1  20    49.541               19 0.00015305</code></pre>
+</div>
+</div>
+<p>AR(1)残差的20阶Ljung–Box检验得到<span class="math inline">\(Q=30.3092\)</span>、<span class="math inline">\(p=0.0480\)</span>，在5%水平刚好拒绝无自相关原假设；MA(1)残差得到<span class="math inline">\(Q=49.5413\)</span>、<span class="math inline">\(p=0.00015\)</span>，明确留下了线性自相关。两个最简单的纯模型都没有充分解释相关结构，这支持在低阶模型中同时保留AR项和MA项。</p>
+</section>
+<section id="computation-01-01-模型拟合-2" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-模型拟合-2">模型拟合</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb49-1"><a href="#computation-01-01-cb49-1" aria-hidden="true" tabindex="-1"></a>arma_model <span class="ot">&lt;-</span> <span class="fu">arima</span>(</span>
+<span id="computation-01-01-cb49-2"><a href="#computation-01-01-cb49-2" aria-hidden="true" tabindex="-1"></a>  arma_working,</span>
+<span id="computation-01-01-cb49-3"><a href="#computation-01-01-cb49-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="computation-01-01-cb49-4"><a href="#computation-01-01-cb49-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">include.mean =</span> <span class="cn">TRUE</span>,</span>
+<span id="computation-01-01-cb49-5"><a href="#computation-01-01-cb49-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">&quot;ML&quot;</span></span>
+<span id="computation-01-01-cb49-6"><a href="#computation-01-01-cb49-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-01-01-cb49-7"><a href="#computation-01-01-cb49-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-01-01-cb49-8"><a href="#computation-01-01-cb49-8" aria-hidden="true" tabindex="-1"></a><span class="fu">coefficient_table</span>(arma_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       Term   Estimate StandardError     PValue
+1       ar1  0.6977231      0.081986 1.7352e-17
+2       ma1 -0.2221954      0.103057 3.1080e-02
+3 intercept  0.0081231      0.055650 8.8395e-01</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb51-1"><a href="#computation-01-01-cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(<span class="at">InnovationVariance =</span> arma_model<span class="sc">$</span>sigma2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  InnovationVariance
+1           0.094321</code></pre>
+</div>
+</div>
+<p>AR系数估计为<span class="math inline">\(0.6977\)</span>，标准误为<span class="math inline">\(0.0820\)</span>，近似双侧检验的<span class="math inline">\(p&lt;0.001\)</span>；MA系数估计为<span class="math inline">\(-0.2222\)</span>，标准误为<span class="math inline">\(0.1031\)</span>，<span class="math inline">\(p=0.0311\)</span>。因此AR项和MA项都提供了可辨认的线性信息。<code>intercept</code>给出的平稳序列均值估计为<span class="math inline">\(0.0081\)</span>，标准误为<span class="math inline">\(0.0557\)</span>，<span class="math inline">\(p=0.8839\)</span>，与序列围绕零波动的图形一致。以<span class="math inline">\(\mu=0.0081\)</span>表示均值，估计模型为</p>
+<p><span class="math display">\[
+X_t-\mu=0.6977(X_{t-1}-\mu)+\varepsilon_t
+-0.2222\varepsilon_{t-1},
+\qquad \widehat{\sigma}^2_{\varepsilon}=0.0943.
+\]</span></p>
+</section>
+<section id="computation-01-01-残差诊断-2" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-残差诊断-2">残差诊断</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb53-1"><a href="#computation-01-01-cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_residuals</span>(arma_model, <span class="st">&quot;Unemployment Change ARMA(1,1)&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/e75b2152d7562734332f37ceb0a5a880bffa22f44a3dc6c98a273b66aa2e06db.png" class="img-fluid figure-img" width="2112" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 11）" height="864" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb54-1"><a href="#computation-01-01-cb54-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ljung_box_table</span>(arma_model, <span class="at">lag =</span> <span class="dv">20</span>L, <span class="at">fitdf =</span> <span class="dv">2</span>L)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Lag Statistic DegreesOfFreedom  PValue
+1  20    25.509               18 0.11152</code></pre>
+</div>
+</div>
+<p>残差大体围绕零波动，前20阶残差ACF不再表现出连续衰减；第4阶和第8阶分别为<span class="math inline">\(-0.1578\)</span>和<span class="math inline">\(-0.1993\)</span>，越过约<span class="math inline">\(\pm0.1393\)</span>的置信界限，但属于相隔较远的孤立尖峰。20阶Ljung–Box统计量为<span class="math inline">\(25.5094\)</span>，自由度为18，<span class="math inline">\(p=0.1115\)</span>，整体上没有证据拒绝残差无自相关的原假设。与AR(1)和MA(1)的结果相比，ARMA(1,1)已经较好地提取主要线性依赖。这里仍不能据此断言残差独立、正态或同方差，因为Ljung–Box检验只针对一组残差自相关的联合显著性。</p>
+</section>
+<section id="computation-01-01-向前预测-2" class="level3">
+<h5 class="anchored" data-anchor-id="computation-01-01-向前预测-2">向前预测</h5>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb56-1"><a href="#computation-01-01-cb56-1" aria-hidden="true" tabindex="-1"></a>arma_prediction <span class="ot">&lt;-</span> <span class="fu">predict</span>(arma_model, <span class="at">n.ahead =</span> <span class="dv">8</span>L)</span>
+<span id="computation-01-01-cb56-2"><a href="#computation-01-01-cb56-2" aria-hidden="true" tabindex="-1"></a><span class="fu">forecast_table</span>(arma_prediction)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  Horizon PointForecast  Lower95 Upper95
+1       1    -0.0518647 -0.65382 0.55009
+2       2    -0.0337318 -0.70028 0.63281
+3       3    -0.0210800 -0.71690 0.67474
+4       4    -0.0122526 -0.72189 0.69739
+5       5    -0.0060935 -0.72236 0.71017
+6       6    -0.0017961 -0.72127 0.71768
+7       7     0.0012022 -0.71983 0.72223
+8       8     0.0032942 -0.71849 0.72508</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="computation-01-01-cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="computation-01-01-cb58-1"><a href="#computation-01-01-cb58-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot_forecast</span>(</span>
+<span id="computation-01-01-cb58-2"><a href="#computation-01-01-cb58-2" aria-hidden="true" tabindex="-1"></a>  arma_series,</span>
+<span id="computation-01-01-cb58-3"><a href="#computation-01-01-cb58-3" aria-hidden="true" tabindex="-1"></a>  arma_prediction,</span>
+<span id="computation-01-01-cb58-4"><a href="#computation-01-01-cb58-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;ARMA(1,1) Forecast for US Unemployment Change&quot;</span>,</span>
+<span id="computation-01-01-cb58-5"><a href="#computation-01-01-cb58-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Percentage change&quot;</span></span>
+<span id="computation-01-01-cb58-6"><a href="#computation-01-01-cb58-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" loading="lazy" src="../computation-images/e1353e55a7fbccb1e99c0bc72cd8e798ea7f9ca46f0c32dc444095931f104dc0.png" class="img-fluid figure-img" width="1728" alt="实验 01「AR、MA 与 ARMA 模型识别」结果 1（图 12）" height="960" loading="eager" decoding="async"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>未来8个季度的点预测从<span class="math inline">\(-0.0519\)</span>逐步回到接近零的长期均值，第8步为<span class="math inline">\(0.0033\)</span>。95%预测区间逐渐稳定在约<span class="math inline">\([-0.72,0.73]\)</span>。这正是平稳ARMA模型的典型多步预测：当前冲击的影响逐步衰减，点预测回归长期均值，预测不确定性则接近过程的长期水平。</p>
+</section>
+</section>
+<section id="computation-01-01-三个实验的对照" class="level2">
+<h4 class="anchored" data-anchor-id="computation-01-01-三个实验的对照">三个实验的对照</h4>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 14%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>实验</th>
+<th>平稳化处理</th>
+<th style="text-align: right;">工作序列ADF <span class="math inline">\(p\)</span>值</th>
+<th>ACF形态</th>
+<th>PACF形态</th>
+<th>最终模型</th>
+<th style="text-align: right;">检验滞后阶数</th>
+<th style="text-align: right;">Ljung–Box <span class="math inline">\(p\)</span>值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>黄体生成素浓度</td>
+<td>不变换</td>
+<td style="text-align: right;">0.0462</td>
+<td>快速拖尾</td>
+<td>1阶后截尾</td>
+<td>AR(1)</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0.4050</td>
+</tr>
+<tr class="even">
+<td>尼罗河年流量</td>
+<td>一阶差分</td>
+<td style="text-align: right;">0.0100（报告下限）</td>
+<td>近似1阶截尾</td>
+<td>总体拖尾</td>
+<td>ARIMA(0,1,1)</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0.1459</td>
+</tr>
+<tr class="odd">
+<td>美国失业率季度变动</td>
+<td>不变换</td>
+<td style="text-align: right;">0.0100（报告下限）</td>
+<td>逐步衰减并有负相关尾部</td>
+<td>无清晰低阶截尾</td>
+<td>ARMA(1,1)</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">0.1115</td>
+</tr>
+</tbody>
+</table>
+<p>三个实验说明，ACF与PACF的“截尾”和“拖尾”是模型识别线索而不是机械规则。面对实际数据，应先用时间序列图和简单单位根检验确定工作序列，再根据ACF/PACF提出低阶模型，最后由残差图、残差ACF和Ljung–Box检验检查是否仍有系统性的线性相关。只有这三个环节彼此一致时，一个简单ARIMA模型才构成完整、可解释的分析结果。</p>
+</section></div></section></article></section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="time-series--wold-242ff695.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">14.6 平稳序列的Wold表示</span></a><a rel="next" href="time-series.html"><span class="section-turn-label"><span aria-hidden="true">→</span>返回</span><span class="section-turn-title">章首页</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

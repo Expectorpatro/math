@@ -3,7 +3,7 @@
 
   const modules = [
     "textbook-content-ui.js",
-    ...(document.querySelector(".computation-appendix")
+    ...(document.querySelector(".computation-case")
       ? ["computation-copy.js"]
       : []),
     "textbook-reading.js",

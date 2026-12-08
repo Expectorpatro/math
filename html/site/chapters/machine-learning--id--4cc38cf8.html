@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>15.7 神经网络</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/causal-inference.html" rel="next">
+<link href="../chapters/time-series.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta property="og:image:height" content="1691">
+<meta property="og:image:width" content="1921">
+<meta name="twitter:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="machine-learning.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/machine-learning.html"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-id--f33eee8e" href="#id--f33eee8e" data-scroll-target="#id--f33eee8e">15.7.1 模型学习</a><ul><li><a class="nav-link" id="toc-id--505a1ba5" href="#id--505a1ba5" data-scroll-target="#id--505a1ba5">15.7.1.1 梯度消失与梯度爆炸</a></li></ul></li><li><a class="nav-link" id="toc-id--00412c7d" href="#id--00412c7d" data-scroll-target="#id--00412c7d">15.7.2 序列网络</a><ul><li><a class="nav-link" id="toc-id--f147dfc6" href="#id--f147dfc6" data-scroll-target="#id--f147dfc6">15.7.2.1 循环神经网络</a></li><li><a class="nav-link" id="toc-id--302fc0c0" href="#id--302fc0c0" data-scroll-target="#id--302fc0c0">15.7.2.2 长短期记忆网络</a></li><li><a class="nav-link" id="toc-id--4bae4a6d" href="#id--4bae4a6d" data-scroll-target="#id--4bae4a6d">15.7.2.3 门控循环单元</a></li><li><a class="nav-link" id="toc-id--30bee42a" href="#id--30bee42a" data-scroll-target="#id--30bee42a">15.7.2.4 注意力机制</a></li></ul></li><li><a class="nav-link" id="toc-id--37a3cc83" href="#id--37a3cc83" data-scroll-target="#id--37a3cc83">15.7.3 图像网络</a><ul><li><a class="nav-link" id="toc-id--255a6582" href="#id--255a6582" data-scroll-target="#id--255a6582">15.7.3.1 卷积</a></li><li><a class="nav-link" id="toc-id--a660ade6" href="#id--a660ade6" data-scroll-target="#id--a660ade6">15.7.3.2 池化</a></li><li><a class="nav-link" id="toc-id--e2e93aca" href="#id--e2e93aca" data-scroll-target="#id--e2e93aca">15.7.3.3 填充</a></li><li><a class="nav-link" id="toc-id--6f86771e" href="#id--6f86771e" data-scroll-target="#id--6f86771e">15.7.3.4 卷积神经网络</a></li></ul></li><li><a class="nav-link" id="toc-id--df25f27e" href="#id--df25f27e" data-scroll-target="#id--df25f27e">15.7.4 深层神经网络的常用改进方法</a><ul><li><a class="nav-link" id="toc-id--30afe5e1" href="#id--30afe5e1" data-scroll-target="#id--30afe5e1">15.7.4.1 批归一化</a></li><li><a class="nav-link" id="toc-id--3574b9d1" href="#id--3574b9d1" data-scroll-target="#id--3574b9d1">15.7.4.2 层归一化</a></li><li><a class="nav-link" id="toc-id--4317f8f0" href="#id--4317f8f0" data-scroll-target="#id--4317f8f0">15.7.4.3 残差连接</a></li><li><a class="nav-link" id="toc-id--a4674df0" href="#id--a4674df0" data-scroll-target="#id--a4674df0">15.7.4.4 随机失活</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="machine-learning.html">返回章首页</a></p><section id="id--4cc38cf8" class="level2">
+<h2 class="anchored" data-anchor-id="id--4cc38cf8"><span class="header-section-number">15.7</span> 神经网络</h2>
+<div class="center">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../_tikz/tikz-c7cbc3d6e95c96c826ef.png" class="tikz-image img-fluid figure-img" style="width:92.0%" width="1921" height="1375" alt="TikZ 数学图示" loading="lazy" decoding="async"></p>
+<figcaption>image</figcaption>
+</figure>
+</div>
+</div>
+<div id="definition-15-31" class="definition theorem-block env-definition">
+<p><strong>Definition 15.31</strong>. 若映射<span class="math inline">\(f_\theta:\mathbb{R}^p\rightarrow\mathbb{R}^n\)</span>可以表示为若干仿射映射与逐元素非线性映射的复合： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlmX1x0aGV0YSh4KT1ccGhpXnsoTCl9XCFcY2lyYyBccGhpXnsoTC0xKX0gXGNpcmMgXGNkb3RzIFxjaXJjIFxwaGleeygxKX0oeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+f_\theta(x)=\phi^{(L)}\!\circ \phi^{(L-1)} \circ \cdots \circ \phi^{(1)}(x)
+\end{equation*}\]</span></p>
+<p>其中第<span class="math inline">\(l\)</span>层映射<span class="math inline">\(\phi^{(l)}:\mathbb{R}^{n_{l-1}}\to\mathbb{R}^{n_l}\)</span> 定义为: <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlccGhpXnsobCl9KHopPVxzaWdtYV57KGwpfVwhXGxlZnQoV157KGwpfXorYl57KGwpfVxyaWdodCksXHF1YWQgbD0xLDIsXGRvdHMsTApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\phi^{(l)}(z)=\sigma^{(l)}\!\left(W^{(l)}z+b^{(l)}\right),\quad l=1,2,\dots,L
+\end{equation*}\]</span></p>
+<p>这里：</p>
+<ul>
+<li><p><span class="math inline">\(W^{(l)}\in\mathbb{R}^{n_l\times n_{l-1}}\)</span> 为第 <span class="math inline">\(l\)</span> 层的权重矩阵，</p></li>
+<li><p><span class="math inline">\(b^{(l)}\in\mathbb{R}^{n_l}\)</span> 为偏置向量，</p></li>
+<li><p><span class="math inline">\(\sigma^{(l)}\)</span> 为逐元素作用的非线性函数，</p></li>
+<li><p><span class="math inline">\(\theta=\{W^{(l)},b^{(l)}\}_{l=1}^L\)</span> 为网络的全部可学习参数；</p></li>
+</ul>
+<p>则称<span class="math inline">\(f_\theta\)</span>为<a href="../chapters/glossary-n.html#term-NN" class="term" title="neural network, NN">神经网络<span class="term-english">（neural network, NN）</span></a>，<span class="math inline">\(\phi^{(l)}(z)\)</span>的每一个分量为<a href="../chapters/glossary-n.html#term-Neuron" class="term" title="neuron">神经元<span class="term-english">（neuron）</span></a>，非线性映射<span class="math inline">\(\sigma^{(l)}\)</span>被称之为<a href="../chapters/glossary-a.html#term-ActivationFunction" class="term" title="activation function">激活函数<span class="term-english">（activation function）</span></a>。当<span class="math inline">\(L&gt;2\)</span> 时，位于输入层与输出层之间的各层称为<a href="../chapters/glossary-h.html#term-HiddenLayer" class="term" title="hidden layer">隐藏层<span class="term-english">（hidden layer）</span></a>。</p>
+</div>
+<div id="note-15-18" class="note theorem-block env-note">
+<p><strong>note 15.18</strong>. 引入激活函数的原因有两点：</p>
+<ol type="1">
+<li><p>如果网络中所有层都是线性函数，则整个网络表示的是线性模型，增加深度不会提升表达能力（无论增加多少层，总能以一个线性映射来等价表示，即多层神经网络等价于一层）。</p></li>
+<li><p>引入非线性函数可以使得模型有能力拟合非线性函数。</p></li>
+</ol>
+</div>
+<p>下面给出一些常见的激活函数。</p>
+<div id="definition-15-32" class="definition theorem-block env-definition">
+<p><strong>Definition 15.32</strong>. 称函数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc2lnbWEoeCkgPSBcZnJhY3sxfXsxK1xleHAoLXgpfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sigma(x) = \frac{1}{1+\exp(-x)}
+\end{equation*}\]</span></p>
+<p>为<a href="../chapters/glossary-s.html#term-SigmoidFunction" class="term" title="sigmoid function">sigmoid函数<span class="term-english">（sigmoid function）</span></a>。</p>
+</div>
+<figure id="fig-15-18" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-6a7c1636fcd3ea509af8.png" class="tikz-image figure-img" style="width:92.0%" width="1921" height="1521" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.18</span> Sigmoid 激活函数<span class="math inline"><span class="math inline">\(\sigma(x)=\dfrac{1}{1+e^{-x}}\)</span></span>
+</figcaption>
+</figure>
+<div id="note-15-19" class="note theorem-block env-note">
+<p><strong>note 15.19</strong>. Sigmoid函数可以将神经网络最终输出的实数值转换到区间<span class="math inline">\((0,1)\)</span>内，因此可以将<span class="math inline">\(\sigma(x)\)</span>解释为样本属于正类的预测概率，而<span class="math inline">\(1-\sigma(x)\)</span>则表示样本属于负类的预测概率，从而可用于二分类任务。</p>
+</div>
+<div id="definition-15-33" class="definition theorem-block env-definition">
+<p><strong>Definition 15.33</strong>. 称函数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdGFuaCh4KT1cZnJhY3tlXnggLSBlXnsteH19e2VeeCArIGVeey14fX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tanh(x)=\frac{e^x - e^{-x}}{e^x + e^{-x}}
+\end{equation*}\]</span></p>
+<p>为<a href="../chapters/glossary-t.html#term-TanhFunction" class="term" title="tanh function">双曲正切函数<span class="term-english">（tanh function）</span></a>。</p>
+</div>
+<figure id="fig-15-19" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-a7ff63eed95e5dbd98fb.png" class="tikz-image figure-img" style="width:92.0%" width="1921" height="1397" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.19</span> Tanh 激活函数 <span class="math inline">tanh (<em>x</em>)</span>
+</figcaption>
+</figure>
+<div id="definition-15-34" class="definition theorem-block env-definition">
+<p><strong>Definition 15.34</strong>. 称函数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc2lnbWEoeCk9XG1heCgwLHgpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sigma(x)=\max(0,x)
+\end{equation*}\]</span></p>
+<p>为<a href="../chapters/glossary-r.html#term-ReLU" class="term" title="rectified linear unit, ReLU">整流线型单元<span class="term-english">（rectified linear unit, ReLU）</span></a>。</p>
+</div>
+<figure id="fig-15-20" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-d04c560f54584ad60305.png" class="tikz-image figure-img" style="width:92.0%" width="1921" height="1436" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.20</span> ReLU 激活函数 <span class="math inline"><em>σ</em>(<em>x</em>) = max (0, <em>x</em>)</span>
+</figcaption>
+</figure>
+<div id="definition-15-35" class="definition theorem-block env-definition">
+<p><strong>Definition 15.35</strong>. 称函数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc2lnbWEoeCk9CgkJXGJlZ2lue2Nhc2VzfQoJCQl4LCYgeD4wIFxcCgkJCVxhbHBoYSB4LCAmIHhcbGVxc2xhbnQgMAoJCVxlbmR7Y2FzZXN9CgkJXHF1YWQgKFxhbHBoYT4wIFx0ZXh0e+S4uui+g+Wwj+W4uOaVsH0pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sigma(x)=
+\begin{cases}
+x,&amp; x&gt;0 \\
+\alpha x, &amp; x\leqslant 0
+\end{cases}
+\quad (\alpha&gt;0 \text{为较小常数})
+\end{equation*}\]</span></p>
+<p>为<a href="../chapters/glossary-l.html#term-LeakyRectifiedLinearUnit" class="term" title="leaky ReLU">泄漏整流线性单元<span class="term-english">（leaky ReLU）</span></a>。</p>
+</div>
+<figure id="fig-15-21" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-3b253f4c4e9f37428fca.png" class="tikz-image figure-img" style="width:92.0%" width="1921" height="1431" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.21</span> Leaky ReLU 激活函数（<span class="math inline"><em>α</em> = 0.1</span>）
+</figcaption>
+</figure>
+<div id="definition-15-36" class="definition theorem-block env-definition">
+<p><strong>Definition 15.36</strong>. 称函数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc2lnbWEoeCk9CgkJXGJlZ2lue2Nhc2VzfQoJCQl4LCAmIHg+MCBcXAoJCQlcYWxwaGEoZV54LTEpLCAmIHhcbGVxc2xhbnQgMAoJCVxlbmR7Y2FzZXN9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sigma(x)=
+\begin{cases}
+x, &amp; x&gt;0 \\
+\alpha(e^x-1), &amp; x\leqslant 0
+\end{cases}
+\end{equation*}\]</span></p>
+<p>为<a href="../chapters/glossary-e.html#term-ELU" class="term" title="Exponential Linear Unit, ELU">指数线性单元<span class="term-english">（Exponential Linear Unit, ELU）</span></a>。</p>
+</div>
+<figure id="fig-15-22" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-f0dd9a50b6f150d37638.png" class="tikz-image figure-img" style="width:92.0%" width="1921" height="1510" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.22</span> ELU 激活函数（<span class="math inline"><em>α</em> = 1</span>）
+</figcaption>
+</figure>
+<div id="definition-15-37" class="definition theorem-block env-definition">
+<p><strong>Definition 15.37</strong>. 设输入向量<span class="math inline">\(x=(x_1, x_2, \dots, x_{n})^{\top}\)</span>，称映射： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc2lnbWEoeClfaT1cZnJhY3tlXnt4X2l9fXtcc3VtXGxpbWl0c197aj0xfV5uZV57eF9qfX0sIFxxdWFkIGk9MSxcZG90cyxuClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sigma(x)_i=\frac{e^{x_i}}{\sum\limits_{j=1}^ne^{x_j}}, \quad i=1,\dots,n
+\end{equation*}\]</span></p>
+<p>为<a href="../chapters/glossary-s.html#term-SoftmaxFunction" class="term" title="softmax function">softmax函数<span class="term-english">（softmax function）</span></a>。</p>
+</div>
+<div id="note-15-20" class="note theorem-block env-note">
+<p><strong>note 15.20</strong>. Softmax函数可以将神经网络最终输出的实数向量转换为概率向量<span class="math inline">\(\sigma(x)\)</span>，其中每个分量均非负且满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tpPTF9Xm5cc2lnbWEoeClfaT0xClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{i=1}^n\sigma(x)_i=1
+\end{equation*}\]</span></p>
+<p>因此，<span class="math inline">\(\sigma(x)_i\)</span>可以解释为样本属于第<span class="math inline">\(i\)</span>个类别的预测概率，从而可用于多分类任务。</p>
+</div>
+<div id="note-15-21" class="note theorem-block env-note">
+<p><strong>note 15.21</strong>. 在实际计算中，直接按照Softmax函数的定义进行计算可能会遇到数值稳定性问题。当输入分量较大时，指数函数<span class="math inline">\(e^{x_i}\)</span>的计算结果可能超过浮点数能够表示的最大值，从而发生上溢。当所有输入分量均为绝对值较大的负数时，各指数项<span class="math inline">\(e^{x_i}\)</span>又可能因过于接近零而发生下溢，被舍入为零，使得分母<span class="math inline">\(\sum\limits_{j=1}^ne^{x_j}\)</span>变为零，最终出现除零的情况。</p>
+<p>为了解决这一问题，可以利用Softmax函数的平移不变性。对于任意的常数<span class="math inline">\(c\in\mathbb{R}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc2lnbWEoeCtjXG1hdGhiZnsxfSlfaT1cZnJhY3tcZXhwKHhfaStjKX17XHN1bVxsaW1pdHNfe2o9MX1eblxleHAoeF9qK2MpfT1cZnJhY3tlXmNlXnt4X2l9fXtlXmNcc3VtXGxpbWl0c197aj0xfV5uZV57eF9qfX09XHNpZ21hKHgpX2kKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sigma(x+c\mathbf{1})_i=\frac{\exp(x_i+c)}{\sum\limits_{j=1}^n\exp(x_j+c)}=\frac{e^ce^{x_i}}{e^c\sum\limits_{j=1}^ne^{x_j}}=\sigma(x)_i
+\end{equation*}\]</span></p>
+<p>即对输入向量的所有分量加上相同的常数，并不会改变Softmax函数的输出。利用这一性质，可以得到数值稳定的计算形式： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc2lnbWEoeClfaT1cZnJhY3tcZXhwKHhfaS1tKX17XHN1bVxsaW1pdHNfe2o9MX1eblxleHAoeF9qLW0pfSxccXVhZCBtPVxtYXhfezFcbGVxc2xhbnQgalxsZXFzbGFudCBufXhfagpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sigma(x)_i=\frac{\exp(x_i-m)}{\sum\limits_{j=1}^n\exp(x_j-m)},\quad m=\max_{1\leqslant j\leqslant n}x_j
+\end{equation*}\]</span></p>
+<p>经过上述变换，所有指数函数的输入均不大于零，因此其输出位于<span class="math inline">\((0,1]\)</span>之间，避免了指数运算的上溢。同时，由于至少存在一个分量满足<span class="math inline">\(x_j-m=0\)</span>，因此分母满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkxXGxlcXNsYW50XHN1bV97aj0xfV5uXGV4cCh4X2otbSlcbGVxc2xhbnQgbgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+1\leqslant\sum_{j=1}^n\exp(x_j-m)\leqslant n
+\end{equation*}\]</span></p>
+<p>从而避免了所有指数项同时下溢为零而导致的除零问题。</p>
+<p>此外，在分类任务中，Softmax函数通常需要与对数运算结合使用（交叉熵损失），此时即使使用前面介绍的数值稳定形式计算Softmax，直接对其输出取对数仍然可能产生数值问题。这是因为当某个类别的预测概率极小时，相应的指数运算可能发生下溢，使得计算得到的概率被舍入为零，而对零取对数将产生负无穷。</p>
+<p>为了解决这一问题，可以不显式计算Softmax的输出，而是直接计算其对数形式。根据对数运算法则可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbG9nXHNpZ21hKHgpX2k9XGxvZ1xsZWZ0KFxmcmFje2Vee3hfaX19e1xzdW1cbGltaXRzX3tqPTF9Xm5lXnt4X2p9fVxyaWdodCk9eF9pLVxsb2dcbGVmdChcc3VtXGxpbWl0c197aj0xfV5uZV57eF9qfVxyaWdodCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\log\sigma(x)_i=\log\left(\frac{e^{x_i}}{\sum\limits_{j=1}^ne^{x_j}}\right)=x_i-\log\left(\sum\limits_{j=1}^ne^{x_j}\right)
+\end{equation*}\]</span></p>
+<p>这便解决了分子指数运算造成数值下溢的问题。然而分母中的指数求和仍然可能发生上溢或下溢，因此还需要结合前面介绍的平移不变性。令<span class="math inline">\(m=\max\limits_{1\leqslant j\leqslant n}x_j\)</span>，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbG9nXGxlZnQoXHN1bV97aj0xfV5uZV57eF9qfVxyaWdodCk9XGxvZ1xsZWZ0KGVebVxzdW1fe2o9MX1ebmVee3hfai1tfVxyaWdodCk9bStcbG9nXGxlZnQoXHN1bV97aj0xfV5uZV57eF9qLW19XHJpZ2h0KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\log\left(\sum_{j=1}^ne^{x_j}\right)=\log\left(e^m\sum_{j=1}^ne^{x_j-m}\right)=m+\log\left(\sum_{j=1}^ne^{x_j-m}\right)
+\end{equation*}\]</span></p>
+<p>将其代入即可得到数值稳定的Log-Softmax计算公式： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbG9nXHNpZ21hKHgpX2k9eF9pLW0tXGxvZ1xsZWZ0KFxzdW1fe2o9MX1ebmVee3hfai1tfVxyaWdodCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\log\sigma(x)_i=x_i-m-\log\left(\sum_{j=1}^ne^{x_j-m}\right)
+\end{equation*}\]</span></p>
+</div>
+<section id="id--f33eee8e" class="level3">
+<h3 class="anchored" data-anchor-id="id--f33eee8e"><span class="header-section-number">15.7.1</span> 模型学习</h3>
+<p>神经网络以经验风险<span class="math inline">\(\hat{R}(\theta)\)</span>为训练目标，并利用<a href="convex--id--346e764a.html#method-GradientDescent-94d8e324" class="textbook-cross-reference" data-reference-key="method:GradientDescent" data-reference-kind="ref+label" data-reference-title="方法 8.1">方法 8.1</a>反复更新模型参数。然而，在实际训练中，通常并不使用全部训练样本计算每次参数更新所需的梯度，而是利用部分样本对经验风险的梯度进行估计。一方面，使用全部训练样本不仅使单次参数更新的计算代价较高，而且由于梯度缺乏随机扰动，在非凸目标函数的鞍点或平坦区域附近可能进展缓慢。另一方面，使用过少的训练样本会使梯度估计具有较大的方差，导致参数更新产生较大的波动，同时也难以充分利用硬件的并行计算能力。因此，神经网络训练通常采用<a href="../chapters/glossary-m.html#term-MinibatchGradientDescent" class="term" title="mini-batch gradient descent">小批量梯度下降<span class="term-english">（mini-batch gradient descent）</span></a>，即在每次参数更新时使用适当数量的训练样本估计经验风险的梯度。</p>
+<div id="definition-15-38" class="definition theorem-block env-definition">
+<p><strong>Definition 15.38</strong>. 设训练集为<span class="math inline">\(\mathcal{D}=\{(x_i,y_i)\}_{i=1}^n\)</span>。在一次参数更新中，用于计算经验风险的样本集合<span class="math inline">\(\mathcal{B}\subseteq\mathcal{D}\)</span>称为一个<a href="../chapters/glossary-b.html#term-Batch" class="term" title="batch">批<span class="term-english">（batch）</span></a>，其样本数量<span class="math inline">\(|\mathcal{B}|\)</span>称为<a href="../chapters/glossary-b.html#term-BatchSize" class="term" title="batch size">批大小<span class="term-english">（batch size）</span></a>。</p>
+</div>
+<div id="definition-15-39" class="definition theorem-block env-definition">
+<p><strong>Definition 15.39</strong>. 将训练集排列并依次划分为不交的样本集： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbWF0aGNhbHtEfT1cbWF0aGNhbHtCfV97ZTF9XGN1cFxtYXRoY2Fse0J9X3tlMn1cY3VwXGNkb3RzXGN1cFxtYXRoY2Fse0J9X3tlTX0sXHF1YWQgTT1cbGVmdFxsY2VpbFxmcmFje259e0J9XHJpZ2h0XHJjZWlsClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathcal{D}=\mathcal{B}_{e1}\cup\mathcal{B}_{e2}\cup\cdots\cup\mathcal{B}_{eM},\quad M=\left\lceil\frac{n}{B}\right\rceil
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(|\mathcal{B}_{er}|=B,\;i=1,2,\dots,M-1\)</span>。依次使用这些批完成参数更新，使每个训练样本恰好被使用一次的过程称为一个<a href="../chapters/glossary-e.html#term-Epoch" class="term" title="epoch">轮<span class="term-english">（epoch）</span></a>，下标<span class="math inline">\(e\)</span>表示轮数。</p>
+</div>
+<p>通常，仅遍历一次训练集不足以完成模型的训练，因此神经网络的训练往往持续多个轮次。在每一轮开始时，重新随机排列训练样本并进行分批，使不同轮次中的批具有不同的样本组合，随后在上一轮所得参数的基础上继续更新。</p>
+<p>批大小与训练轮数是神经网络训练中的两个重要参数。批大小过小会导致梯度估计的随机波动较大，而批大小过大则会增加单次更新的计算代价。训练轮数过少可能导致模型欠拟合，而过多则可能导致过拟合。</p>
+<section id="id--505a1ba5" class="level4">
+<h4 class="anchored" data-anchor-id="id--505a1ba5"><span class="header-section-number">15.7.1.1</span> 梯度消失与梯度爆炸</h4>
+<p>神经网络参数的梯度需要根据链式法则由输出层向输入层逐层传递。由于这一过程包含许多导数的连续相乘，当其中大多数因子的绝对值小于<span class="math inline">\(1\)</span>时，连乘结果会随着网络深度迅速缩小；当其中许多因子的绝对值大于<span class="math inline">\(1\)</span>时，连乘结果则可能迅速增大。前一种现象称为<a href="../chapters/glossary-v.html#term-VanishingGradient" class="term" title="vanishing gradient">梯度消失<span class="term-english">（vanishing gradient）</span></a>，后一种现象称为<a href="../chapters/glossary-e.html#term-ExplodingGradient" class="term" title="exploding gradient">梯度爆炸<span class="term-english">（exploding gradient）</span></a>。</p>
+<p>发生梯度消失时，靠近输入端的网络层得到的梯度接近<span class="math inline">\(0\)</span>，相应参数在每次迭代中几乎不发生变化。于是这些层的学习速度远慢于靠近输出端的网络层，严重时即使继续增加训练轮数也难以得到有效更新。随着网络深度增加，更多网络层可能处于这种近似停止学习的状态，使增加深度无法带来预期的表达能力。</p>
+<p>发生梯度爆炸时，部分参数的梯度范数会变得很大，使一次迭代产生过大的参数变化。此时经验风险可能在迭代过程中剧烈波动，参数序列可能偏离原有的下降区域，严重时甚至无法收敛。</p>
+<p>因此，梯度消失主要表现为参数更新过慢，而梯度爆炸主要表现为参数更新幅度失去控制。</p>
+<p>预防梯度消失或梯度爆炸，首先应当选择导数不易接近<span class="math inline">\(0\)</span>且不会过大的激活函数。Sigmoid函数和双曲正切函数在当<span class="math inline">\(|x|\)</span>较大时导数都接近<span class="math inline">\(0\)</span>，因此在深层网络的隐藏层中反复使用这类激活函数会增大梯度消失的可能性。对于梯度爆炸，还可以在参数更新前限制梯度的整体大小。</p>
+<div id="definition-15-40" class="definition theorem-block env-definition">
+<p><strong>Definition 15.40</strong>. 将关于全部参数的梯度依次排列为向量<span class="math inline">\(g\)</span>。给定阈值<span class="math inline">\(c&gt;0\)</span>，定义按整体范数进行的<a href="../chapters/glossary-g.html#term-GradientClipping" class="term" title="gradient clipping">梯度裁剪<span class="term-english">（gradient clipping）</span></a>为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le2NsaXB9X2MoZyk9CgkJXGJlZ2lue2Nhc2VzfQoJCQlnLCZ8fGd8fFxsZXFzbGFudCBjIFxcCgkJCVxkZnJhY3tjfXt8fGd8fH1nLCZ8fGd8fD5jCgkJXGVuZHtjYXNlc30KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{clip}_c(g)=
+\begin{cases}
+g,&amp;||g||\leqslant c \\
+\dfrac{c}{||g||}g,&amp;||g||&gt;c
+\end{cases}
+\end{equation*}\]</span></p>
+</div>
+<p>经过裁剪后总有<span class="math inline">\(||\operatorname{clip}_c(g)||\leqslant c\)</span>，并且当<span class="math inline">\(||g||&gt;c\)</span>时上述方法只缩小梯度长度而不改变其方向。</p>
+</section>
+</section>
+<section id="id--00412c7d" class="level3">
+<h3 class="anchored" data-anchor-id="id--00412c7d"><span class="header-section-number">15.7.2</span> 序列网络</h3>
+<p>在许多预测问题中，一个样本所包含的信息并非集中在单个观测中，而是沿着某种顺序逐步展开。例如，文本的含义随着词语依次出现而逐渐形成，语音信号需要结合前后时刻的变化加以识别，患者的健康状态也常常需要根据一系列按时间记录的检查结果进行判断。因此，这类预测问题的输入不应被视为彼此独立的一组向量，而应被视为一个具有内部顺序的整体。</p>
+<div id="definition-15-41" class="definition theorem-block env-definition">
+<p><strong>Definition 15.41</strong>. 设<span class="math inline">\(T\in\mathbb{N}^+\)</span>。称有序向量组： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X3sxOlR9PSh4XzEsIHhfMiwgXGRvdHMsIHhfe1R9KSxccXVhZCB4X3RcaW5cbWF0aGJie1J9XnAsXHF1YWQgdD0xLDIsXGRvdHMsVApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_{1:T}=(x_1, x_2, \dots, x_{T}),\quad x_t\in\mathbb{R}^p,\quad t=1,2,\dots,T
+\end{equation*}\]</span></p>
+<p>为长度为<span class="math inline">\(T\)</span>的<a href="../chapters/glossary-s.html#term-SequenceData" class="term" title="sequence">序列<span class="term-english">（sequence）</span></a>，其中<span class="math inline">\(t\)</span>为<a href="../chapters/glossary-t.html#term-TimeStep" class="term" title="time step">时间步<span class="term-english">（time step）</span></a>索引，<span class="math inline">\(x_t\)</span>表示第<span class="math inline">\(t\)</span>个时间步的观测向量。</p>
+</div>
+<p>本节考虑序列到单值输出的任务，即将整个输入序列<span class="math inline">\(x_{1:T}\)</span>映射为单个输出<span class="math inline">\(y\)</span>，其中<span class="math inline">\(y\)</span>可以是离散的类别标签，也可以是连续的数值。与前文通常以单个特征向量作为输入的神经网络不同，此时一个样本由<span class="math inline">\(T\)</span>个<span class="math inline">\(p\)</span>维向量组成，可以表示为一个<span class="math inline">\(T\times p\)</span>的矩阵。虽然可以将其展平为一个向量后输入普通的前馈神经网络，但这种方式并未显式利用序列内部的顺序结构。</p>
+<p>为了在预测中体现输入序列的先后顺序，一种自然的建模思路是让网络按照<span class="math inline">\(x_1, x_2, \dots, x_{T}\)</span>的顺序依次处理各个观测。在这一过程中，模型维护一个随时间步不断更新的内部状态：每读入一个新的观测，便结合当前观测与此前形成的状态更新这一内部状态，使历史信息能够沿序列逐步传递，并最终利用这一状态对整个序列进行预测。</p>
+<div id="definition-15-42" class="definition theorem-block env-definition">
+<p><strong>Definition 15.42</strong>. 设映射<span class="math inline">\(f_\theta:\mathbb{R}^p\times\mathbb{R}^d\to\mathbb{R}^d\)</span>，给定初始状态<span class="math inline">\(h_0\in\mathbb{R}^d\)</span>。对于输入序列<span class="math inline">\(x_1, x_2, \dots, x_{T}\)</span>，递推定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQloX3Q9Zl9cdGhldGEoeF90LGhfe3QtMX0pLFxxdWFkIHQ9MSwyLFxkb3RzLFQKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+h_t=f_\theta(x_t,h_{t-1}),\quad t=1,2,\dots,T
+\end{equation*}\]</span></p>
+<p>称<span class="math inline">\(h_t\)</span>为模型在第<span class="math inline">\(t\)</span>个时间步的<a href="../chapters/glossary-h.html#term-HiddenState" class="term" title="hidden state">隐藏状态<span class="term-english">（hidden state）</span></a>。</p>
+</div>
+<p>隐藏状态<span class="math inline">\(h_t\)</span>可以看作模型在处理完<span class="math inline">\(x_1, x_2, \dots, x_{T}\)</span>后形成的内部表示。它并不是对全部历史输入的逐项存储，而是通过递推映射<span class="math inline">\(f_\theta\)</span>对历史信息进行压缩和整合，从中保留对当前任务有用的信息。因此，在处理完整个输入序列后，可以将最终隐藏状态<span class="math inline">\(h_T\)</span>视为模型对整个序列所提取的信息表示，并在此基础上进行预测。例如将<span class="math inline">\(h_T\)</span>输入到一个一般的神经网络<span class="math inline">\(g\)</span>中去得到<span class="math inline">\(\hat{y}=g(h_T)\)</span>。</p>
+<p>初始状态<span class="math inline">\(h_0\)</span>通常取为<span class="math inline">\(\mathbf{0}\)</span>，也可以作为模型参数进行学习。由于在所有时间步中使用的是同一个映射<span class="math inline">\(f_\theta\)</span>，模型的参数数量不会随序列长度<span class="math inline">\(T\)</span>增加，并且同一模型可以递推处理不同长度的输入序列。</p>
+<div id="note-15-22" class="note theorem-block env-note">
+<p><strong>note 15.22</strong>. 在这一统一表示下，序列网络的核心在于如何构造状态更新映射<span class="math inline">\(f_\theta\)</span>。不同的序列网络本质上对应于<span class="math inline">\(f_\theta\)</span>的不同参数化方式。</p>
+</div>
+<section id="id--f147dfc6" class="level4">
+<h4 class="anchored" data-anchor-id="id--f147dfc6"><span class="header-section-number">15.7.2.1</span> 循环神经网络</h4>
+<div id="definition-15-43" class="definition theorem-block env-definition">
+<p><strong>Definition 15.43</strong>. 设输入维数为<span class="math inline">\(p\)</span>，隐藏状态维数为<span class="math inline">\(d\)</span>，给定： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlXX3hcaW5cbWF0aGJie1J9XntkXHRpbWVzIHB9LFxxdWFkIFdfaFxpblxtYXRoYmJ7Un1ee2RcdGltZXMgZH0sXHF1YWQgYlxpblxtYXRoYmJ7Un1eZApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+W_x\in\mathbb{R}^{d\times p},\quad W_h\in\mathbb{R}^{d\times d},\quad b\in\mathbb{R}^d
+\end{equation*}\]</span></p>
+<p>则第<span class="math inline">\(t\)</span>个时间步的隐藏状态定义为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQloX3Q9XHBoaShXX3h4X3QrV19oaF97dC0xfStiKSxccXVhZCB0PTEsMixcZG90cyxUClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+h_t=\phi(W_xx_t+W_hh_{t-1}+b),\quad t=1,2,\dots,T
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\phi\)</span>为逐元素作用的激活函数，初始状态<span class="math inline">\(h_0\)</span>为给定向量。由上式定义的序列映射称为<a href="../chapters/glossary-r.html#term-RNN" class="term" title="recurrent neural network, RNN">循环神经网络<span class="term-english">（recurrent neural network, RNN）</span></a>。</p>
+</div>
+<p>在这一状态更新式中，<span class="math inline">\(W_xx_t\)</span>提取当前输入的信息，<span class="math inline">\(W_hh_{t-1}\)</span>将上一时间步形成的历史状态传递到当前时间步。</p>
+<p>为了逐层提取序列特征，可以将多个RNN沿网络深度方向堆叠。第<span class="math inline">\(l\)</span>层第<span class="math inline">\(t\)</span>个时间步的输入为第<span class="math inline">\(l-1\)</span>层第<span class="math inline">\(t\)</span>个时间步计算出的隐藏状态。</p>
+<figure id="fig-15-23" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-0ba5761227e94e9e60a9.png" class="tikz-image figure-img" style="width:92.0%" width="2740" height="1116" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.23</span> 多层循环神经网络结构示意图
+</figcaption>
+</figure>
+<div id="algorithm-15-9" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 15.9</span> <span class="algorithm-title">Forward Propagation of a Multi-layer RNN</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> Input sequence <span class="math inline">\(\{x_t^{(1)}\}_{t=1}^T\)</span>, parameters <span class="math inline">\(\{W_h^{(l)}, W_x^{(l)}, b^{(l)}\}_{l=1}^{L}\)</span>, activation functions <span class="math inline">\(\phi(\cdot)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> Hidden states <span class="math inline">\(\{h_t^{(L)}\}_{t=1}^{T}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="1">
+<p>Initialize hidden states <span class="math inline">\(h_0^{(l)} = \mathbf{0}\)</span> for all <span class="math inline">\(l = 1,\dots,L\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-0" data-depth="0" data-line="2">
+<p><strong>for</strong> <span class="math inline">\(t = 1\)</span> <strong>to</strong> <span class="math inline">\(T\)</span> <strong>do</strong> <em>（Iterate over time steps）</em></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-1" data-depth="1" data-line="3">
+<p><strong>for</strong> <span class="math inline">\(l= 1\)</span> <strong>to</strong> <span class="math inline">\(L\)</span> <strong>do</strong> <em>（Iterate over layers）</em></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-2" data-depth="2" data-line="4">
+<p><strong>if</strong> <span class="math inline">\(l\ne1\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-3" data-depth="3" data-line="5">
+<p><span class="math inline">\(x_t^{(l)} \gets h_t^{(l-1)}\)</span> <em>（Output of previous layer as current input）</em></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-2" data-depth="2" data-line="6">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="7">
+<p><span class="math inline">\(h_t^{(l)}\gets\phi\left(W_h^{(l)}h_{t-1}^{(l)}+W_x^{(l)}x_t^{(l)}+b^{(l)}\right)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-1" data-depth="1" data-line="8">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-0" data-depth="0" data-line="9">
+<p><strong>end for</strong></p>
+</div>
+</div>
+</div>
+</section>
+<section id="id--302fc0c0" class="level4">
+<h4 class="anchored" data-anchor-id="id--302fc0c0"><span class="header-section-number">15.7.2.2</span> 长短期记忆网络</h4>
+<p>对于RNN而言，隐藏状态按照： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWhfdD1ccGhpKFdfeHhfdCtXX2hoX3t0LTF9K2IpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+h_t=\phi(W_xx_t+W_hh_{t-1}+b)
+\end{equation*}\]</span></p>
+<p>进行递推。历史信息在传递到下一时间步时，必须经过一次新的非线性变换。随着时间步不断推进，历史信息需要反复经过这样的变换，即使其中某些信息仍然重要且无需更新，也无法直接保留，而是不断受到后续状态更新的影响。理想的状态递推应当允许模型根据当前的信息，自主决定是否更新已有记忆。</p>
+<p>即使较早时间步的信息能够传递至后续状态，模型仍然需要通过反向传播学习这些信息与最终预测之间的依赖关系，并据此调整参数。记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCURfdD1cb3BlcmF0b3JuYW1le2RpYWd9XHtccGhpJyh6X3t0MX0pLFxwaGknKHpfe3QyfSksXGRvdHMsXHBoaScoel97dGR9KVx9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+D_t=\operatorname{diag}\{\phi'(z_{t1}),\phi'(z_{t2}),\dots,\phi'(z_{td})\}
+\end{equation*}\]</span></p>
+<p>由<a href="calculus--id--c28531d5.html#prop-FrechetDifferential-9f3018f4" class="textbook-cross-reference" data-reference-key="prop:FrechetDifferential" data-reference-kind="ref+label" data-reference-title="性质 4.1.1" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 4.1.1(6)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxmcmFje1xwYXJ0aWFsIEx9e1xwYXJ0aWFsIGhfdH09XGxlZnQoXHByb2Rfe3M9dCsxfV57VH1XX2heXHRvcCBEX3NccmlnaHQpXGZyYWN7XHBhcnRpYWwgTH17XHBhcnRpYWwgaF9UfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\partial L}{\partial h_t}=\left(\prod_{s=t+1}^{T}W_h^\top D_s\right)\frac{\partial L}{\partial h_T}
+\end{equation*}\]</span></p>
+<p>当<span class="math inline">\(t=T\)</span>时约定空乘积为单位矩阵。可以看到，较早时间步的隐藏状态梯度需要经过矩阵连乘，随着时间间隔<span class="math inline">\(T-t\)</span>增大，连乘矩阵的数量会不断增加。如果这些矩阵在相关方向上持续产生收缩，较早时间步的梯度贡献便可能迅速衰减，使模型难以通过参数更新学习较早时间步的信息与最终预测之间的依赖关系；反之，如果连乘过程在某些方向上持续放大梯度，则可能出现梯度爆炸，导致训练过程不稳定。</p>
+<p>为缓解上述问题，可以考虑改变隐藏状态的更新方式，使历史信息不必在每个时间步都经过重新变换，而是直接保留已有状态，并在此基础上进行必要的更新，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWhfdD1oX3t0LTF9K3VfdCxccXVhZCB1X3Q9Rih4X3QsaF97dC0xfSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+h_t=h_{t-1}+u_t,\quad u_t=F(x_t,h_{t-1})
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(u_t\)</span>表示当前时间步对已有状态的更新。当<span class="math inline">\(u_t=0\)</span>时，便有<span class="math inline">\(h_t=h_{t-1}\)</span>，历史信息可以不经改变地传递至下一时间步。另一方面，由<a href="calculus--id--c28531d5.html#prop-FrechetDifferential-9f3018f4" class="textbook-cross-reference" data-reference-key="prop:FrechetDifferential" data-reference-kind="ref+label" data-reference-title="性质 4.1.1" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 4.1.1(6)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxmcmFje1xwYXJ0aWFsIEx9e1xwYXJ0aWFsIGhfe3QtMX19PVxsZWZ0KEkrXGZyYWN7XHBhcnRpYWwgdV90fXtccGFydGlhbCBoX3t0LTF9fVxyaWdodCleXHRvcFxmcmFje1xwYXJ0aWFsIEx9e1xwYXJ0aWFsIGhfdH09XGZyYWN7XHBhcnRpYWwgTH17XHBhcnRpYWwgaF90fStcbGVmdChcZnJhY3tccGFydGlhbCB1X3R9e1xwYXJ0aWFsIGhfe3QtMX19XHJpZ2h0KV5cdG9wXGZyYWN7XHBhcnRpYWwgTH17XHBhcnRpYWwgaF90fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\partial L}{\partial h_{t-1}}=\left(I+\frac{\partial u_t}{\partial h_{t-1}}\right)^\top\frac{\partial L}{\partial h_t}=\frac{\partial L}{\partial h_t}+\left(\frac{\partial u_t}{\partial h_{t-1}}\right)^\top\frac{\partial L}{\partial h_t}
+\end{equation*}\]</span></p>
+<p>此时梯度中包含直接传递的<span class="math inline">\(\dfrac{\partial L}{\partial h_t}\)</span>。当更新项对已有状态的依赖较弱时，梯度便可以近似保持不变地向前传播，从而缓解长期依赖学习中的梯度消失问题。</p>
+<p><a href="../chapters/glossary-l.html#term-LSTM" class="term" title="long short-term memory, LSTM">长短期记忆网络<span class="term-english">（long short-term memory, LSTM）</span></a>利用上述加性更新的思路设计了新的状态递推结构，在隐藏状态<span class="math inline">\(h_t\)</span>之外引入<a href="../chapters/glossary-c.html#term-CellState" class="term" title="cell state">细胞状态<span class="term-english">（cell state）</span></a><span class="math inline">\(\;c_t\in\mathbb{R}^d\)</span>，通过细胞状态的加性更新为历史信息提供一条相对直接的传递路径。在此基础上，LSTM进一步引入<a href="../chapters/glossary-g.html#term-Gate" class="term" title="gate">门<span class="term-english">（gate）</span></a>，即由当前输入<span class="math inline">\(x_t\)</span>和上一时间步隐藏状态<span class="math inline">\(h_{t-1}\)</span>共同决定、各分量取值位于<span class="math inline">\((0,1)\)</span>的权重向量。通过将门与记忆向量逐分量相乘，模型可以控制各分量的信息保留比例：权重接近<span class="math inline">\(1\)</span>表示几乎完全保留，接近<span class="math inline">\(0\)</span>表示几乎完全遗忘，从而实现对历史信息的选择性保留与新信息的引入。</p>
+<p>将上一时间步的隐藏状态与当前输入拼接为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXFfdD1baF97dC0xfTt4X3RdXGluXG1hdGhiYntSfV57ZCtwfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+q_t=[h_{t-1};x_t]\in\mathbb{R}^{d+p}
+\end{equation*}\]</span></p>
+<p>其中分号表示按分量纵向拼接。给定权重矩阵： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVdfZixXX2ksV19jLFdfb1xpblxtYXRoYmJ7Un1ee2RcdGltZXMoZCtwKX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+W_f,W_i,W_c,W_o\in\mathbb{R}^{d\times(d+p)}
+\end{equation*}\]</span></p>
+<p>和偏置<span class="math inline">\(b_f,b_i,b_c,b_o\in\mathbb{R}^d\)</span>，LSTM按照下列顺序更新状态。递推开始前还需给定初始隐藏状态<span class="math inline">\(h_0\)</span>和初始细胞状态<span class="math inline">\(c_0\)</span>。</p>
+<p>首先计算<strong>遗忘门</strong>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWZfdD1cc2lnbWEoV19mcV90K2JfZikKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+f_t=\sigma(W_fq_t+b_f)
+\end{equation*}\]</span></p>
+<p>Sigmoid函数逐分量将结果映射到<span class="math inline">\((0,1)\)</span>。<span class="math inline">\(f_t\)</span>的某一分量越接近<span class="math inline">\(1\)</span>，相应的旧细胞状态越多地被保留；越接近<span class="math inline">\(0\)</span>，相应信息越多地被遗忘。</p>
+<p>随后计算<strong>输入门</strong>和<strong>候选细胞状态</strong>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCWlfdCY9XHNpZ21hKFdfaXFfdCtiX2kpIFxcCglcd2lkZXRpbGRle2N9X3QmPVx0YW5oKFdfY3FfdCtiX2MpClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+i_t&amp;=\sigma(W_iq_t+b_i) \\
+\widetilde{c}_t&amp;=\tanh(W_cq_t+b_c)
+\end{align*}\]</span></p>
+<p>输入门<span class="math inline">\(i_t\)</span>决定候选信息中有多少可以写入细胞状态，候选状态<span class="math inline">\(\widetilde{c}_t\)</span>则给出根据当前输入和上一隐藏状态形成的新信息。由遗忘门和输入门共同更新细胞状态： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWNfdD1mX3Rcb2RvdCBjX3t0LTF9K2lfdFxvZG90XHdpZGV0aWxkZXtjfV90ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+c_t=f_t\odot c_{t-1}+i_t\odot\widetilde{c}_t
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\odot\)</span>表示Hadamard乘积。第一项表示从旧细胞状态中保留的信息，第二项表示写入的新信息。</p>
+<p>最后计算<strong>输出门</strong>与隐藏状态： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCW9fdCY9XHNpZ21hKFdfb3FfdCtiX28pIFxcCgloX3QmPW9fdFxvZG90XHRhbmgoY190KQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+o_t&amp;=\sigma(W_oq_t+b_o) \\
+h_t&amp;=o_t\odot\tanh(c_t)
+\end{align*}\]</span></p>
+<p>细胞状态<span class="math inline">\(c_t\)</span>负责存储和传递历史信息，但这些信息未必都需要参与当前输出及下一时间步的状态更新。为此，LSTM引入输出门<span class="math inline">\(o_t\)</span>来将长期记忆的存储与使用相区分。预测结果仍然由<span class="math inline">\(h_T\)</span>经过任务所需的输出映射得到。</p>
+<div id="note-15-23" class="note theorem-block env-note">
+<p><strong>note 15.23</strong>. LSTM在候选记忆和隐藏状态的计算中均采用<span class="math inline">\(\tanh\)</span>激活函数，主要是为了同时满足有界性和正负表达能力的要求。对于候选记忆，由于输入门只能控制新信息的写入比例，而无法限制候选记忆本身的幅度，因此需要通过有界的激活函数限制每次写入的信息量；对于隐藏状态，由于细胞状态<span class="math inline">\(c_t\)</span>可以在时间递推中不断累积，其取值不一定有界，因此需要限制向外传递的信息幅度。同时，两者都需要保留信息的正负方向，因而不适合采用输出恒为正的<span class="math inline">\(\operatorname{sigmoid}\)</span>函数，而<span class="math inline">\(\operatorname{ReLU}\)</span>等无界激活函数又无法满足幅度限制的要求。<span class="math inline">\(\tanh\)</span>恰好同时满足上述要求。</p>
+</div>
+<figure id="fig-15-24" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-f2d7e1b96d9cd24d229d.png" class="tikz-image figure-img" style="width:92.0%" width="2325" height="1041" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.24</span> 单个时间步的LSTM状态更新
+</figcaption>
+</figure>
+<p>构造多层LSTM时，第<span class="math inline">\(l\)</span>层在时间<span class="math inline">\(t\)</span>产生的<span class="math inline">\(h_t^{(l)}\)</span>作为第<span class="math inline">\(l+1\)</span>层在同一时间步的输入，而每一层分别维护自己的隐藏状态和细胞状态。</p>
+<figure id="fig-15-25" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-195775b18c141ebc2fa0.png" class="tikz-image figure-img" style="width:92.0%" width="4046" height="2113" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.25</span> 多层LSTM在时间维度上的展开结构
+</figcaption>
+</figure>
+<div id="algorithm-15-10" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 15.10</span> <span class="algorithm-title">Forward Propagation of a Multi-layer LSTM</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> Input sequence <span class="math inline">\(\{x_t^{(1)}\}_{t=1}^T\)</span>, parameters <span class="math inline">\(\{W_f^{(l)},W_i^{(l)},W_c^{(l)},W_o^{(l)},b_f^{(l)},b_i^{(l)},b_c^{(l)},b_o^{(l)}\}_{l=1}^{L}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> Hidden states <span class="math inline">\(\{h_t^{(l)}\}_{l=1}^{L}\)</span> and cell states <span class="math inline">\(\{c_t^{(l)}\}_{l=1}^{L}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="1">
+<p>Initialize <span class="math inline">\(h_0^{(l)}=\mathbf{0},\; c_0^{(l)}=\mathbf{0}\)</span> for all <span class="math inline">\(l=1,\dots,L\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-0" data-depth="0" data-line="2">
+<p><strong>for</strong> <span class="math inline">\(t=1\)</span> <strong>to</strong> <span class="math inline">\(T\)</span> <strong>do</strong> <em>（Iterate over time steps）</em></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-1" data-depth="1" data-line="3">
+<p><strong>for</strong> <span class="math inline">\(l=1\)</span> <strong>to</strong> <span class="math inline">\(L\)</span> <strong>do</strong> <em>（Iterate over layers）</em></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-2" data-depth="2" data-line="4">
+<p><strong>if</strong> <span class="math inline">\(l\ne 1\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-3" data-depth="3" data-line="5">
+<p><span class="math inline">\(x_t^{(l)} \gets h_t^{(l-1)}\)</span> <em>（Input from the previous layer）</em></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-2" data-depth="2" data-line="6">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="7">
+<p>Forget gate: controls how much of <span class="math inline">\(c_{t-1}^{(l)}\)</span> is retained <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJZl90XnsobCl9IFxnZXRzIFxzaWdtYVwhXGxlZnQoV19mXnsobCl9W2hfe3QtMX1eeyhsKX0seF90XnsobCl9XStiX2ZeeyhsKX1ccmlnaHQpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+f_t^{(l)} \gets \sigma\!\left(W_f^{(l)}[h_{t-1}^{(l)},x_t^{(l)}]+b_f^{(l)}\right)
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="8">
+<p>Input gate: controls how much new information is written <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJaV90XnsobCl9IFxnZXRzIFxzaWdtYVwhXGxlZnQoV19pXnsobCl9W2hfe3QtMX1eeyhsKX0seF90XnsobCl9XStiX2leeyhsKX1ccmlnaHQpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+i_t^{(l)} \gets \sigma\!\left(W_i^{(l)}[h_{t-1}^{(l)},x_t^{(l)}]+b_i^{(l)}\right)
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="9">
+<p>Candidate cell state: new content to be added <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXHRpbGRlIGNfdF57KGwpfSBcZ2V0cyBcdGFuaFwhXGxlZnQoV19jXnsobCl9W2hfe3QtMX1eeyhsKX0seF90XnsobCl9XStiX2NeeyhsKX1ccmlnaHQpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tilde c_t^{(l)} \gets \tanh\!\left(W_c^{(l)}[h_{t-1}^{(l)},x_t^{(l)}]+b_c^{(l)}\right)
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="10">
+<p>Cell state update: forget old + write new <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJY190XnsobCl9IFxnZXRzIGZfdF57KGwpfVxvZG90IGNfe3QtMX1eeyhsKX0gKyBpX3ReeyhsKX1cb2RvdCBcdGlsZGUgY190XnsobCl9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+c_t^{(l)} \gets f_t^{(l)}\odot c_{t-1}^{(l)} + i_t^{(l)}\odot \tilde c_t^{(l)}
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="11">
+<p>Output gate: controls exposure of cell state <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJb190XnsobCl9IFxnZXRzIFxzaWdtYVwhXGxlZnQoV19vXnsobCl9W2hfe3QtMX1eeyhsKX0seF90XnsobCl9XStiX29eeyhsKX1ccmlnaHQpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+o_t^{(l)} \gets \sigma\!\left(W_o^{(l)}[h_{t-1}^{(l)},x_t^{(l)}]+b_o^{(l)}\right)
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="12">
+<p>Hidden state: gated and activated cell state <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJaF90XnsobCl9IFxnZXRzIG9fdF57KGwpfVxvZG90IFx0YW5oKGNfdF57KGwpfSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+h_t^{(l)} \gets o_t^{(l)}\odot \tanh(c_t^{(l)})
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-1" data-depth="1" data-line="13">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-0" data-depth="0" data-line="14">
+<p><strong>end for</strong></p>
+</div>
+</div>
+</div>
+</section>
+<section id="id--4bae4a6d" class="level4">
+<h4 class="anchored" data-anchor-id="id--4bae4a6d"><span class="header-section-number">15.7.2.3</span> 门控循环单元</h4>
+<p><a href="../chapters/glossary-g.html#term-GRU" class="term" title="gated recurrent unit, GRU">门控循环单元<span class="term-english">（gated recurrent unit, GRU）</span></a>进一步简化了LSTM的结构，不再单独设置细胞状态，而是仅通过隐藏状态<span class="math inline">\(h_t\)</span>存储和传递历史信息，并利用重置门与更新门控制状态的更新。</p>
+<p>将上一隐藏状态与当前输入拼接为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXFfdD1baF97dC0xfTt4X3RdXGluXG1hdGhiYntSfV57ZCtwfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+q_t=[h_{t-1};x_t]\in\mathbb{R}^{d+p}
+\end{equation*}\]</span></p>
+<p>定义<strong>重置门</strong>与<strong>更新门</strong>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCXJfdCY9XHNpZ21hKFdfcnFfdCtiX3IpIFxcCgl6X3QmPVxzaWdtYShXX3pxX3QrYl96KQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+r_t&amp;=\sigma(W_rq_t+b_r) \\
+z_t&amp;=\sigma(W_zq_t+b_z)
+\end{align*}\]</span></p>
+<p>其中<span class="math inline">\(W_r,W_z\in\mathbb{R}^{d\times(d+p)},\;b_r,b_z\in\mathbb{R}^d\)</span>。候选隐藏状态为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVx3aWRldGlsZGV7aH1fdD1cdGFuaFxsZWZ0KFdfaFtyX3Rcb2RvdCBoX3t0LTF9O3hfdF0rYl9oXHJpZ2h0KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\widetilde{h}_t=\tanh\left(W_h[r_t\odot h_{t-1};x_t]+b_h\right)
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(W_h\in\mathbb{R}^{d\times(d+p)},\;b_h\in\mathbb{R}^d\)</span>。更新后的隐藏状态为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWhfdD1oX3t0LTF9K3pfdFxvZG90KFx3aWRldGlsZGV7aH1fdC1oX3t0LTF9KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+h_t=h_{t-1}+z_t\odot(\widetilde{h}_t-h_{t-1})
+\end{equation*}\]</span></p>
+<figure id="fig-15-26" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-682d384e7e8b63a542e5.png" class="tikz-image figure-img" style="width:92.0%" width="2514" height="841" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.26</span> 单个时间步的GRU状态更新
+</figcaption>
+</figure>
+<p>构造多层GRU时，第<span class="math inline">\(l\)</span>层在时间<span class="math inline">\(t\)</span>产生的<span class="math inline">\(h_t^{(l)}\)</span>作为第<span class="math inline">\(l+1\)</span>层同一时间步的输入，每一层分别维护自己的隐藏状态。</p>
+<div id="source-alg-stacked_gru_forward-d6f395e7" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 15.11</span> <span class="algorithm-title">Forward Propagation of a Multi-layer GRU</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> Input sequence <span class="math inline">\(\{x_t^{(1)}\}_{t=1}^T\)</span>, parameters <span class="math inline">\(\{W_z^{(l)},W_r^{(l)},W_h^{(l)},b_z^{(l)},b_r^{(l)},b_h^{(l)}\}_{l=1}^{L}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> Hidden states <span class="math inline">\(\{h_t^{(l)}\}_{l=1}^{L}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="1">
+<p>Initialize <span class="math inline">\(h_0^{(l)}=\mathbf{0}\)</span> for all <span class="math inline">\(l=1,\dots,L\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-0" data-depth="0" data-line="2">
+<p><strong>for</strong> <span class="math inline">\(t=1\)</span> <strong>to</strong> <span class="math inline">\(T\)</span> <strong>do</strong> <em>（Iterate over time steps）</em></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-1" data-depth="1" data-line="3">
+<p><strong>for</strong> <span class="math inline">\(l=1\)</span> <strong>to</strong> <span class="math inline">\(L\)</span> <strong>do</strong> <em>（Iterate over layers）</em></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-2" data-depth="2" data-line="4">
+<p><strong>if</strong> <span class="math inline">\(l\ne 1\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-3" data-depth="3" data-line="5">
+<p><span class="math inline">\(x_t^{(l)} \gets h_t^{(l-1)}\)</span> <em>（Input from the previous layer）</em></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-2" data-depth="2" data-line="6">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="7">
+<p>Update gate: controls how much of the past state is retained <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJel90XnsobCl9IFxnZXRzIFxzaWdtYVwhXGxlZnQoV196XnsobCl9W2hfe3QtMX1eeyhsKX0seF90XnsobCl9XStiX3peeyhsKX1ccmlnaHQpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+z_t^{(l)} \gets \sigma\!\left(W_z^{(l)}[h_{t-1}^{(l)},x_t^{(l)}]+b_z^{(l)}\right)
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="8">
+<p>Reset gate: controls how much past information is ignored <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJcl90XnsobCl9IFxnZXRzIFxzaWdtYVwhXGxlZnQoV19yXnsobCl9W2hfe3QtMX1eeyhsKX0seF90XnsobCl9XStiX3JeeyhsKX1ccmlnaHQpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+r_t^{(l)} \gets \sigma\!\left(W_r^{(l)}[h_{t-1}^{(l)},x_t^{(l)}]+b_r^{(l)}\right)
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="9">
+<p>Candidate hidden state: new content to be written <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXHRpbGRlIGhfdF57KGwpfSBcZ2V0cyBcdGFuaFwhXGxlZnQoV19oXnsobCl9W3JfdF57KGwpfVxvZG90IGhfe3QtMX1eeyhsKX0seF90XnsobCl9XStiX2heeyhsKX1ccmlnaHQpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tilde h_t^{(l)} \gets \tanh\!\left(W_h^{(l)}[r_t^{(l)}\odot h_{t-1}^{(l)},x_t^{(l)}]+b_h^{(l)}\right)
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="10">
+<p>Hidden state update: interpolate between old and new <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJaF90XnsobCl9IFxnZXRzIHpfdF57KGwpfVxvZG90IGhfe3QtMX1eeyhsKX0gKyAoMS16X3ReeyhsKX0pXG9kb3QgXHRpbGRlIGhfdF57KGwpfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+h_t^{(l)} \gets z_t^{(l)}\odot h_{t-1}^{(l)} + (1-z_t^{(l)})\odot \tilde h_t^{(l)}
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-1" data-depth="1" data-line="11">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-0" data-depth="0" data-line="12">
+<p><strong>end for</strong></p>
+</div>
+</div>
+</div>
+</section>
+<section id="id--30bee42a" class="level4">
+<h4 class="anchored" data-anchor-id="id--30bee42a"><span class="header-section-number">15.7.2.4</span> 注意力机制</h4>
+<p>前述关于状态更新结构的讨论，主要关注如何使信息在隐藏状态的递推过程中得到有效传递。然而，对于序列到单个输出的任务，历史信息之所以需要沿时间步不断传递，是因为模型仅利用最终隐藏状态<span class="math inline">\(h_T\)</span>构造序列表示<span class="math inline">\(z\)</span>。在这一结构下，无论序列表示的构造需要利用哪个时间步的信息，模型都必须先通过状态递推将相应的信息传递至最终时间步，再利用最终隐藏状态提取所需的信息。</p>
+<p>既然序列网络在递推过程中已经产生了各个时间步的隐藏状态，那么我们自然可以考虑，是否有必要要求所有参与序列表示构造的信息均通过状态递推传递至最终隐藏状态？事实上，我们可以保留各个时间步的隐藏状态，并在构造序列表示时直接利用这些隐藏状态，从而使较早时间步的信息无须经过后续各个时间步的状态更新便能够参与序列表示的构造。这便引出了<a href="../chapters/glossary-a.html#term-AttentionMechanism" class="term" title="attention mechanism">注意力机制<span class="term-english">（attention mechanism）</span></a>。</p>
+<p>注意力机制通过隐藏状态的加权求和来构造序列表示： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXo9XHN1bV97dD0xfV57VH1cYWxwaGFfdGhfdApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+z=\sum_{t=1}^{T}\alpha_th_t
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\alpha_t\)</span>表示第<span class="math inline">\(t\)</span>个时间步的隐藏状态<span class="math inline">\(h_t\)</span>在序列表示中的相对权重，满足<span class="math inline">\(\alpha_t\geqslant0\)</span>且<span class="math inline">\(\sum\limits_{t=1}^{T}\alpha_t=1\)</span>。当某个时间步包含与当前输出需求高度相关的信息时，模型可以为其分配较大的权重；反之则可以降低其贡献。接下来的核心问题在于：如何使模型根据当前的信息需求自动计算各个时间步的权重<span class="math inline">\(\alpha_t\)</span>。</p>
+<p>一种自然的建模方式是引入查询向量<span class="math inline">\(q\in\mathbb{R}^{d_k}\)</span>来表示模型当前的信息需求，并通过可学习的评分函数<span class="math inline">\(a_\theta\)</span>衡量查询向量与各个隐藏状态的相关程度： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWVfdD1hX1x0aGV0YShxLGhfdCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+e_t=a_\theta(q,h_t)
+\end{equation*}\]</span></p>
+<p>称<span class="math inline">\(e_t\in\mathbb{R}\)</span>为<strong>注意力分数</strong>。接着使用Softmax函数将注意力分数转化为满足非负性与归一化条件的权重： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxhbHBoYV90PVxmcmFje1xleHAoZV90KX17XHN1bVxsaW1pdHNfe2k9MX1ee1R9XGV4cChlX2kpfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha_t=\frac{\exp(e_t)}{\sum\limits_{i=1}^{T}\exp(e_i)}
+\end{equation*}\]</span></p>
+<p><span class="math inline">\(q\)</span>与<span class="math inline">\(a_{\theta}\)</span>一般的具体形式为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXE9V19RaF9ULFxxdWFkIGFfXHRoZXRhKHEsaF90KT1cZnJhY3soV19RaF9UKV57XHRvcH0oV19LaF90KX17XHNxcnR7ZF9rfX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+q=W_Qh_T,\quad a_\theta(q,h_t)=\frac{(W_Qh_T)^{\top}(W_Kh_t)}{\sqrt{d_k}}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(W_Q,W_K\in M_{d_k\times d}(\mathbb{R})\)</span>为权重矩阵。称<span class="math inline">\(k_t=W_Kh_t\)</span>为<strong>键向量</strong>。这里使用最后一个隐藏状态<span class="math inline">\(h_T\)</span>构造查询向量，是因为查询向量<span class="math inline">\(q\)</span>表示模型当前的信息需求，其构造应当基于当前可获得的全部信息，而<span class="math inline">\(h_T\)</span>恰好整合了整个输入序列的信息。评分函数<span class="math inline">\(a_\theta\)</span>采用内积形式，是因为向量内积可以用于衡量向量之间的相似程度。由于内积运算要求两个向量具有相同的维度，于是引入键向量<span class="math inline">\(k_t\)</span>。</p>
+<div id="note-15-24" class="note theorem-block env-note">
+<p><strong>note 15.24</strong>. 评分函数中的缩放因子<span class="math inline">\(\sqrt{d_k}\)</span>用于控制内积随向量维度增大而产生的数值波动。</p>
+<p>假设查询向量<span class="math inline">\(q\)</span>与键向量<span class="math inline">\(k_t\)</span>的各分量是<span class="math inline">\(L_2(X,\mathscr{F},P)\)</span>上相互独立的随机变量且均具有零均值和单位方差，<span class="math inline">\((q_i,k_{ti})\)</span>相互独立。由<a href="probability-basics--id--ff5432cf.html#prop-Independent-c50d54ba" class="textbook-cross-reference" data-reference-key="prop:Independent" data-reference-kind="ref+label" data-reference-title="性质 6.2.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 6.2.1(4)</a>、<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="7" data-reference-hint="请查看第 7 项">性质 6.4.3(7)</a>、<a href="probability-basics--id--e4f15a84.html#prop-Variance-c0d6c124" class="textbook-cross-reference" data-reference-key="prop:Variance" data-reference-kind="ref+label" data-reference-title="性质 6.4.2" data-reference-items="3|1" data-reference-hint="请查看第 3、1 项">性质 6.4.2(3)(1)</a>和<a href="probability-basics--id--f96676cb.html#prop-Expectation-c89ff5d4" class="textbook-cross-reference" data-reference-key="prop:Expectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 6.3.1(2)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtWYXJ9KHFee1x0b3B9IGtfdCk9XG9wZXJhdG9ybmFtZXtWYXJ9XGxlZnQoXHN1bV97aT0xfV57ZF9rfXFfaWtfe3RpfVxyaWdodCk9XHN1bV97aT0xfV57ZF9rfVxvcGVyYXRvcm5hbWV7VmFyfShxX2lrX3t0aX0pPVxzdW1fe2k9MX1ee2Rfa31ce1xvcGVyYXRvcm5hbWV7RX1bKHFfaWtfe3RpfSleMl0tW1xvcGVyYXRvcm5hbWV7RX0ocV9pa197dGl9KV1eMlx9IFxcCgkJPSZcc3VtX3tpPTF9XntkX2t9XHtcb3BlcmF0b3JuYW1le0V9KHFfaV4yKVxvcGVyYXRvcm5hbWV7RX0oa197dGl9XjIpLVtcb3BlcmF0b3JuYW1le0V9KHFfaSlcb3BlcmF0b3JuYW1le0V9KGtfe3RpfSldXjJcfT1cc3VtX3tpPTF9XntkX2t9XHtcb3BlcmF0b3JuYW1le1Zhcn0ocV9pKStbXG9wZXJhdG9ybmFtZXtFfShxX2kpXV4yXH1ce1xvcGVyYXRvcm5hbWV7VmFyfShrX3t0aX0pK1tcb3BlcmF0b3JuYW1le0V9KGtfe3RpfSldXjJcfT1kX2sKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{Var}(q^{\top} k_t)=\operatorname{Var}\left(\sum_{i=1}^{d_k}q_ik_{ti}\right)=\sum_{i=1}^{d_k}\operatorname{Var}(q_ik_{ti})=\sum_{i=1}^{d_k}\{\operatorname{E}[(q_ik_{ti})^2]-[\operatorname{E}(q_ik_{ti})]^2\} \\
+=&amp;\sum_{i=1}^{d_k}\{\operatorname{E}(q_i^2)\operatorname{E}(k_{ti}^2)-[\operatorname{E}(q_i)\operatorname{E}(k_{ti})]^2\}=\sum_{i=1}^{d_k}\{\operatorname{Var}(q_i)+[\operatorname{E}(q_i)]^2\}\{\operatorname{Var}(k_{ti})+[\operatorname{E}(k_{ti})]^2\}=d_k
+\end{align*}\]</span></p>
+<p>因此随着向量维度<span class="math inline">\(d_k\)</span>的增加，注意力分数的数值尺度也会增大。当不同时间步的内积分数并非高度相关时，这种尺度增长也会使它们之间的绝对差异倾向于增大。</p>
+<p>这一现象之所以需要关注，是因为Softmax对注意力分数之间的绝对差异十分敏感。由定义可知两个时间步的注意力权重之比满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tcYWxwaGFfaX17XGFscGhhX2p9PVxleHAoZV9pLWVfaikKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\alpha_i}{\alpha_j}=\exp(e_i-e_j)
+\end{equation*}\]</span></p>
+<p>这意味着，即使不同时间步之间的相对大小关系没有发生变化，仅仅放大注意力分数的数值尺度，也会显著改变最终的权重分布。例如，考虑两个时间步的注意力分数分别为<span class="math inline">\(10\)</span>和<span class="math inline">\(11\)</span>，则较高分数对应的权重为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tcZXhwKDExKX17XGV4cCgxMCkrXGV4cCgxMSl9PVxmcmFjezF9ezErXGV4cCgtMSl9XGFwcHJveDAuNzMxClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\exp(11)}{\exp(10)+\exp(11)}=\frac{1}{1+\exp(-1)}\approx0.731
+\end{equation*}\]</span></p>
+<p>如果仅将两个分数同时放大<span class="math inline">\(100\)</span>倍，变为<span class="math inline">\(1000\)</span>和<span class="math inline">\(1100\)</span>，则相应的权重变为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tcZXhwKDExMDApfXtcZXhwKDEwMDApK1xleHAoMTEwMCl9CgkJPVxmcmFjezF9ezErXGV4cCgtMTAwKX1cYXBwcm94MQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\exp(1100)}{\exp(1000)+\exp(1100)}
+=\frac{1}{1+\exp(-100)}\approx1
+\end{equation*}\]</span></p>
+<p>这说明Softmax不仅取决于不同时间步的相对分数差异，还依赖于分数差异的数值尺度。</p>
+<p>因此，当向量维度较大时，未经缩放的内积可能仅仅因为维度带来的数值尺度增长，就使Softmax产生过度集中的注意力分配。更严重的是，如果在模型训练初期就产生这种权重过于集中的现象，它还会影响梯度传播，使模型难以在后续训练中纠正错误的注意力分配。Softmax函数的偏导数为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tccGFydGlhbFxhbHBoYV9pfXtccGFydGlhbCBlX2p9PVxhbHBoYV9pW0koaT1qKS1cYWxwaGFfal0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\partial\alpha_i}{\partial e_j}=\alpha_i[I(i=j)-\alpha_j]
+\end{equation*}\]</span></p>
+<p>当时间步<span class="math inline">\(i\)</span>的注意力分数显著高于其他时间步时，<span class="math inline">\(\alpha_i\)</span>趋近于<span class="math inline">\(1\)</span>，其余时间步的权重则趋近于<span class="math inline">\(0\)</span>。此时，无论<span class="math inline">\(i=j\)</span>还是<span class="math inline">\(i\neq j\)</span>，上述偏导数都将趋近于<span class="math inline">\(0\)</span>。这意味着即使当前的注意力分配并不合理，模型的预测误差仍然较大，损失函数也可能难以通过注意力分数向评分函数的参数传播有效梯度。</p>
+<p>由<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1Zhcn1cbGVmdChcZnJhY3txXntcdG9wfSBrX3R9e1xzcXJ0e2Rfa319XHJpZ2h0KT0xClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Var}\left(\frac{q^{\top} k_t}{\sqrt{d_k}}\right)=1
+\end{equation*}\]</span></p>
+<p>所以缩放后的注意力分数具有不随维度增长的方差，从而可以使得注意力权重的分配更多地由模型学习到的相关性决定，而非单纯受到向量维度的影响。</p>
+</div>
+</section>
+</section>
+<section id="id--37a3cc83" class="level3">
+<h3 class="anchored" data-anchor-id="id--37a3cc83"><span class="header-section-number">15.7.3</span> 图像网络</h3>
+<p>先说明计算机如何表示图像，再讨论如何利用图像自身的结构设计网络。</p>
+<p>具体地，一幅图像可以看作规则空间网格上的数值函数。将连续的平面区域离散化为由<span class="math inline">\(H\times W\)</span>个小方格组成的网格，每一个小方格称为一个<a href="../chapters/glossary-p.html#term-Pixel" class="term" title="pixel">像素<span class="term-english">（pixel）</span></a>，有序对<span class="math inline">\((H,W)\)</span>称为图像的<a href="../chapters/glossary-s.html#term-SpatialResolution" class="term" title="spatial resolution">空间分辨率<span class="term-english">（spatial resolution）</span></a>。像素的空间位置通常用整数坐标<span class="math inline">\((p,q)\)</span>表示，其中<span class="math inline">\(p=1,2,\dots,H,\;q=1,2,\dots,W\)</span>。因此，一幅分辨率为<span class="math inline">\(H\times W\)</span>的图像可以看作在离散网格<span class="math inline">\(\{1,2,\dots,H\}\times\{1,2,\dots,W\}\)</span>上定义的数值函数。</p>
+<p>对于灰度图像而言，每个像素仅对应一个实数，用来描述该位置的亮度。灰度强度刻画了该像素有多亮或有多暗，通常取值在某个区间内，例如： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUlfe3AscX1caW5bMCwyNTVdXHF1YWRcdGV4dHvmiJZ9XHF1YWQgSV97cCxxfVxpblswLDFdClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+I_{p,q}\in[0,255]\quad\text{或}\quad I_{p,q}\in[0,1]
+\end{equation*}\]</span></p>
+<p>其中数值越大表示亮度越高，数值越小表示亮度越低。这样，一幅灰度图像可以用一个矩阵<span class="math inline">\(I\in M_{H\times W}(\mathbb{R})\)</span>来表示。</p>
+<p>对于彩色图像，每个像素不仅具有亮度信息，还包含颜色信息。计算机中最常用的颜色表示方式是RGB模型，即用红色、绿色与蓝色三种基色的强度线性组合来表示任意颜色。对应地，每一个像素不再是一个标量，而是一个三维向量，这三个分量分别称为三个<a href="../chapters/glossary-c.html#term-Channel" class="term" title="channel">通道<span class="term-english">（channel）</span></a>，表示该像素在R、G、B三种基色（即红绿蓝）上的强度大小。</p>
+<p>设图像的空间分辨率为<span class="math inline">\(H\times W\)</span>，则一幅RGB彩色图像可以表示为一个三维张量： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUk9KElfe3AscSxjfSlcaW5cbWF0aGJie1J9XntIXHRpbWVzIFdcdGltZXMzfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+I=(I_{p,q,c})\in\mathbb{R}^{H\times W\times3}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\((p,q)\)</span>表示像素的空间位置，<span class="math inline">\(c\in\{1,2,3\}\)</span>分别对应红、绿、蓝三个颜色通道，<span class="math inline">\(I_{p,q,c}\)</span>表示位于位置<span class="math inline">\((p,q)\)</span>的像素在第<span class="math inline">\(c\)</span>个通道上的强度，即该颜色分量的亮度大小。</p>
+<p>从矩阵的角度看，一幅彩色图像等价于三张大小为<span class="math inline">\(H\times W\)</span>的灰度图像在通道维度上的叠加： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUk9XGJpZyhJXnsoUil9LEleeyhHKX0sSV57KEIpfVxiaWcpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+I=\big(I^{(R)},I^{(G)},I^{(B)}\big)
+\end{equation*}\]</span></p>
+<p>其中： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUleeyhSKX0sSV57KEcpfSxJXnsoQil9XGluXG1hdGhiYntSfV57SFx0aW1lcyBXfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+I^{(R)},I^{(G)},I^{(B)}\in\mathbb{R}^{H\times W}
+\end{equation*}\]</span></p>
+<p>分别表示红色通道、绿色通道与蓝色通道对应的灰度矩阵。</p>
+<p>换言之，像素坐标刻画<strong>空间位置</strong>，通道数值刻画<strong>颜色分量的强度</strong>。对于图像而言，空间位置不是可以任意交换的标签：交换两个像素的位置通常会改变图像的含义。正因为如此，图像模型需要同时尊重局部邻域关系和空间排列关系。</p>
+<section id="id--255a6582" class="level4">
+<h4 class="anchored" data-anchor-id="id--255a6582"><span class="header-section-number">15.7.3.1</span> 卷积</h4>
+<div id="definition-15-44" class="definition theorem-block env-definition">
+<p><strong>Definition 15.44</strong>. 设输入图像为<span class="math inline">\(X\in M_{H\times W}(\mathbb{R})\)</span>。在图像的每一个空间位置<span class="math inline">\((i,j)\)</span>，取其邻域窗口： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlceyhpK3UtMSxqK3YtMSk6dT0xLDIsXGRvdHMsaCxcOyB2PTEsMixcZG90cyx3XH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\{(i+u-1,j+v-1):u=1,2,\dots,h,\; v=1,2,\dots,w\}
+\end{equation*}\]</span></p>
+<p>并对该邻域内的像素值施加一组固定权重<span class="math inline">\(K=(K_{uv})\in M_{h\times w}(\mathbb{R})\)</span>，定义局部加权求和： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlzX3tpan09XHN1bV97dT0xfV5oXHN1bV97dj0xfV53S197dXZ9WChpK3UtMTtqK3YtMSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+s_{ij}=\sum_{u=1}^h\sum_{v=1}^wK_{uv}X(i+u-1;j+v-1)
+\end{equation*}\]</span></p>
+<p>由此在整个空间网格上得到的二维数组<span class="math inline">\(S=(s_{ij})\)</span>称为由该局部加权算子产生的<a href="../chapters/glossary-f.html#term-FeatureMap" class="term" title="feature map">特征图<span class="term-english">（feature map）</span></a>。对于包含多个颜色通道的输入，每个通道都有一组对应的权重。</p>
+</div>
+<div id="definition-15-45" class="definition theorem-block env-definition">
+<p><strong>Definition 15.45</strong>. 称矩阵<span class="math inline">\(K=(K_{uv})\in M_{h\times w}(\mathbb{R})\)</span>为<a href="../chapters/glossary-c.html#term-ConvolutionKernel" class="term" title="convolution kernel">卷积核<span class="term-english">（convolution kernel）</span></a>。</p>
+</div>
+<div id="note-15-25" class="note theorem-block env-note">
+<p><strong>note 15.25</strong>. 卷积是针对空间网格设计的局部算子。它包含以下几方面的建模假设。</p>
+<ol type="1">
+<li><p><strong>局部连接：</strong>输出位置<span class="math inline">\((i,j)\)</span>只使用输入位置<span class="math inline">\((i,j)\)</span>附近的窗口，而不直接连接整幅图像。这个假设利用了图像的局部相关性：相邻像素往往共同构成边缘、纹理等局部结构。</p></li>
+<li><p><strong>权值共享：</strong>同一个卷积核<span class="math inline">\(K\)</span>被用于所有空间位置，因此模型学习的是某种局部模式，而不是某个固定位置上的特定像素组合。这样既显著减少了参数数量，也使同一种模式出现在不同位置时能够被同一组参数检测出来。</p></li>
+<li><p><strong>平移等变性：</strong>在忽略边界处理的影响时，如果输入图像中的局部模式发生平移，由该卷积核产生的特征图也会相应平移，而不会因为模式改变了绝对位置就完全失效。</p></li>
+</ol>
+</div>
+<figure id="fig-15-27" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-3b7d3e9cf26f9ef433f6.png" class="tikz-image figure-img" style="width:92.0%" width="2212" height="1422" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.27</span> 二维离散卷积的滑动窗口与输出位置对应关系示意图
+</figcaption>
+</figure>
+</section>
+<section id="id--a660ade6" class="level4">
+<h4 class="anchored" data-anchor-id="id--a660ade6"><span class="header-section-number">15.7.3.2</span> 池化</h4>
+<div id="definition-15-46" class="definition theorem-block env-definition">
+<p><strong>Definition 15.46</strong>. 设输入特征图为<span class="math inline">\(X\in M_{H\times W}(\mathbb{R})\)</span>。给定窗口尺寸<span class="math inline">\((h,w)\)</span>以及步幅<span class="math inline">\((s_h, s_w)\)</span>。在输出特征图位置<span class="math inline">\((i,j)\)</span>处，取<span class="math inline">\(X\)</span>中的元素集合： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlXX3tpan09XGJpZ2xce1wsKFwsKGktMSlzX2grdSxcOyhqLTEpc193K3ZcLCk6dT0xLDIsXGRvdHMsaCxcO3Y9MSwyLFxkb3RzLHdcLFxiaWdyXH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+W_{ij}=\bigl\{\,(\,(i-1)s_h+u,\;(j-1)s_w+v\,):u=1,2,\dots,h,\;v=1,2,\dots,w\,\bigr\}
+\end{equation*}\]</span></p>
+<p>并在该集合内对像素值施加一个映射<span class="math inline">\(P:\mathbb{R}^{h\times w}\to\mathbb{R}\)</span>，称<span class="math inline">\(P\)</span>为<a href="../chapters/glossary-p.html#term-PoolingOperator" class="term" title="pooling operator">池化算子<span class="term-english">（pooling operator）</span></a>，该操作称为<a href="../chapters/glossary-p.html#term-Pooling" class="term" title="pooling">池化<span class="term-english">（pooling）</span></a>。</p>
+</div>
+<figure id="fig-15-28" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-d28ed5c2d939ccfe4d45.png" class="tikz-image figure-img" style="width:92.0%" width="2215" height="1216" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.28</span> 窗口尺寸为<span class="math inline">(2, 2)</span>、步幅为<span class="math inline">(2, 2)</span>的池化计算示意图
+</figcaption>
+</figure>
+<div id="note-15-26" class="note theorem-block env-note">
+<p><strong>note 15.26</strong>. 卷积得到的特征图在相邻空间位置上通常具有较强的冗余性，因此没有必要在网络的所有层中始终保留同样精细的空间分辨率。为了降低后续计算量，可以对特征图进行降采样。</p>
+<p>但是，若直接从相邻位置中间隔取值，得到的结果会较强地依赖于具体的采样位置：输入发生很小的平移，就可能使被保留的响应发生明显变化。因此，可以对一个局部邻域内的响应进行聚合，再用聚合结果代表这一邻域。池化正是基于这一思想：它在舍弃部分空间分辨率进行空间降采样的同时，使表示对局部范围内的位置变化不那么敏感。</p>
+<p>常见池化函数有：</p>
+<ol type="1">
+<li><p><strong>最大池化</strong>：在窗口内取最大值。</p></li>
+<li><p><strong>平均池化</strong>：在窗口内取均值。</p></li>
+</ol>
+</div>
+</section>
+<section id="id--e2e93aca" class="level4">
+<h4 class="anchored" data-anchor-id="id--e2e93aca"><span class="header-section-number">15.7.3.3</span> 填充</h4>
+<p>在上述卷积与池化定义中，邻域窗口<span class="math inline">\(W_{ij}\)</span>在靠近边界时可能超出输入特征图<span class="math inline">\(X\)</span>的定义域。为使边界位置仍能使用同样的局部算子，通常在输入特征图四周引入<a href="../chapters/glossary-p.html#term-Padding" class="term" title="padding">填充<span class="term-english">（padding）</span></a>，即补充一圈预先规定的数值，得到扩展特征图<span class="math inline">\(\tilde{X}\)</span>，然后对<span class="math inline">\(\tilde{X}\)</span>进行卷积或池化操作。</p>
+<div id="note-15-27" class="note theorem-block env-note">
+<p><strong>note 15.27</strong>. 卷积中的padding除了规定边界之外的取值方式外，还可以控制卷积后特征图的空间尺寸。若卷积核大小为<span class="math inline">\(h\times w\)</span>，步长为<span class="math inline">\(1\)</span>，并分别在上下和左右各补充<span class="math inline">\(p_h\)</span>行与<span class="math inline">\(p_w\)</span>列，则卷积后的空间尺寸为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoSCsycF9oLWgrMSlcdGltZXMoVysycF93LXcrMSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+(H+2p_h-h+1)\times(W+2p_w-w+1)
+\end{equation*}\]</span></p>
+<p>因此，不使用padding时，卷积会使特征图的空间尺寸逐渐缩小；而当<span class="math inline">\(h,w\)</span>均为奇数并取： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlwX2g9XGZyYWN7aC0xfXsyfSxccXVhZCBwX3c9XGZyYWN7dy0xfXsyfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+p_h=\frac{h-1}{2},\quad p_w=\frac{w-1}{2}
+\end{equation*}\]</span></p>
+<p>时，可以使卷积前后的空间尺寸保持为<span class="math inline">\(H\times W\)</span>。这种处理使边界附近的像素也能够参与与内部位置相同形式的局部卷积，同时避免特征图在连续卷积过程中因边界舍弃而过快缩小。</p>
+</div>
+</section>
+<section id="id--6f86771e" class="level4">
+<h4 class="anchored" data-anchor-id="id--6f86771e"><span class="header-section-number">15.7.3.4</span> 卷积神经网络</h4>
+<p><a href="../chapters/glossary-c.html#term-CNN" class="term" title="convolutional neural network, CNN">卷积神经网络<span class="term-english">（convolutional neural network, CNN）</span></a>由特征提取阶段和预测阶段组成。特征提取阶段由若干卷积、激活和降采样操作交替堆叠而成，最前面的卷积层在小邻域内寻找边缘、方向和简单纹理等低级模式；后续卷积层再把相邻位置的低级模式组合成角点、局部形状等更复杂的结构；随着层数增加，单个位置能够利用的输入区域逐步扩大，最终形成对物体部件乃至整体形状的表示。池化进一步降低特征图的空间分辨率，使模型对小范围的位置变化更稳定。非线性激活函数使这些局部组合不再只是线性叠加，从而能够表达更复杂的判别关系。预测阶段将高层特征进行整合，并根据任务输出类别概率或其他预测量，也即将特征图展平为向量（多通道则每个通道展平为向量后再拼接为一个最终的特征向量）输入到分类器或回归器中。</p>
+<figure id="fig-15-29" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-c8165d9ced0c90517630.png" class="tikz-image figure-img" style="width:92.0%" width="2693" height="2218" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.29</span> 卷积神经网络结构示意图
+</figcaption>
+</figure>
+<div id="note-15-28" class="note theorem-block env-note">
+<p><strong>note 15.28</strong>. CNN是将图像的空间性质写入模型结构的神经网络。它适用于像素排列在规则网格上、邻近位置通常相关、同一种局部模式可能出现在不同位置的数据，例如自然图像和部分医学影像。对于行列只表示变量编号的矩阵，或者局部邻域没有稳定含义的表格数据，卷积所加入的空间假设未必成立，直接使用CNN反而可能限制模型的表达能力。</p>
+</div>
+</section>
+</section>
+<section id="id--df25f27e" class="level3">
+<h3 class="anchored" data-anchor-id="id--df25f27e"><span class="header-section-number">15.7.4</span> 深层神经网络的常用改进方法</h3>
+<p>增加神经网络的层数通常能够扩大模型可以表示的函数范围，使网络有能力逐层构造更加复杂的特征表示。然而，网络变深并不意味着模型一定更容易获得更好的性能，因为深度增加的同时也会显著提高模型的优化难度。本节介绍几种针对这一问题的常用改进方法。</p>
+<section id="id--30afe5e1" class="level4">
+<h4 class="anchored" data-anchor-id="id--30afe5e1"><span class="header-section-number">15.7.4.1</span> 批归一化</h4>
+<p>设第<span class="math inline">\(l\)</span>层的输入为<span class="math inline">\(h^{(l-1)}\)</span>，权重矩阵和偏置向量分别为<span class="math inline">\(W^{(l)}\)</span>和<span class="math inline">\(b^{(l)}\)</span>，其线性变换为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXpeeyhsKX09V157KGwpfWheeyhsLTEpfStiXnsobCl9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+z^{(l)}=W^{(l)}h^{(l-1)}+b^{(l)}
+\end{equation*}\]</span></p>
+<p>则在反向传播过程中，损失函数<span class="math inline">\(L\)</span>关于权重矩阵<span class="math inline">\(W^{(l)}\)</span>的梯度满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxuYWJsYV97V157KGwpfX1MPVxmcmFje1xwYXJ0aWFsIEx9e1xwYXJ0aWFsIHpeeyhsKX19XGxlZnQoaF57KGwtMSl9XHJpZ2h0KV57XHRvcH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\nabla_{W^{(l)}}L=\frac{\partial L}{\partial z^{(l)}}\left(h^{(l-1)}\right)^{\top}
+\end{equation*}\]</span></p>
+<p>因此，该层输入特征<span class="math inline">\(h^{(l-1)}\)</span>的数值尺度会直接影响参数梯度的数值尺度。当不同网络层产生的特征在均值、方差或整体数值尺度上存在较大差异时，损失函数<span class="math inline">\(L\)</span>对不同层参数的敏感程度也可能存在较大差异，从而使不同网络层参数的梯度具有不同的数值尺度。若采用统一的学习率<span class="math inline">\(\eta\)</span>进行梯度下降，第<span class="math inline">\(l\)</span>层的权重矩阵按照： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVdeeyhsKX1cbGVmdGFycm93IFdeeyhsKX0tXGV0YVxuYWJsYV97V157KGwpfX1MClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+W^{(l)}\leftarrow W^{(l)}-\eta\nabla_{W^{(l)}}L
+\end{equation*}\]</span></p>
+<p>进行更新。此时，实际的参数更新幅度不仅取决于学习率<span class="math inline">\(\eta\)</span>，还取决于梯度<span class="math inline">\(\nabla_{W^{(l)}}L\)</span>的尺度。当不同网络层的梯度尺度相差较大时，同一个学习率便难以同时适应所有网络层：较大的学习率可能使梯度较大的网络层参数更新过于剧烈，导致损失函数发生震荡甚至使训练过程不稳定；而为了避免这种情况选取较小的学习率，又可能使梯度较小的网络层参数更新过于缓慢，从而降低整体的优化速度。</p>
+<p>因此，使不同网络层产生的中间特征保持较为稳定且相近的数值尺度，有助于减小不同网络层之间梯度尺度的差异，使统一的学习率能够更加有效地作用于不同网络层，从而提高网络训练过程的稳定性。</p>
+<div id="definition-15-47" class="definition theorem-block env-definition">
+<p><strong>Definition 15.47</strong>. 设某一网络层在一个批上得到的输入为<span class="math inline">\(\mathcal{B}=(x_{ij})\in M_{B\times p}(\mathbb{R})\)</span>，其中第<span class="math inline">\(i\)</span>行表示第<span class="math inline">\(i\)</span>个样本的输入向量，第<span class="math inline">\(j\)</span>列表示第<span class="math inline">\(j\)</span>个特征。对每一个特征<span class="math inline">\(j=1,2,\dots,p\)</span>，计算该批样本上的均值与方差： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbXVfe1xtYXRoY2Fse0J9an09XGZyYWN7MX17Qn1cc3VtX3tpPTF9XntCfXhfe2lqfSxccXVhZFxzaWdtYV97XG1hdGhjYWx7Qn1qfV4yPVxmcmFjezF9e0J9XHN1bV97aT0xfV57Qn0oeF97aWp9LVxtdV97XG1hdGhjYWx7Qn1qfSleMgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mu_{\mathcal{B}j}=\frac{1}{B}\sum_{i=1}^{B}x_{ij},\quad\sigma_{\mathcal{B}j}^2=\frac{1}{B}\sum_{i=1}^{B}(x_{ij}-\mu_{\mathcal{B}j})^2
+\end{equation*}\]</span></p>
+<p>给定常数<span class="math inline">\(\varepsilon&gt;0\)</span>，将<span class="math inline">\(x_{ij}\)</span>变换为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaGF0e3h9X3tpan09XGZyYWN7eF97aWp9LVxtdV97XG1hdGhjYWx7Qn1qfX17XHNxcnR7XHNpZ21hX3tcbWF0aGNhbHtCfWp9XjIrXHZhcmVwc2lsb259fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{x}_{ij}=\frac{x_{ij}-\mu_{\mathcal{B}j}}{\sqrt{\sigma_{\mathcal{B}j}^2+\varepsilon}}
+\end{equation*}\]</span></p>
+<p>定义这一层的输出为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdGlsZGV7eH1fe2lqfT1cZ2FtbWFfalxoYXR7eH1fe2lqfStcYmV0YV9qClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tilde{x}_{ij}=\gamma_j\hat{x}_{ij}+\beta_j
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\gamma_j\)</span>和<span class="math inline">\(\beta_j\)</span>是随网络其他参数一起学习的伸缩参数和平移参数。称上述变换为<a href="../chapters/glossary-b.html#term-BN" class="term" title="batch normalization, BN">批归一化<span class="term-english">（batch normalization, BN）</span></a>。</p>
+</div>
+<p>定义中的<span class="math inline">\(\varepsilon\)</span>用于避免分母为<span class="math inline">\(0\)</span>。</p>
+<p>归一化使同一批次中各个特征的取值具有较为一致的数值尺度，从而减弱参数更新对参数初始值和学习率选择的敏感性，使网络的优化过程更加稳定。与此同时，引入可学习的伸缩参数<span class="math inline">\(\gamma_j\)</span>和平移参数<span class="math inline">\(\beta_j\)</span>，使网络能够根据任务需要重新调整标准化后特征的尺度和位置。因此，BN在提供稳定数值尺度的基础上，保留网络学习适当特征分布的能力。</p>
+<div id="note-15-29" class="note theorem-block env-note">
+<p><strong>note 15.29</strong>. 上述给出的BN的计算过程是在训练阶段时进行的操作，每个样本的归一化结果会受到同一批中其他样本的影响，而在推断的阶段，我们希望训练好的神经网络表示一个确定的函数，即给定同一个输入<span class="math inline">\(x\)</span>，网络应该给出确定的输出，而不应该取决于这个样本恰好和哪些其他样本一起送进网络。为了在推断阶段获得不依赖于当前批次的统计量，通常在训练过程中为每一个特征维护均值和方差的滑动估计。</p>
+<p>不同深度学习框架对均值与方差估计值的具体实现略有不同，但训练阶段使用当前批次统计量、推断阶段使用训练期间维护的固定统计量这一原则是一致的。</p>
+</div>
+</section>
+<section id="id--3574b9d1" class="level4">
+<h4 class="anchored" data-anchor-id="id--3574b9d1"><span class="header-section-number">15.7.4.2</span> 层归一化</h4>
+<p>批归一化沿样本方向计算同一特征的均值和方差。另一种思路是对每个样本分别归一化其内部特征。仍设<span class="math inline">\(X=(x_{ij})\in M_{B\times p}(\mathbb{R})\)</span>，对第<span class="math inline">\(i\)</span>个样本计算： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCVxtdV9pJj1cZnJhY3sxfXtwfVxzdW1fe2o9MX1ee3B9eF97aWp9IFxcCglcc2lnbWFfaV4yJj1cZnJhY3sxfXtwfVxzdW1fe2o9MX1ee3B9KHhfe2lqfS1cbXVfaSleMgpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\mu_i&amp;=\frac{1}{p}\sum_{j=1}^{p}x_{ij} \\
+\sigma_i^2&amp;=\frac{1}{p}\sum_{j=1}^{p}(x_{ij}-\mu_i)^2
+\end{align*}\]</span></p>
+<p>并定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCVxoYXR7eH1fe2lqfSY9XGZyYWN7eF97aWp9LVxtdV9pfXtcc3FydHtcc2lnbWFfaV4yK1x2YXJlcHNpbG9ufX0gXFwKCXlfe2lqfSY9XGdhbW1hX2pcaGF0e3h9X3tpan0rXGJldGFfagpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\hat{x}_{ij}&amp;=\frac{x_{ij}-\mu_i}{\sqrt{\sigma_i^2+\varepsilon}} \\
+y_{ij}&amp;=\gamma_j\hat{x}_{ij}+\beta_j
+\end{align*}\]</span></p>
+<p>称上述变换为<a href="../chapters/glossary-l.html#term-LN" class="term" title="layer normalization, LN">层归一化<span class="term-english">（layer normalization, LN）</span></a>。层归一化的均值和方差只由当前样本的特征决定，不依赖同一批中的其他样本，因此训练和预测可以使用相同的计算方式。对于序列网络，可以在每个时间步对隐藏状态向量进行层归一化，此时不同序列是否被分到同一批不会改变某个样本的归一化结果。</p>
+<p>层归一化适用于批较小、样本长度不同或者不希望样本之间相互影响的情形。其局限在于，它把当前样本的一组特征共同用于估计均值和方差；如果这些特征的绝对尺度本身包含重要信息，或者不同特征不适合被放在同一归一化范围内，归一化就可能削弱有用信号。因此，使用层归一化时需要明确哪些维度共同描述一个特征向量，而不能仅因为输入是矩阵就沿所有维度进行归一化。</p>
+</section>
+<section id="id--4317f8f0" class="level4">
+<h4 class="anchored" data-anchor-id="id--4317f8f0"><span class="header-section-number">15.7.4.3</span> 残差连接</h4>
+<p>设某一组网络层的输入为<span class="math inline">\(x\in\mathbb{R}^d\)</span>，希望得到的输出表示为<span class="math inline">\(y\in\mathbb{R}^d\)</span>。在普通的层叠结构中，这组网络层需要利用参数<span class="math inline">\(\theta\)</span>直接学习一个完整映射： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXk9SF9cdGhldGEoeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=H_\theta(x)
+\end{equation*}\]</span></p>
+<p>若输入<span class="math inline">\(x\)</span>已经是较好的特征表示，新增网络层可能只需要对它进行很小的调整，甚至应当原样保留它。此时，普通的层叠结构仍然需要依靠若干带参数的线性变换和非线性激活共同近似恒等映射。随着网络层数增加，多个网络层需要相互配合才能保持已有表示，参数优化的难度也会随之增加。因此，较深的模型即使具有更强的表示能力，其训练误差也可能比相应的浅层模型更高。</p>
+<div id="definition-15-48" class="definition theorem-block env-definition">
+<p><strong>Definition 15.48</strong>. 设<span class="math inline">\(F_\theta:\mathbb{R}^d\to\mathbb{R}^d\)</span>为一组网络层构成的映射，将其输出与输入<span class="math inline">\(x\)</span>相加，得到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5PXgrRl9cdGhldGEoeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=x+F_\theta(x)
+\end{equation*}\]</span></p>
+<p>称从输入<span class="math inline">\(x\)</span>直接到达相加位置的路径为<a href="../chapters/glossary-r.html#term-ResidualConnection" class="term" title="residual connection">残差连接<span class="term-english">（residual connection）</span></a>，称<span class="math inline">\(F_\theta\)</span>为残差映射。</p>
+</div>
+<p>上述结构将需要学习的完整映射写成恒等映射与残差映射之和，其基本结构如下图所示。</p>
+<figure id="fig-15-30" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-605bbfd36dde51da8ad2.png" class="tikz-image figure-img" style="width:92.0%" width="2148" height="493" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.30</span> 残差连接的基本结构
+</figcaption>
+</figure>
+<p>在这种参数化方式下，完整映射<span class="math inline">\(H_\theta\)</span>可以表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUhfXHRoZXRhKHgpPXgrRl9cdGhldGEoeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+H_\theta(x)=x+F_\theta(x)
+\end{equation*}\]</span></p>
+<p>上述结构将完整映射<span class="math inline">\(H_\theta\)</span>表示为恒等映射与残差映射之和，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUhfXHRoZXRhKHgpPXgrRl9cdGhldGEoeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+H_\theta(x)=x+F_\theta(x)
+\end{equation*}\]</span></p>
+<p>因此，<span class="math inline">\(F_\theta\)</span>所学习的是目标表示相对于输入<span class="math inline">\(x\)</span>的变化： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUZfXHRoZXRhKHgpPUhfXHRoZXRhKHgpLXgKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+F_\theta(x)=H_\theta(x)-x
+\end{equation*}\]</span></p>
+<p>当理想映射接近恒等映射时，<span class="math inline">\(F_\theta\)</span>只需要学习较小的修正；特别地，当已有表示无需改变时，只需使： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUZfXHRoZXRhKHgpXGFwcHJveFxtYXRoYmZ7MH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+F_\theta(x)\approx\mathbf{0}
+\end{equation*}\]</span></p>
+<p>便有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXk9eCtGX1x0aGV0YSh4KVxhcHByb3ggeApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=x+F_\theta(x)\approx x
+\end{equation*}\]</span></p>
+<p>因此，恒等映射已经直接包含在残差结构中，而不需要再由若干带参数的网络层通过训练近似得到。</p>
+<p>这一性质降低了增加网络深度所带来的风险。若新增的残差模块不能进一步改善已有表示，它可以通过使残差映射接近于零而近似退化为恒等映射，从而保留原有网络已经学习到的表示。换言之，加深后的残差网络能够较容易地包含较浅网络所实现的映射作为一种特殊情形，因此增加网络层数不再必然破坏已有表示，这有助于缓解深层网络中的退化问题。</p>
+<div id="note-15-30" class="note theorem-block env-note">
+<p><strong>note 15.30</strong>. 残差相加要求两条路径的输出具有相同的形状。若残差映射将输入从<span class="math inline">\(\mathbb{R}^d\)</span>变换到<span class="math inline">\(\mathbb{R}^m\)</span>，就需要先利用映射<span class="math inline">\(P:\mathbb{R}^d\to\mathbb{R}^m\)</span>调整输入路径，随后再进行相加： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5PVAoeCkrRl9cdGhldGEoeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=P(x)+F_\theta(x)
+\end{equation*}\]</span></p>
+<p>残差连接不仅改变了网络对映射的参数化方式，也改变了梯度在网络中的传播方式。若残差映射<span class="math inline">\(F_\theta\)</span>在<span class="math inline">\(x\)</span>处可微，记其梯度为<span class="math inline">\(J_{F_\theta}(x)\)</span>。对于： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5PXgrRl9cdGhldGEoeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=x+F_\theta(x)
+\end{equation*}\]</span></p>
+<p>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tccGFydGlhbCB5fXtccGFydGlhbCB4fT1JX2QrSl97Rl9cdGhldGF9KHgpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\partial y}{\partial x}=I_d+J_{F_\theta}(x)
+\end{equation*}\]</span></p>
+<p>因此，对于依赖于输出<span class="math inline">\(y\)</span>的损失函数<span class="math inline">\(L\)</span>，根据链式法则可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbmFibGFfeEw9XGxlZnRbSV9kK0pfe0ZfXHRoZXRhfSh4KVxyaWdodF1ee1x0b3B9XG5hYmxhX3lMPVxuYWJsYV95TCtKX3tGX1x0aGV0YX0oeClee1x0b3B9XG5hYmxhX3lMClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\nabla_xL=\left[I_d+J_{F_\theta}(x)\right]^{\top}\nabla_yL=\nabla_yL+J_{F_\theta}(x)^{\top}\nabla_yL
+\end{equation*}\]</span></p>
+<p>其中，第一项<span class="math inline">\(\nabla_yL\)</span>来自残差连接所提供的恒等路径，第二项<span class="math inline">\(J_{F_\theta}(x)^{\top}\nabla_yL\)</span>则来自残差映射。对于普通的层叠网络，梯度向前传播时需要连续经过各网络层的梯度；当这些变换在相应方向上反复缩小梯度时，梯度的大小会随着传播距离的增加而不断衰减，从而产生梯度消失。残差连接引入恒等路径后，传回输入端的梯度中显式包含不经过残差映射内部各网络层的分量<span class="math inline">\(\nabla_yL\)</span>，因此梯度不再完全依赖残差分支中的连续变换进行传播。随着网络不断加深，这种直接的梯度传播路径能够减弱连续梯度乘积对梯度大小的影响，从而缓解梯度在向较早网络层传播过程中逐渐衰减的问题，并改善深层网络的优化。</p>
+</div>
+</section>
+<section id="id--a4674df0" class="level4">
+<h4 class="anchored" data-anchor-id="id--a4674df0"><span class="header-section-number">15.7.4.4</span> 随机失活</h4>
+<p>普通神经网络在每次训练时通常使用同一组神经元，因此一个神经元在学习特征时可以始终依赖其他神经元所提供的信息。随着训练进行，不同神经元可能逐渐形成固定的协作方式：单个神经元不必独立提取具有较强预测能力的特征，而只需要在其他若干神经元同时存在时提供其中一部分信息。这种现象称为神经元之间的共适应。当模型具有较多参数时，网络可能进一步利用多个神经元之间复杂而高度特化的组合来拟合训练数据中的偶然关联。这样的组合虽然能够降低训练误差，却未必反映总体数据中稳定存在的规律，因此可能导致模型在新样本上的预测性能下降。为了减弱模型对固定特征组合的依赖，可以在训练过程中随机屏蔽部分神经元，使模型不能假定某个特征在每次参数更新时都一定存在。</p>
+<div id="definition-15-49" class="definition theorem-block env-definition">
+<p><strong>Definition 15.49</strong>. 设某一隐藏层对一个样本产生的输出为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQloPShoXzEsaF8yLFxkb3RzLGhfZClee1x0b3B9XGluXG1hdGhiYntSfV5kClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+h=(h_1,h_2,\dots,h_d)^{\top}\in\mathbb{R}^d
+\end{equation*}\]</span></p>
+<p>给定保留概率<span class="math inline">\(q\in(0,1]\)</span>，每次在训练阶段计算该层输出时，生成相互独立且与<span class="math inline">\(h\)</span>无关的随机变量： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQltX2pcc2ltXG9wZXJhdG9ybmFtZXtCZXJub3VsbGl9KHEpLFxxdWFkIGo9MSwyLFxkb3RzLGQKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+m_j\sim\operatorname{Bernoulli}(q),\quad j=1,2,\dots,d
+\end{equation*}\]</span></p>
+<p>并将传递给下一层的输出定义为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdGlsZGV7aH1faj1cZnJhY3ttX2p9e3F9aF9qLFxxdWFkIGo9MSwyLFxkb3RzLGQKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tilde{h}_j=\frac{m_j}{q}h_j,\quad j=1,2,\dots,d
+\end{equation*}\]</span></p>
+<p>称上述变换为<a href="../chapters/glossary-d.html#term-Dropout" class="term" title="dropout">随机失活<span class="term-english">（dropout）</span></a>。</p>
+</div>
+<p>当<span class="math inline">\(m_j=0\)</span>时，第<span class="math inline">\(j\)</span>个神经元的输出被置为<span class="math inline">\(0\)</span>，该神经元在当前计算中不再向后续网络层传递信息；当<span class="math inline">\(m_j=1\)</span>时，该神经元被保留，其输出被放大为<span class="math inline">\(h_j/q\)</span>。因此，每次计算所保留的神经元组合都可能不同，同一个输入在训练阶段也可能产生不同的中间表示。</p>
+<p>保留神经元时除以<span class="math inline">\(q\)</span>，是为了补偿随机失活造成的输出尺度下降。由于<span class="math inline">\(m_j\)</span>与<span class="math inline">\(h_j\)</span>相互独立且<span class="math inline">\(\operatorname{E}(m_j)=q\)</span>，所以在给定<span class="math inline">\(h_j\)</span>时有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxvcGVyYXRvcm5hbWV7RX0oXHRpbGRle2h9X2pcbWlkIGhfaik9XGZyYWN7aF9qfXtxfVxvcGVyYXRvcm5hbWV7RX0obV9qKT1oX2oKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(\tilde{h}_j\mid h_j)=\frac{h_j}{q}\operatorname{E}(m_j)=h_j
+\end{equation*}\]</span></p>
+<p>这表明随机失活虽然会改变某一次计算得到的具体输出，但不会改变单个神经元输出的条件期望。因子<span class="math inline">\(1/q\)</span>的作用不是增强被保留神经元的重要性，而是使训练阶段输出的平均数值尺度与未进行随机失活时保持一致。与此同时，该随机输出的条件方差为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxvcGVyYXRvcm5hbWV7VmFyfShcdGlsZGV7aH1falxtaWQgaF9qKT1cZnJhY3sxLXF9e3F9aF9qXjIKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Var}(\tilde{h}_j\mid h_j)=\frac{1-q}{q}h_j^2
+\end{equation*}\]</span></p>
+<p>因此，<span class="math inline">\(q\)</span>越小，随机失活向该神经元输出中引入的随机波动通常越大。</p>
+<p>随机失活使网络在每次训练时只能使用部分中间特征。若模型的预测过度依赖某几个神经元构成的固定组合，一旦其中某个神经元被屏蔽，预测误差就会增大。为了在不同随机屏蔽结果下都能给出较好的预测，模型需要把有用信息分散到更多特征中，并学习在部分特征暂时缺失时仍然有效的表示。随机失活由此向训练过程引入扰动，限制模型对训练数据中特定特征组合的精细拟合，从而起到正则化作用。它并没有删除网络参数，预测阶段模型可以表示的函数形式也没有改变，而是通过改变训练时使用这些参数的方式来降低过拟合风险。</p>
+<p>保留概率<span class="math inline">\(q\)</span>控制随机失活的强度。当<span class="math inline">\(q\)</span>接近<span class="math inline">\(1\)</span>时，大部分神经元始终参与训练，正则化作用较弱；当<span class="math inline">\(q\)</span>过小时，模型在每次训练中能够使用的信息过少，梯度的随机波动也会增大，从而导致训练速度下降甚至产生欠拟合。随机失活通常用于容易产生过拟合的隐藏层；若模型本身已经欠拟合，继续增加失活概率只会进一步削弱模型的学习能力。</p>
+<div id="note-15-31" class="note theorem-block env-note">
+<p><strong>note 15.31</strong>. 随机失活在训练阶段和预测阶段采用不同的计算方式。训练阶段需要反复生成新的随机变量<span class="math inline">\(m_j\)</span>并使用<span class="math inline">\(\tilde{h}_j\)</span>；预测阶段则关闭随机屏蔽，直接使用原输出<span class="math inline">\(h_j\)</span>。由于训练阶段已经使用因子<span class="math inline">\(1/q\)</span>保持输出的条件期望，预测阶段无需再对<span class="math inline">\(h_j\)</span>进行额外缩放。</p>
+</div>
+</section>
+</section>
+</section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="machine-learning--id--fe3c1c3d.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">15.6 支持向量机</span></a><a rel="next" href="machine-learning--id--c511a12d.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">15.8 不平衡样本集问题</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

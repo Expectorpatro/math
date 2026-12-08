@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>回归树</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/causal-inference.html" rel="next">
+<link href="../chapters/time-series.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta property="og:image:height" content="1691">
+<meta property="og:image:width" content="1921">
+<meta name="twitter:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="machine-learning.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/machine-learning.html"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="machine-learning.html">返回章首页</a></p><section class="standalone-experiment"><article class="computation-case" id="computation-case-02"><div class="computation-case-index"><span>实验</span><strong>02</strong></div><h3 class="computation-case-title">回归树</h3><section class="computation-result"><div class="computation-result-label">Python · Jupyter</div><div class="computation-result-body"><div id="computation-02-01-regression-introduction" class="cell markdown">
+<h3 id="computation-02-01-回归树">回归树</h3>
+<p>本实验使用 <code>scikit-learn</code>
+自带的糖尿病回归数据完成一次决策树回归分析。实验将样本划分为训练集、验证集与测试集：候选模型只在训练集上拟合，利用验证集选择
+<code>max_depth</code> 与
+<code>min_samples_leaf</code>，最后仅在测试集上评价选定模型。</p>
+</div>
+<div id="computation-02-01-regression-setup" class="cell code" data-execution_count="1" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-04T02:42:16.542471Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-04T02:42:16.542225Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-04T02:42:17.775343Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-04T02:42:17.774939Z&quot;}">
+<div class="sourceCode" id="computation-02-01-cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-02-01-cb1-1"><a href="#computation-02-01-cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="computation-02-01-cb1-2"><a href="#computation-02-01-cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> figure_settings <span class="im">import</span> configure_matplotlib</span>
+<span id="computation-02-01-cb1-3"><a href="#computation-02-01-cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb1-4"><a href="#computation-02-01-cb1-4" aria-hidden="true" tabindex="-1"></a>configure_matplotlib()</span>
+<span id="computation-02-01-cb1-5"><a href="#computation-02-01-cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb1-6"><a href="#computation-02-01-cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="computation-02-01-cb1-7"><a href="#computation-02-01-cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="computation-02-01-cb1-8"><a href="#computation-02-01-cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> load_diabetes</span>
+<span id="computation-02-01-cb1-9"><a href="#computation-02-01-cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> mean_absolute_error, mean_squared_error, r2_score</span>
+<span id="computation-02-01-cb1-10"><a href="#computation-02-01-cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="computation-02-01-cb1-11"><a href="#computation-02-01-cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.tree <span class="im">import</span> DecisionTreeRegressor</span>
+<span id="computation-02-01-cb1-12"><a href="#computation-02-01-cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb1-13"><a href="#computation-02-01-cb1-13" aria-hidden="true" tabindex="-1"></a>plt.style.use(<span class="st">&quot;seaborn-v0_8-whitegrid&quot;</span>)</span>
+<span id="computation-02-01-cb1-14"><a href="#computation-02-01-cb1-14" aria-hidden="true" tabindex="-1"></a>RANDOM_STATE <span class="op">=</span> <span class="dv">42</span></span></code></pre></div>
+</div>
+<div id="computation-02-01-regression-data-heading" class="cell markdown">
+<h4 id="computation-02-01-1-读取数据并划分样本">1. 读取数据并划分样本</h4>
+<p>数据包含 <span class="math inline">442</span> 位受试者的 <span class="math inline">10</span>
+个基线特征，连续响应是一年后的疾病进展指标。<code>scikit-learn</code>
+已对特征作中心化与尺度处理。首先留出 <span class="math inline">40%</span>
+的样本，再将其等分为验证集与测试集，最终训练集、验证集和测试集分别约占
+<span class="math inline">60%</span>、<span class="math inline">20%</span> 和 <span class="math inline">20%</span>。</p>
+<p>三份数据的职责彼此分离：训练集用于估计每棵候选树，验证集用于选择超参数，测试集在选定模型后才使用。</p>
+</div>
+<div id="computation-02-01-regression-data-split" class="cell code" data-execution_count="2" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-04T02:42:17.776567Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-04T02:42:17.776466Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-04T02:42:17.792466Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-04T02:42:17.792121Z&quot;}">
+<div class="sourceCode" id="computation-02-01-cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-02-01-cb2-1"><a href="#computation-02-01-cb2-1" aria-hidden="true" tabindex="-1"></a>diabetes <span class="op">=</span> load_diabetes(as_frame<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-02-01-cb2-2"><a href="#computation-02-01-cb2-2" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> diabetes.data</span>
+<span id="computation-02-01-cb2-3"><a href="#computation-02-01-cb2-3" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> diabetes.target.rename(<span class="st">&quot;disease progression&quot;</span>)</span>
+<span id="computation-02-01-cb2-4"><a href="#computation-02-01-cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb2-5"><a href="#computation-02-01-cb2-5" aria-hidden="true" tabindex="-1"></a>X_train, X_remaining, y_train, y_remaining <span class="op">=</span> train_test_split(</span>
+<span id="computation-02-01-cb2-6"><a href="#computation-02-01-cb2-6" aria-hidden="true" tabindex="-1"></a>    X,</span>
+<span id="computation-02-01-cb2-7"><a href="#computation-02-01-cb2-7" aria-hidden="true" tabindex="-1"></a>    y,</span>
+<span id="computation-02-01-cb2-8"><a href="#computation-02-01-cb2-8" aria-hidden="true" tabindex="-1"></a>    test_size<span class="op">=</span><span class="fl">0.40</span>,</span>
+<span id="computation-02-01-cb2-9"><a href="#computation-02-01-cb2-9" aria-hidden="true" tabindex="-1"></a>    random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-02-01-cb2-10"><a href="#computation-02-01-cb2-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb2-11"><a href="#computation-02-01-cb2-11" aria-hidden="true" tabindex="-1"></a>X_validation, X_test, y_validation, y_test <span class="op">=</span> train_test_split(</span>
+<span id="computation-02-01-cb2-12"><a href="#computation-02-01-cb2-12" aria-hidden="true" tabindex="-1"></a>    X_remaining,</span>
+<span id="computation-02-01-cb2-13"><a href="#computation-02-01-cb2-13" aria-hidden="true" tabindex="-1"></a>    y_remaining,</span>
+<span id="computation-02-01-cb2-14"><a href="#computation-02-01-cb2-14" aria-hidden="true" tabindex="-1"></a>    test_size<span class="op">=</span><span class="fl">0.50</span>,</span>
+<span id="computation-02-01-cb2-15"><a href="#computation-02-01-cb2-15" aria-hidden="true" tabindex="-1"></a>    random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-02-01-cb2-16"><a href="#computation-02-01-cb2-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb2-17"><a href="#computation-02-01-cb2-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb2-18"><a href="#computation-02-01-cb2-18" aria-hidden="true" tabindex="-1"></a>split_summary <span class="op">=</span> pd.DataFrame(</span>
+<span id="computation-02-01-cb2-19"><a href="#computation-02-01-cb2-19" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="computation-02-01-cb2-20"><a href="#computation-02-01-cb2-20" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;samples&quot;</span>: [<span class="bu">len</span>(X_train), <span class="bu">len</span>(X_validation), <span class="bu">len</span>(X_test)],</span>
+<span id="computation-02-01-cb2-21"><a href="#computation-02-01-cb2-21" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;proportion&quot;</span>: [<span class="bu">len</span>(X_train) <span class="op">/</span> <span class="bu">len</span>(X), <span class="bu">len</span>(X_validation) <span class="op">/</span> <span class="bu">len</span>(X), <span class="bu">len</span>(X_test) <span class="op">/</span> <span class="bu">len</span>(X)],</span>
+<span id="computation-02-01-cb2-22"><a href="#computation-02-01-cb2-22" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;purpose&quot;</span>: [<span class="st">&quot;fit candidate trees&quot;</span>, <span class="st">&quot;select hyperparameters&quot;</span>, <span class="st">&quot;final evaluation&quot;</span>],</span>
+<span id="computation-02-01-cb2-23"><a href="#computation-02-01-cb2-23" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-02-01-cb2-24"><a href="#computation-02-01-cb2-24" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span>[<span class="st">&quot;training&quot;</span>, <span class="st">&quot;validation&quot;</span>, <span class="st">&quot;test&quot;</span>],</span>
+<span id="computation-02-01-cb2-25"><a href="#computation-02-01-cb2-25" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb2-26"><a href="#computation-02-01-cb2-26" aria-hidden="true" tabindex="-1"></a>data_summary <span class="op">=</span> pd.Series(</span>
+<span id="computation-02-01-cb2-27"><a href="#computation-02-01-cb2-27" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="computation-02-01-cb2-28"><a href="#computation-02-01-cb2-28" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;total samples&quot;</span>: <span class="bu">len</span>(X),</span>
+<span id="computation-02-01-cb2-29"><a href="#computation-02-01-cb2-29" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;features&quot;</span>: X.shape[<span class="dv">1</span>],</span>
+<span id="computation-02-01-cb2-30"><a href="#computation-02-01-cb2-30" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;minimum response&quot;</span>: y.<span class="bu">min</span>(),</span>
+<span id="computation-02-01-cb2-31"><a href="#computation-02-01-cb2-31" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;maximum response&quot;</span>: y.<span class="bu">max</span>(),</span>
+<span id="computation-02-01-cb2-32"><a href="#computation-02-01-cb2-32" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-02-01-cb2-33"><a href="#computation-02-01-cb2-33" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;value&quot;</span>,</span>
+<span id="computation-02-01-cb2-34"><a href="#computation-02-01-cb2-34" aria-hidden="true" tabindex="-1"></a>).to_frame()</span>
+<span id="computation-02-01-cb2-35"><a href="#computation-02-01-cb2-35" aria-hidden="true" tabindex="-1"></a>display(data_summary)</span>
+<span id="computation-02-01-cb2-36"><a href="#computation-02-01-cb2-36" aria-hidden="true" tabindex="-1"></a>display(split_summary.<span class="bu">round</span>({<span class="st">&quot;proportion&quot;</span>: <span class="dv">3</span>}))</span></code></pre></div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>total samples</th>
+      <td>442.0</td>
+    </tr>
+    <tr>
+      <th>features</th>
+      <td>10.0</td>
+    </tr>
+    <tr>
+      <th>minimum response</th>
+      <td>25.0</td>
+    </tr>
+    <tr>
+      <th>maximum response</th>
+      <td>346.0</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>samples</th>
+      <th>proportion</th>
+      <th>purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>training</th>
+      <td>265</td>
+      <td>0.600</td>
+      <td>fit candidate trees</td>
+    </tr>
+    <tr>
+      <th>validation</th>
+      <td>88</td>
+      <td>0.199</td>
+      <td>select hyperparameters</td>
+    </tr>
+    <tr>
+      <th>test</th>
+      <td>89</td>
+      <td>0.201</td>
+      <td>final evaluation</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="computation-02-01-regression-tuning-heading" class="cell markdown">
+<h4 id="computation-02-01-2-利用验证集调参">2. 利用验证集调参</h4>
+<p>考虑 <code>max_depth</code> 与 <code>min_samples_leaf</code>
+的不同组合。对于每组参数，重新在训练集上拟合一棵回归树，然后在验证集上计算
+MAE、RMSE 与 <span class="math inline"><em>R</em><sup>2</sup></span>。本实验以验证 RMSE
+最小作为选模准则。</p>
+<p><code>max_depth=None</code>
+表示不直接限制树深；即使如此，<code>min_samples_leaf</code>
+仍可能阻止树继续生长。</p>
+</div>
+<div id="computation-02-01-regression-validation-search" class="cell code" data-execution_count="3" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-04T02:42:17.793506Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-04T02:42:17.793422Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-04T02:42:17.955294Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-04T02:42:17.954883Z&quot;}">
+<div class="sourceCode" id="computation-02-01-cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-02-01-cb3-1"><a href="#computation-02-01-cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> regression_metrics(response, prediction):</span>
+<span id="computation-02-01-cb3-2"><a href="#computation-02-01-cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="computation-02-01-cb3-3"><a href="#computation-02-01-cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;MAE&quot;</span>: mean_absolute_error(response, prediction),</span>
+<span id="computation-02-01-cb3-4"><a href="#computation-02-01-cb3-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;RMSE&quot;</span>: np.sqrt(mean_squared_error(response, prediction)),</span>
+<span id="computation-02-01-cb3-5"><a href="#computation-02-01-cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;R2&quot;</span>: r2_score(response, prediction),</span>
+<span id="computation-02-01-cb3-6"><a href="#computation-02-01-cb3-6" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="computation-02-01-cb3-7"><a href="#computation-02-01-cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb3-8"><a href="#computation-02-01-cb3-8" aria-hidden="true" tabindex="-1"></a>depth_values <span class="op">=</span> [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">6</span>, <span class="dv">8</span>, <span class="va">None</span>]</span>
+<span id="computation-02-01-cb3-9"><a href="#computation-02-01-cb3-9" aria-hidden="true" tabindex="-1"></a>leaf_values <span class="op">=</span> [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>]</span>
+<span id="computation-02-01-cb3-10"><a href="#computation-02-01-cb3-10" aria-hidden="true" tabindex="-1"></a>candidate_models <span class="op">=</span> {}</span>
+<span id="computation-02-01-cb3-11"><a href="#computation-02-01-cb3-11" aria-hidden="true" tabindex="-1"></a>validation_rows <span class="op">=</span> []</span>
+<span id="computation-02-01-cb3-12"><a href="#computation-02-01-cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb3-13"><a href="#computation-02-01-cb3-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> max_depth <span class="kw">in</span> depth_values:</span>
+<span id="computation-02-01-cb3-14"><a href="#computation-02-01-cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> min_samples_leaf <span class="kw">in</span> leaf_values:</span>
+<span id="computation-02-01-cb3-15"><a href="#computation-02-01-cb3-15" aria-hidden="true" tabindex="-1"></a>        model <span class="op">=</span> DecisionTreeRegressor(</span>
+<span id="computation-02-01-cb3-16"><a href="#computation-02-01-cb3-16" aria-hidden="true" tabindex="-1"></a>            max_depth<span class="op">=</span>max_depth,</span>
+<span id="computation-02-01-cb3-17"><a href="#computation-02-01-cb3-17" aria-hidden="true" tabindex="-1"></a>            min_samples_leaf<span class="op">=</span>min_samples_leaf,</span>
+<span id="computation-02-01-cb3-18"><a href="#computation-02-01-cb3-18" aria-hidden="true" tabindex="-1"></a>            random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-02-01-cb3-19"><a href="#computation-02-01-cb3-19" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="computation-02-01-cb3-20"><a href="#computation-02-01-cb3-20" aria-hidden="true" tabindex="-1"></a>        model.fit(X_train, y_train)</span>
+<span id="computation-02-01-cb3-21"><a href="#computation-02-01-cb3-21" aria-hidden="true" tabindex="-1"></a>        validation_prediction <span class="op">=</span> model.predict(X_validation)</span>
+<span id="computation-02-01-cb3-22"><a href="#computation-02-01-cb3-22" aria-hidden="true" tabindex="-1"></a>        key <span class="op">=</span> (max_depth, min_samples_leaf)</span>
+<span id="computation-02-01-cb3-23"><a href="#computation-02-01-cb3-23" aria-hidden="true" tabindex="-1"></a>        candidate_models[key] <span class="op">=</span> model</span>
+<span id="computation-02-01-cb3-24"><a href="#computation-02-01-cb3-24" aria-hidden="true" tabindex="-1"></a>        validation_rows.append(</span>
+<span id="computation-02-01-cb3-25"><a href="#computation-02-01-cb3-25" aria-hidden="true" tabindex="-1"></a>            {</span>
+<span id="computation-02-01-cb3-26"><a href="#computation-02-01-cb3-26" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;max_depth&quot;</span>: max_depth,</span>
+<span id="computation-02-01-cb3-27"><a href="#computation-02-01-cb3-27" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;depth label&quot;</span>: <span class="st">&quot;None&quot;</span> <span class="cf">if</span> max_depth <span class="kw">is</span> <span class="va">None</span> <span class="cf">else</span> <span class="bu">str</span>(max_depth),</span>
+<span id="computation-02-01-cb3-28"><a href="#computation-02-01-cb3-28" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;min_samples_leaf&quot;</span>: min_samples_leaf,</span>
+<span id="computation-02-01-cb3-29"><a href="#computation-02-01-cb3-29" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;actual depth&quot;</span>: model.get_depth(),</span>
+<span id="computation-02-01-cb3-30"><a href="#computation-02-01-cb3-30" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;leaves&quot;</span>: model.get_n_leaves(),</span>
+<span id="computation-02-01-cb3-31"><a href="#computation-02-01-cb3-31" aria-hidden="true" tabindex="-1"></a>                <span class="op">**</span>regression_metrics(y_validation, validation_prediction),</span>
+<span id="computation-02-01-cb3-32"><a href="#computation-02-01-cb3-32" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="computation-02-01-cb3-33"><a href="#computation-02-01-cb3-33" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="computation-02-01-cb3-34"><a href="#computation-02-01-cb3-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb3-35"><a href="#computation-02-01-cb3-35" aria-hidden="true" tabindex="-1"></a>validation_results <span class="op">=</span> pd.DataFrame(validation_rows)</span>
+<span id="computation-02-01-cb3-36"><a href="#computation-02-01-cb3-36" aria-hidden="true" tabindex="-1"></a>best_row <span class="op">=</span> validation_results.loc[validation_results[<span class="st">&quot;RMSE&quot;</span>].idxmin()]</span>
+<span id="computation-02-01-cb3-37"><a href="#computation-02-01-cb3-37" aria-hidden="true" tabindex="-1"></a>best_max_depth <span class="op">=</span> best_row[<span class="st">&quot;max_depth&quot;</span>]</span>
+<span id="computation-02-01-cb3-38"><a href="#computation-02-01-cb3-38" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> pd.isna(best_max_depth):</span>
+<span id="computation-02-01-cb3-39"><a href="#computation-02-01-cb3-39" aria-hidden="true" tabindex="-1"></a>    best_max_depth <span class="op">=</span> <span class="va">None</span></span>
+<span id="computation-02-01-cb3-40"><a href="#computation-02-01-cb3-40" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="computation-02-01-cb3-41"><a href="#computation-02-01-cb3-41" aria-hidden="true" tabindex="-1"></a>    best_max_depth <span class="op">=</span> <span class="bu">int</span>(best_max_depth)</span>
+<span id="computation-02-01-cb3-42"><a href="#computation-02-01-cb3-42" aria-hidden="true" tabindex="-1"></a>best_min_samples_leaf <span class="op">=</span> <span class="bu">int</span>(best_row[<span class="st">&quot;min_samples_leaf&quot;</span>])</span>
+<span id="computation-02-01-cb3-43"><a href="#computation-02-01-cb3-43" aria-hidden="true" tabindex="-1"></a>selected_model <span class="op">=</span> candidate_models[(best_max_depth, best_min_samples_leaf)]</span>
+<span id="computation-02-01-cb3-44"><a href="#computation-02-01-cb3-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb3-45"><a href="#computation-02-01-cb3-45" aria-hidden="true" tabindex="-1"></a>top_validation_results <span class="op">=</span> (</span>
+<span id="computation-02-01-cb3-46"><a href="#computation-02-01-cb3-46" aria-hidden="true" tabindex="-1"></a>    validation_results[</span>
+<span id="computation-02-01-cb3-47"><a href="#computation-02-01-cb3-47" aria-hidden="true" tabindex="-1"></a>        [<span class="st">&quot;depth label&quot;</span>, <span class="st">&quot;min_samples_leaf&quot;</span>, <span class="st">&quot;actual depth&quot;</span>, <span class="st">&quot;leaves&quot;</span>, <span class="st">&quot;MAE&quot;</span>, <span class="st">&quot;RMSE&quot;</span>, <span class="st">&quot;R2&quot;</span>]</span>
+<span id="computation-02-01-cb3-48"><a href="#computation-02-01-cb3-48" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="computation-02-01-cb3-49"><a href="#computation-02-01-cb3-49" aria-hidden="true" tabindex="-1"></a>    .sort_values(<span class="st">&quot;RMSE&quot;</span>)</span>
+<span id="computation-02-01-cb3-50"><a href="#computation-02-01-cb3-50" aria-hidden="true" tabindex="-1"></a>    .head(<span class="dv">10</span>)</span>
+<span id="computation-02-01-cb3-51"><a href="#computation-02-01-cb3-51" aria-hidden="true" tabindex="-1"></a>    .rename(columns<span class="op">=</span>{<span class="st">&quot;depth label&quot;</span>: <span class="st">&quot;max_depth&quot;</span>})</span>
+<span id="computation-02-01-cb3-52"><a href="#computation-02-01-cb3-52" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb3-53"><a href="#computation-02-01-cb3-53" aria-hidden="true" tabindex="-1"></a>display(top_validation_results.<span class="bu">round</span>(<span class="dv">3</span>))</span>
+<span id="computation-02-01-cb3-54"><a href="#computation-02-01-cb3-54" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(</span>
+<span id="computation-02-01-cb3-55"><a href="#computation-02-01-cb3-55" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Selected parameters: &quot;</span></span>
+<span id="computation-02-01-cb3-56"><a href="#computation-02-01-cb3-56" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f&quot;max_depth=</span><span class="sc">{</span>best_max_depth<span class="sc">}</span><span class="ss">, min_samples_leaf=</span><span class="sc">{</span>best_min_samples_leaf<span class="sc">}</span><span class="ss">&quot;</span></span>
+<span id="computation-02-01-cb3-57"><a href="#computation-02-01-cb3-57" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb3-58"><a href="#computation-02-01-cb3-58" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;Validation RMSE: </span><span class="sc">{</span>best_row[<span class="st">&#39;RMSE&#39;</span>]<span class="sc">:.3f}</span><span class="ss">&quot;</span>)</span>
+<span id="computation-02-01-cb3-59"><a href="#computation-02-01-cb3-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb3-60"><a href="#computation-02-01-cb3-60" aria-hidden="true" tabindex="-1"></a>validation_heatmap <span class="op">=</span> validation_results.pivot(</span>
+<span id="computation-02-01-cb3-61"><a href="#computation-02-01-cb3-61" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span><span class="st">&quot;min_samples_leaf&quot;</span>,</span>
+<span id="computation-02-01-cb3-62"><a href="#computation-02-01-cb3-62" aria-hidden="true" tabindex="-1"></a>    columns<span class="op">=</span><span class="st">&quot;depth label&quot;</span>,</span>
+<span id="computation-02-01-cb3-63"><a href="#computation-02-01-cb3-63" aria-hidden="true" tabindex="-1"></a>    values<span class="op">=</span><span class="st">&quot;RMSE&quot;</span>,</span>
+<span id="computation-02-01-cb3-64"><a href="#computation-02-01-cb3-64" aria-hidden="true" tabindex="-1"></a>).reindex(</span>
+<span id="computation-02-01-cb3-65"><a href="#computation-02-01-cb3-65" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span>leaf_values,</span>
+<span id="computation-02-01-cb3-66"><a href="#computation-02-01-cb3-66" aria-hidden="true" tabindex="-1"></a>    columns<span class="op">=</span>[<span class="bu">str</span>(value) <span class="cf">for</span> value <span class="kw">in</span> depth_values[:<span class="op">-</span><span class="dv">1</span>]] <span class="op">+</span> [<span class="st">&quot;None&quot;</span>],</span>
+<span id="computation-02-01-cb3-67"><a href="#computation-02-01-cb3-67" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb3-68"><a href="#computation-02-01-cb3-68" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">9.2</span>, <span class="fl">5.2</span>), constrained_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-02-01-cb3-69"><a href="#computation-02-01-cb3-69" aria-hidden="true" tabindex="-1"></a>image <span class="op">=</span> ax.imshow(validation_heatmap.to_numpy(), aspect<span class="op">=</span><span class="st">&quot;auto&quot;</span>, cmap<span class="op">=</span><span class="st">&quot;YlGnBu_r&quot;</span>)</span>
+<span id="computation-02-01-cb3-70"><a href="#computation-02-01-cb3-70" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> row <span class="kw">in</span> <span class="bu">range</span>(validation_heatmap.shape[<span class="dv">0</span>]):</span>
+<span id="computation-02-01-cb3-71"><a href="#computation-02-01-cb3-71" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> column <span class="kw">in</span> <span class="bu">range</span>(validation_heatmap.shape[<span class="dv">1</span>]):</span>
+<span id="computation-02-01-cb3-72"><a href="#computation-02-01-cb3-72" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> validation_heatmap.iloc[row, column]</span>
+<span id="computation-02-01-cb3-73"><a href="#computation-02-01-cb3-73" aria-hidden="true" tabindex="-1"></a>        ax.text(column, row, <span class="ss">f&quot;</span><span class="sc">{</span>value<span class="sc">:.1f}</span><span class="ss">&quot;</span>, ha<span class="op">=</span><span class="st">&quot;center&quot;</span>, va<span class="op">=</span><span class="st">&quot;center&quot;</span>, fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="computation-02-01-cb3-74"><a href="#computation-02-01-cb3-74" aria-hidden="true" tabindex="-1"></a>best_depth_label <span class="op">=</span> <span class="st">&quot;None&quot;</span> <span class="cf">if</span> best_max_depth <span class="kw">is</span> <span class="va">None</span> <span class="cf">else</span> <span class="bu">str</span>(best_max_depth)</span>
+<span id="computation-02-01-cb3-75"><a href="#computation-02-01-cb3-75" aria-hidden="true" tabindex="-1"></a>best_column <span class="op">=</span> <span class="bu">list</span>(validation_heatmap.columns).index(best_depth_label)</span>
+<span id="computation-02-01-cb3-76"><a href="#computation-02-01-cb3-76" aria-hidden="true" tabindex="-1"></a>best_grid_row <span class="op">=</span> <span class="bu">list</span>(validation_heatmap.index).index(best_min_samples_leaf)</span>
+<span id="computation-02-01-cb3-77"><a href="#computation-02-01-cb3-77" aria-hidden="true" tabindex="-1"></a>ax.scatter(</span>
+<span id="computation-02-01-cb3-78"><a href="#computation-02-01-cb3-78" aria-hidden="true" tabindex="-1"></a>    best_column,</span>
+<span id="computation-02-01-cb3-79"><a href="#computation-02-01-cb3-79" aria-hidden="true" tabindex="-1"></a>    best_grid_row,</span>
+<span id="computation-02-01-cb3-80"><a href="#computation-02-01-cb3-80" aria-hidden="true" tabindex="-1"></a>    s<span class="op">=</span><span class="dv">260</span>,</span>
+<span id="computation-02-01-cb3-81"><a href="#computation-02-01-cb3-81" aria-hidden="true" tabindex="-1"></a>    facecolors<span class="op">=</span><span class="st">&quot;none&quot;</span>,</span>
+<span id="computation-02-01-cb3-82"><a href="#computation-02-01-cb3-82" aria-hidden="true" tabindex="-1"></a>    edgecolors<span class="op">=</span><span class="st">&quot;#E45756&quot;</span>,</span>
+<span id="computation-02-01-cb3-83"><a href="#computation-02-01-cb3-83" aria-hidden="true" tabindex="-1"></a>    linewidths<span class="op">=</span><span class="fl">2.4</span>,</span>
+<span id="computation-02-01-cb3-84"><a href="#computation-02-01-cb3-84" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb3-85"><a href="#computation-02-01-cb3-85" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(</span>
+<span id="computation-02-01-cb3-86"><a href="#computation-02-01-cb3-86" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">&quot;Validation RMSE for decision-tree hyperparameters&quot;</span>,</span>
+<span id="computation-02-01-cb3-87"><a href="#computation-02-01-cb3-87" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">&quot;Maximum depth&quot;</span>,</span>
+<span id="computation-02-01-cb3-88"><a href="#computation-02-01-cb3-88" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">&quot;Minimum samples per leaf&quot;</span>,</span>
+<span id="computation-02-01-cb3-89"><a href="#computation-02-01-cb3-89" aria-hidden="true" tabindex="-1"></a>    xticks<span class="op">=</span>np.arange(validation_heatmap.shape[<span class="dv">1</span>]),</span>
+<span id="computation-02-01-cb3-90"><a href="#computation-02-01-cb3-90" aria-hidden="true" tabindex="-1"></a>    xticklabels<span class="op">=</span>validation_heatmap.columns,</span>
+<span id="computation-02-01-cb3-91"><a href="#computation-02-01-cb3-91" aria-hidden="true" tabindex="-1"></a>    yticks<span class="op">=</span>np.arange(validation_heatmap.shape[<span class="dv">0</span>]),</span>
+<span id="computation-02-01-cb3-92"><a href="#computation-02-01-cb3-92" aria-hidden="true" tabindex="-1"></a>    yticklabels<span class="op">=</span>validation_heatmap.index,</span>
+<span id="computation-02-01-cb3-93"><a href="#computation-02-01-cb3-93" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb3-94"><a href="#computation-02-01-cb3-94" aria-hidden="true" tabindex="-1"></a>fig.colorbar(image, ax<span class="op">=</span>ax, label<span class="op">=</span><span class="st">&quot;Validation RMSE&quot;</span>)</span>
+<span id="computation-02-01-cb3-95"><a href="#computation-02-01-cb3-95" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>max_depth</th>
+      <th>min_samples_leaf</th>
+      <th>actual depth</th>
+      <th>leaves</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>17</th>
+      <td>3</td>
+      <td>30</td>
+      <td>3</td>
+      <td>6</td>
+      <td>41.586</td>
+      <td>53.218</td>
+      <td>0.509</td>
+    </tr>
+    <tr>
+      <th>23</th>
+      <td>4</td>
+      <td>30</td>
+      <td>4</td>
+      <td>7</td>
+      <td>41.990</td>
+      <td>53.934</td>
+      <td>0.495</td>
+    </tr>
+    <tr>
+      <th>41</th>
+      <td>8</td>
+      <td>30</td>
+      <td>4</td>
+      <td>7</td>
+      <td>41.990</td>
+      <td>53.934</td>
+      <td>0.495</td>
+    </tr>
+    <tr>
+      <th>35</th>
+      <td>6</td>
+      <td>30</td>
+      <td>4</td>
+      <td>7</td>
+      <td>41.990</td>
+      <td>53.934</td>
+      <td>0.495</td>
+    </tr>
+    <tr>
+      <th>29</th>
+      <td>5</td>
+      <td>30</td>
+      <td>4</td>
+      <td>7</td>
+      <td>41.990</td>
+      <td>53.934</td>
+      <td>0.495</td>
+    </tr>
+    <tr>
+      <th>47</th>
+      <td>None</td>
+      <td>30</td>
+      <td>4</td>
+      <td>7</td>
+      <td>41.990</td>
+      <td>53.934</td>
+      <td>0.495</td>
+    </tr>
+    <tr>
+      <th>11</th>
+      <td>2</td>
+      <td>30</td>
+      <td>2</td>
+      <td>4</td>
+      <td>43.200</td>
+      <td>54.622</td>
+      <td>0.482</td>
+    </tr>
+    <tr>
+      <th>16</th>
+      <td>3</td>
+      <td>20</td>
+      <td>3</td>
+      <td>7</td>
+      <td>43.946</td>
+      <td>55.738</td>
+      <td>0.461</td>
+    </tr>
+    <tr>
+      <th>15</th>
+      <td>3</td>
+      <td>10</td>
+      <td>3</td>
+      <td>8</td>
+      <td>44.012</td>
+      <td>55.765</td>
+      <td>0.461</td>
+    </tr>
+    <tr>
+      <th>22</th>
+      <td>4</td>
+      <td>20</td>
+      <td>4</td>
+      <td>9</td>
+      <td>43.893</td>
+      <td>56.317</td>
+      <td>0.450</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output stream stdout">
+<pre><code>Selected parameters: max_depth=3, min_samples_leaf=30
+Validation RMSE: 53.218
+</code></pre>
+</div>
+<div class="output display_data">
+<p><img role="img" loading="lazy" src="../computation-images/039f357e3509406982eab426b11f467489e6df70433b269a46e1e7b204dddd1b.svg" alt="实验 02「回归树」结果 1（图 1）" width="662" height="374" loading="eager" decoding="async"></p>
+</div>
+</div>
+<div id="computation-02-01-regression-test-heading" class="cell markdown">
+<h4 id="computation-02-01-3-在测试集上评价选定模型">3. 在测试集上评价选定模型</h4>
+<p>选定参数后，保留此前只用训练集拟合的模型，不再利用验证集或测试集重新训练。现在首次在测试集上计算
+MAE、RMSE 与 <span class="math inline"><em>R</em><sup>2</sup></span>。预测值—真实值图中的点越接近对角线，说明预测误差越小；残差图用于查看误差是否存在明显的系统结构。</p>
+</div>
+<div id="computation-02-01-regression-test-evaluation" class="cell code" data-execution_count="4" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-04T02:42:17.956329Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-04T02:42:17.956263Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-04T02:42:18.018058Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-04T02:42:18.017669Z&quot;}">
+<div class="sourceCode" id="computation-02-01-cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-02-01-cb5-1"><a href="#computation-02-01-cb5-1" aria-hidden="true" tabindex="-1"></a>test_prediction <span class="op">=</span> selected_model.predict(X_test)</span>
+<span id="computation-02-01-cb5-2"><a href="#computation-02-01-cb5-2" aria-hidden="true" tabindex="-1"></a>test_residual <span class="op">=</span> y_test.to_numpy() <span class="op">-</span> test_prediction</span>
+<span id="computation-02-01-cb5-3"><a href="#computation-02-01-cb5-3" aria-hidden="true" tabindex="-1"></a>test_results <span class="op">=</span> pd.Series(</span>
+<span id="computation-02-01-cb5-4"><a href="#computation-02-01-cb5-4" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="computation-02-01-cb5-5"><a href="#computation-02-01-cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;selected max_depth&quot;</span>: best_max_depth,</span>
+<span id="computation-02-01-cb5-6"><a href="#computation-02-01-cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;selected min_samples_leaf&quot;</span>: best_min_samples_leaf,</span>
+<span id="computation-02-01-cb5-7"><a href="#computation-02-01-cb5-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;actual depth&quot;</span>: selected_model.get_depth(),</span>
+<span id="computation-02-01-cb5-8"><a href="#computation-02-01-cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;leaves&quot;</span>: selected_model.get_n_leaves(),</span>
+<span id="computation-02-01-cb5-9"><a href="#computation-02-01-cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="op">**</span>regression_metrics(y_test, test_prediction),</span>
+<span id="computation-02-01-cb5-10"><a href="#computation-02-01-cb5-10" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-02-01-cb5-11"><a href="#computation-02-01-cb5-11" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;test result&quot;</span>,</span>
+<span id="computation-02-01-cb5-12"><a href="#computation-02-01-cb5-12" aria-hidden="true" tabindex="-1"></a>).to_frame()</span>
+<span id="computation-02-01-cb5-13"><a href="#computation-02-01-cb5-13" aria-hidden="true" tabindex="-1"></a>display(test_results.<span class="bu">round</span>(<span class="dv">3</span>))</span>
+<span id="computation-02-01-cb5-14"><a href="#computation-02-01-cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-02-01-cb5-15"><a href="#computation-02-01-cb5-15" aria-hidden="true" tabindex="-1"></a>plot_min <span class="op">=</span> <span class="bu">min</span>(y_test.<span class="bu">min</span>(), test_prediction.<span class="bu">min</span>()) <span class="op">-</span> <span class="dv">5</span></span>
+<span id="computation-02-01-cb5-16"><a href="#computation-02-01-cb5-16" aria-hidden="true" tabindex="-1"></a>plot_max <span class="op">=</span> <span class="bu">max</span>(y_test.<span class="bu">max</span>(), test_prediction.<span class="bu">max</span>()) <span class="op">+</span> <span class="dv">5</span></span>
+<span id="computation-02-01-cb5-17"><a href="#computation-02-01-cb5-17" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">11.5</span>, <span class="fl">4.7</span>), constrained_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-02-01-cb5-18"><a href="#computation-02-01-cb5-18" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].scatter(y_test, test_prediction, s<span class="op">=</span><span class="dv">30</span>, alpha<span class="op">=</span><span class="fl">0.72</span>, color<span class="op">=</span><span class="st">&quot;#4C78A8&quot;</span>)</span>
+<span id="computation-02-01-cb5-19"><a href="#computation-02-01-cb5-19" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].plot(</span>
+<span id="computation-02-01-cb5-20"><a href="#computation-02-01-cb5-20" aria-hidden="true" tabindex="-1"></a>    [plot_min, plot_max],</span>
+<span id="computation-02-01-cb5-21"><a href="#computation-02-01-cb5-21" aria-hidden="true" tabindex="-1"></a>    [plot_min, plot_max],</span>
+<span id="computation-02-01-cb5-22"><a href="#computation-02-01-cb5-22" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">&quot;--&quot;</span>,</span>
+<span id="computation-02-01-cb5-23"><a href="#computation-02-01-cb5-23" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="fl">1.6</span>,</span>
+<span id="computation-02-01-cb5-24"><a href="#computation-02-01-cb5-24" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span><span class="st">&quot;#111827&quot;</span>,</span>
+<span id="computation-02-01-cb5-25"><a href="#computation-02-01-cb5-25" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb5-26"><a href="#computation-02-01-cb5-26" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].<span class="bu">set</span>(</span>
+<span id="computation-02-01-cb5-27"><a href="#computation-02-01-cb5-27" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">&quot;Observed and predicted responses on the test set&quot;</span>,</span>
+<span id="computation-02-01-cb5-28"><a href="#computation-02-01-cb5-28" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">&quot;Observed response&quot;</span>,</span>
+<span id="computation-02-01-cb5-29"><a href="#computation-02-01-cb5-29" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">&quot;Predicted response&quot;</span>,</span>
+<span id="computation-02-01-cb5-30"><a href="#computation-02-01-cb5-30" aria-hidden="true" tabindex="-1"></a>    xlim<span class="op">=</span>(plot_min, plot_max),</span>
+<span id="computation-02-01-cb5-31"><a href="#computation-02-01-cb5-31" aria-hidden="true" tabindex="-1"></a>    ylim<span class="op">=</span>(plot_min, plot_max),</span>
+<span id="computation-02-01-cb5-32"><a href="#computation-02-01-cb5-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb5-33"><a href="#computation-02-01-cb5-33" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].scatter(test_prediction, test_residual, s<span class="op">=</span><span class="dv">30</span>, alpha<span class="op">=</span><span class="fl">0.72</span>, color<span class="op">=</span><span class="st">&quot;#F28E2B&quot;</span>)</span>
+<span id="computation-02-01-cb5-34"><a href="#computation-02-01-cb5-34" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].axhline(<span class="dv">0</span>, linestyle<span class="op">=</span><span class="st">&quot;--&quot;</span>, linewidth<span class="op">=</span><span class="fl">1.6</span>, color<span class="op">=</span><span class="st">&quot;#111827&quot;</span>)</span>
+<span id="computation-02-01-cb5-35"><a href="#computation-02-01-cb5-35" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].<span class="bu">set</span>(</span>
+<span id="computation-02-01-cb5-36"><a href="#computation-02-01-cb5-36" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">&quot;Residuals on the test set&quot;</span>,</span>
+<span id="computation-02-01-cb5-37"><a href="#computation-02-01-cb5-37" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">&quot;Predicted response&quot;</span>,</span>
+<span id="computation-02-01-cb5-38"><a href="#computation-02-01-cb5-38" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">&quot;Observed minus predicted&quot;</span>,</span>
+<span id="computation-02-01-cb5-39"><a href="#computation-02-01-cb5-39" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-02-01-cb5-40"><a href="#computation-02-01-cb5-40" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>test result</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>selected max_depth</th>
+      <td>3.000</td>
+    </tr>
+    <tr>
+      <th>selected min_samples_leaf</th>
+      <td>30.000</td>
+    </tr>
+    <tr>
+      <th>actual depth</th>
+      <td>3.000</td>
+    </tr>
+    <tr>
+      <th>leaves</th>
+      <td>6.000</td>
+    </tr>
+    <tr>
+      <th>MAE</th>
+      <td>49.292</td>
+    </tr>
+    <tr>
+      <th>RMSE</th>
+      <td>62.859</td>
+    </tr>
+    <tr>
+      <th>R2</th>
+      <td>0.317</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output display_data">
+<p><img role="img" loading="lazy" src="../computation-images/2427bfa92e534f4b6632e8400da26b6f6d60b0b2b5db94b5466633d02ce4d272.svg" alt="实验 02「回归树」结果 1（图 2）" width="828" height="338" loading="eager" decoding="async"></p>
+</div>
+</div>
+<div id="computation-02-01-regression-observations" class="cell markdown">
+<h4 id="computation-02-01-观察">观察</h4>
+<p>验证集选择
+<code>max_depth=3</code>、<code>min_samples_leaf=30</code>，对应验证
+RMSE 约为 <span class="math inline">53.218</span>。选定模型的实际深度为
+<span class="math inline">3</span>，共有 <span class="math inline">6</span> 个叶节点。</p>
+<p>该模型在独立测试集上的 MAE 约为 <span class="math inline">49.292</span>，RMSE 约为 <span class="math inline">62.859</span>，<span class="math inline"><em>R</em><sup>2</sup></span> 约为 <span class="math inline">0.317</span>。测试集没有参与模型训练或参数选择，因此这些数值是本次随机划分下对最终预测表现的独立评价；更换随机划分后，具体数值可能发生变化。</p>
+</div></div></section></article></section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="machine-learning--computation-case-01.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">分类树</span></a><a rel="next" href="machine-learning--computation-case-03.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">决策树与集成树模型的性能比较</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

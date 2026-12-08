@@ -1,6 +1,6 @@
 \section{树模型}
 
-\subsection{信息度量与分裂准则}
+\subsection{信息量}
 \subsubsection{信息量}
 \begin{definition}
 	设$(X,\mathscr{A},P)$为概率空间，$f$是$X$上的离散型随机变量，$f$的取值集合为$\{x_n\}$。称$-\log_2[P(f=x_n)]$为事件$\{f=x_n\}$的\gls{SelfInformation}，记作$I(f=x_n)$，其中$P(f=x_n)>0$。
@@ -540,7 +540,7 @@
 	f_b(x)=\sum_{j=1}^{J_b}\gamma_{jb}I(x\in R_{jb})
 \end{equation*}
 \subsubsection{学习率}
-如果将$f_b$完整地加入当前模型，就相当于完全接受新树在本轮给出的修正。GBDT通常只加入其中的一部分，即采用更新
+如果将$f_b$完整地加入当前模型，就相当于完全接受新树在本轮给出的修正。GBDT通常只加入其中的一部分，即采用更新：
 \begin{equation*}
 	F_b(x)=F_{b-1}(x)+\eta f_b(x),\quad0<\eta\leqslant1
 \end{equation*}
@@ -755,22 +755,8 @@ XGBoost在目标函数中显式加入了对新增树复杂度的正则化惩罚�
 		\State \Return $F_{\hat b}(x)$
 	\end{algorithmic}
 \end{algorithm}
-\subsubsection{工程优化}
-在结点分裂过程中，XGBoost需要依次考察所有候选特征，并在每个特征上寻找使目标函数增益最大的切分点。对于连续特征，精确贪心算法需要先按照特征值对样本排序，再沿排序结果依次扫描所有相邻取值之间的候选切分点，并在扫描过程中累计左右子结点的一阶与二阶梯度统计量。因此，树构造的主要计算开销来自两个方面：一是特征值的排序与重复访问，二是大量候选切分点的枚举。XGBoost分别通过Column Block与基于Histogram的近似切分搜索缓解这两个问题。\par
-\paragraph{Column Block}
-精确切分搜索要求按照每个特征的取值顺序扫描样本。若在每个结点、每轮Boosting中都重新进行排序，计算代价将十分高昂。为避免重复排序，XGBoost在训练开始前将数据组织为按列存储的block，并使每一列按照对应特征值从小到大排列，同时记录每个特征值对应的样本索引。\par
-这一排序结果只需要计算一次，随后可以在不同结点和不同轮次中重复使用。对于某个特征，算法只需沿预先排序的特征列做线性扫描，便可以依次累计梯度统计量并枚举候选切分点。不同特征列之间的切分搜索还可以并行执行，从而进一步提高树构造效率。\par
-\paragraph{Histogram与近似切分搜索}
-Column Block避免了重复排序，但精确贪心算法仍需考察连续特征的所有可能切分位置。当特征包含大量不同取值时，候选切分点的数量可能接近样本数量。为减少候选点，XGBoost采用近似切分搜索：首先根据特征分布选取有限个候选边界，将连续特征划分为若干个bin；随后不再逐个扫描原始特征值，而是将落入同一bin的样本的一阶与二阶梯度统计量分别聚合，仅在相邻bin的边界处评估切分增益。因此，切分搜索的复杂度主要取决于bin的数量，而不再直接取决于特征不同取值的数量。\par
-\paragraph{全局候选点与局部候选点}
-根据候选切分点的生成时机，近似切分搜索可以分为全局方法和局部方法。\par
-全局方法在树开始构造时，基于根结点中的样本为每个特征生成一套候选切分点，并在该树的所有结点中重复使用相同的候选边界。由于候选点不需要随结点变化而重新计算，全局方法的计算开销较低，但为了在不同深度的结点中仍然保持足够的切分精度，通常需要设置较多的候选点。\par
-在采用固定全局分箱的Histogram实现中，分箱边界还可以在训练开始前统一确定。此后，每个连续特征值都可以预先转换为有限范围内的bin编号。因而，后续树构造过程可以直接存储和访问整数形式的bin编号，而不必反复读取原始浮点特征值。这不仅减少了内存占用，也改善了缓存命中率和Histogram统计量的计算效率。\par
-局部方法则在每个结点上，仅根据进入该结点的样本重新计算候选切分点。随着树不断生长，局部分位点可以逐渐适应不同结点内的局部特征分布，因此通常能够用较少的候选点获得较精细的切分；但每次结点分裂后都需要重新执行分位点近似，计算代价明显更高。\par
-\paragraph{稀疏感知与缺失值处理}
-无论采用精确切分还是Histogram近似切分，算法都需要沿当前特征扫描样本并累计梯度统计量。在实际数据中，一个特征可能仅在部分样本上具有显式记录：一部分位置是真实的缺失值，另一部分则可能由于稀疏存储而被省略，例如One-hot Encoding中大量取值为零的未激活位置。\par
-为此，XGBoost采用稀疏感知的切分搜索。对于每个特征，算法只扫描显式记录的非缺失取值，并据此完成排序、分箱以及梯度统计量的累计；未显式记录样本（包含缺失值与稀疏值）的统计量则可以由当前结点的总统计量减去显式观测部分的统计量得到，因而无须逐个访问这些样本。这样，切分搜索的计算量主要取决于非缺失元素的数量，而不是稠密矩阵的总元素数量。\par
-对于未显式记录的样本，算法无法直接根据特征值与切分点的大小关系确定其所属分支。因此，在评估每个候选切分时，XGBoost分别计算将这些样本全部分配至左子结点和全部分配至右子结点时的切分增益，并将增益较大的方向记录为该切分的默认方向。预测时，若样本在当前切分特征上的取值缺失或未显式记录，便沿所学习的默认方向继续向下传播。
+在实际数据中，一个特征可能仅在部分样本上具有显式记录：一部分位置是真实的缺失值，另一部分则可能由于稀疏存储而被省略，例如One-hot Encoding中大量取值为零的未激活位置。为此，XGBoost采用稀疏感知的划分搜索。\par
+对于未显式记录的样本，算法无法直接根据特征值与阈值的大小关系确定其所属分支。因此，在评估每个候选划分时，XGBoost分别计算将这些样本全部分配至左子结点和全部分配至右子结点时的划分增益，并将增益较大的方向记录为该划分的默认方向。预测时，若样本在当前划分特征上的取值缺失或未显式记录，便沿所学习的默认方向继续向下传播。
 
 \subsection{树模型补充}
 前文并未专门讨论随机森林与GBDT的正则化方法，这是因为这两种模型主要通过限制单棵决策树的复杂度来控制整个集成模型的复杂度。XGBoost除了对单棵树施加结构约束外，还在目标函数中显式引入正则化项，对叶节点数量及叶节点权重进行惩罚。此外，这三种模型均可以计算特征重要性，其基本思想与单棵决策树类似，但需要综合所有树中特征参与分裂所带来的收益。\par
@@ -799,3 +785,946 @@ Column Block避免了重复排序，但精确贪心算法仍需考察连续特�
 		F_B(x)=F_0(x)+\sum_{b=1}^{B}\eta_bf_b(x)
 	\end{equation*}
 \end{definition}
+
+\subsection{加速计算}
+\subsubsection{分箱}
+在连续特征的最优阈值搜索过程中，需要根据样本的特征取值确定候选阈值，并计算各候选阈值对应的划分后纯度。当样本量较大时，连续特征往往具有大量不同的取值，导致需要评估的候选阈值数量较多，而相邻候选阈值所对应的数据划分往往仅存在细微差异。此时算法需要对大量差异较小的划分进行逐一评估，产生较大的计算开销但往往收益甚微。\par
+为减少上述计算开销，我们可以适当降低阈值搜索的精细程度，不再将每个不同的特征取值作为确定候选阈值的依据，而是预先将特征的取值范围划分为有限个区间，仅在这些区间的边界处考虑划分。这种处理方式称为\gls{Binning}，将划分的区间数记为$B$。经过分箱后，待评估的候选阈值数量不再直接取决于样本量，而是由预先设定的分箱数量控制。\par
+此外，分箱还能够降低特征数据的存储开销。由于后续的阈值搜索仅在各箱的边界处进行，样本特征的原始浮点数值不再是计算所必需的，算法只需要记录每个样本的特征取值所属的箱编号，并为每个特征额外保存各箱的边界值。由于分箱数量通常远小于连续特征可能具有的不同取值数量，箱编号可以采用占用更少存储空间的整数类型表示。这不仅减少了数据的内存占用，也减少了计算过程中需要从内存读取和传输的数据量，从而进一步提高计算效率。
+\begin{table}[H]
+	\centering
+	\caption{分箱前后不同数据类型的存储开销比较}
+	\label{tab:binning_memory}
+	\small
+	\begin{tabular}{llcccc}
+		\toprule
+		存储方式 & 数据类型 & 单元素字节数 & 最大分箱数
+		& 特征矩阵开销 & 箱边界开销 \\
+		\midrule
+		原始存储 & Float64 & 8 & -- & $8np$ & -- \\
+		& Float32 & 4 & -- & $4np$ & -- \\
+		& Float16 & 2 & -- & $2np$ & -- \\
+		\midrule
+		分箱存储 & UInt32 & 4 & $2^{32}$ & $4np$ & $4p(B-1)$ \\
+		& UInt16 & 2 & $2^{16}$ & $2np$ & $4p(B-1)$ \\
+		& UInt8  & 1 & $2^{8}$  & $np$  & $4p(B-1)$ \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+考虑到样本在特征取值范围内的分布往往并不均匀，可以根据特征取值的经验分位数确定各区间的边界，使各区间内包含的样本数量大致相等。这样既能在样本分布密集的区域保留较高的搜索精度，又能减少在样本分布稀疏区域内不必要的搜索。
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+		font=\small,
+		sample/.style={circle,fill=blue!65,inner sep=1.8pt},
+		threshold/.style={red!70,dashed,thin}]
+		
+		% Before binning
+		\node[anchor=west] at (0,3.5)
+		{Before binning};
+		
+		\draw[->] (0,2.5)--(12,2.5) node[right] {$x$};
+		
+		% Original samples
+		\foreach \x in {
+			0.3,0.7,1.1,1.6,
+			2.4,2.6,2.8,3.1,
+			3.8,4.1,4.5,5.0,
+			7.0,8.3,9.8,11.2
+		}{
+			\node[sample] at (\x,2.5) {};
+		}
+		
+		% Original candidate thresholds
+		\foreach \x in {
+			0.5,0.9,1.35,2.0,
+			2.5,2.7,2.95,3.45,
+			3.95,4.3,4.75,6.0,
+			7.65,9.05,10.5
+		}{
+			\draw[threshold] (\x,2.65)--(\x,3.05);
+		}
+		
+		% Binning operation
+		\draw[->,thick] (6,2.0)--(6,1.3)
+		node[midway,right] {Quantile-based binning};
+		
+		% After binning
+		\node[anchor=west] at (0,0.9)
+		{After binning};
+		
+		% Bin regions
+		\fill[blue!10]   (0,-0.4) rectangle (2,0.6);
+		\fill[green!12]  (2,-0.4) rectangle (3.45,0.6);
+		\fill[orange!12] (3.45,-0.4) rectangle (6,0.6);
+		\fill[violet!12] (6,-0.4) rectangle (11.6,0.6);
+		
+		% Feature axis
+		\draw[->] (0,0)--(12,0) node[right] {$x$};
+		
+		% Original samples
+		\foreach \x in {
+			0.3,0.7,1.1,1.6,
+			2.4,2.6,2.8,3.1,
+			3.8,4.1,4.5,5.0,
+			7.0,8.3,9.8,11.2
+		}{
+			\node[sample] at (\x,0) {};
+		}
+		
+		% Bin labels
+		\node at (1,0.35) {Bin 1};
+		\node at (2.725,0.35) {Bin 2};
+		\node at (4.725,0.35) {Bin 3};
+		\node at (8.8,0.35) {Bin 4};
+		
+		% Quantile boundaries
+		\foreach \x/\q in {2/0.25,3.45/0.5,6/0.75}{
+			\draw[threshold,thick] (\x,-0.45)--(\x,0.65);
+			\node[below] at (\x,-0.45) {$q_{\q}$};
+		}
+		
+	\end{tikzpicture}
+	\caption{分位数分箱示意图}
+	\label{fig:quantile_binning}
+\end{figure}
+\subsubsection{统计量汇总}
+设当前节点对应的样本指标集为$\mathcal{A}$，对于某一连续特征，记第$b$个箱对应的样本指标集为：
+\begin{equation*}
+	\mathcal{A}_b=\{i\in\mathcal{A}:b_i=b\},\quad b=1,2,\dots,B
+\end{equation*}
+其中$b_i$表示第$i$个样本在该特征上的箱编号。对于第$k$个箱与第$k+1$个箱之间的候选阈值，记划分后得到的左右子集所对应的样本指标集分别为：
+\begin{equation*}
+	\mathcal{A}_L^{(k)}=\underset{b=1}{\overset{k}{\cup}}\mathcal{A}_b,\quad\mathcal{A}_R^{(k)}=\underset{b=k+1}{\overset{B}{\cup}}\mathcal{A}_b,\quad k=1,2,\dots,B-1
+\end{equation*}\par
+对于任意的非空样本指标集$\mathcal{S}\subseteq\mathcal{A}$，若其对应的节点不纯度可以表示为：
+\begin{equation*}
+	I(\mathcal{S})=f[T(\mathcal{S})],\quad T(\mathcal{S})=\sum_{i\in\mathcal{S}}t(y_i)
+\end{equation*}
+其中$t(y_i)$表示第$i$个样本对统计量$T(\mathcal{S})$的贡献，则对于任意两个互不相交的样本指标集$\mathcal{S}_1,\mathcal{S}_2\subseteq\mathcal{A}$有：
+\begin{equation*}
+	T(\mathcal{S}_1\cup\mathcal{S}_2)=\sum_{i\in\mathcal{S}_1\cup\mathcal{S}_2}t(y_i)=\sum_{i\in\mathcal{S}_1}t(y_i)+\sum_{i\in\mathcal{S}_2}t(y_i)=T(\mathcal{S}_1)+T(\mathcal{S}_2)
+\end{equation*}
+即统计量$T$具有可加性，合并后子集的统计量可以直接通过各子集的统计量相加得到。由于不同箱所对应的样本指标集互不相交，且任意候选阈值所对应的左右子集均由若干完整的箱构成，因此对于第$k$个箱与第$k+1$个箱之间的候选阈值有：
+\begin{equation*}
+	T(\mathcal{A}_L^{(k)})=\sum_{b=1}^{k}T(\mathcal{A}_b),\quad T(\mathcal{A}_R^{(k)})=\sum_{b=k+1}^{B}T(\mathcal{A}_b)=T(\mathcal{A})-T(\mathcal{A}_L^{(k)})
+\end{equation*}
+由此可见，只需预先汇总各箱内的统计量：
+\begin{equation*}
+	T_b=T(\mathcal{A}_b)=\sum_{i\in\mathcal{A}_b}t(y_i),\quad b=1,2,\dots,B
+\end{equation*}
+便可以在后续的阈值搜索过程中，通过对各箱统计量进行累加获得左右子节点的统计量，并进一步计算相应的节点不纯度。由此，阈值搜索所需的数据由样本级数据压缩为箱级统计量，无需反复读取样本的响应值，也无需将其载入阈值搜索所使用的工作内存，从而显著缩小工作数据集的规模，减少内存访问与数据传输开销，提高有限内存带宽下的计算效率。\par
+综上，对于不同的划分准则，问题的关键在于能否找到一组具有可加性且足以计算节点不纯度的统计量。
+\paragraph{Gini系数与信息熵}
+设响应变量的取值空间为$\{1,2,\dots,K\}$。对任意的非空样本指标集$\mathcal{S}\subseteq\mathcal{A}$，记：
+\begin{equation*}
+	N_k(\mathcal{S})=\sum_{i\in\mathcal{S}}I(y_i=k),\quad k=1,2,\dots,K
+\end{equation*}
+则$N_k(\mathcal{S})$表示子集中属于第$k$个类别的样本数量且：
+\begin{equation*}
+	|\mathcal{S}|=\sum_{k=1}^{K}N_k(\mathcal{S})
+\end{equation*}
+因此，基于Gini系数的节点不纯度可以表示为：
+\begin{equation*}
+	1-\sum_{k=1}^{K}\left(\frac{N_k(\mathcal{S})}{|\mathcal{S}|}\right)^2=1-\frac{\sum\limits_{k=1}^{K}N_k^2(\mathcal{S})}{\left[\sum\limits_{k=1}^{K}N_k(\mathcal{S})\right]^2}
+\end{equation*}
+类似地，基于信息熵的节点不纯度可以表示为：
+\begin{equation*}
+	-\sum_{k=1}^{K}\frac{N_k(\mathcal{S})}{|\mathcal{S}|}\log\frac{N_k(\mathcal{S})}{|\mathcal{S}|}=\log\left[\sum_{k=1}^{K}N_k(\mathcal{S})\right]-\frac{1}{|\mathcal{S}|}\sum_{k=1}^{K}N_k(\mathcal{S})\log N_k(\mathcal{S})
+\end{equation*}
+所以对第$b$个箱只需汇总统计量：
+\begin{equation*}
+	T_b=\{N_k(\mathcal{A}_b)\}_{k=1}^{K}
+\end{equation*}
+每个箱均只需存储$K$个整数计数，而无须保留箱内各样本的类别标签用于后续的阈值评估。
+\paragraph{平方误差}
+对任意的非空样本指标集$\mathcal{S}\subseteq\mathcal{A}$，记$\bar{y}_{\mathcal{S}}$为$\mathcal{S}$内样本对应的响应变量的均值，则基于平方误差的节点不纯度可以表示为：
+\begin{align*}
+	&\frac{1}{|\mathcal{S}|}\sum_{i\in\mathcal{S}}(y_i-\bar{y}_{\mathcal{S}})^2=\frac{1}{|\mathcal{S}|}\left(\sum_{i\in\mathcal{S}}y_i^2-2\bar{y}_{\mathcal{S}}\sum_{i\in\mathcal{S}}y_i+|\mathcal{S}|\bar{y}_{\mathcal{S}}^2\right) \\
+	=&\frac{1}{|\mathcal{S}|}\left(\sum_{i\in\mathcal{S}}y_i^2-|\mathcal{S}|\bar{y}_{\mathcal{S}}^2\right)=\frac{1}{|\mathcal{S}|}\sum_{i\in\mathcal{S}}y_i^2-\frac{1}{|\mathcal{S}|^2}\left(\sum_{i\in\mathcal{S}}y_i\right)^2
+\end{align*}
+定义统计量：
+\begin{equation*}
+	N(\mathcal{S})=|\mathcal{S}|,\quad S(\mathcal{S})=\sum_{i\in\mathcal{S}}y_i,\quad Q(\mathcal{S})=\sum_{i\in\mathcal{S}}y_i^2
+\end{equation*}
+则节点不纯度可以表示为：
+\begin{equation*}
+	\frac{Q(\mathcal{S})}{N(\mathcal{S})}-\frac{S^2(\mathcal{S})}{N^2(\mathcal{S})}.
+\end{equation*}
+其完全由节点内的样本数量、响应变量之和以及响应变量的平方和决定。因此，对于第$b$个箱，只需汇总统计量：
+\begin{equation*}
+	T_b=(N(\mathcal{A}_b),S(\mathcal{A}_b),Q(\mathcal{A}_b))
+\end{equation*}
+\paragraph{绝对误差}
+若采用基于绝对误差的节点不纯度，由于中位数的计算依赖于响应变量的次序信息，精确计算相应的节点不纯度需要保留更多关于响应变量分布的信息，计算复杂度较高，不做介绍。
+\subsubsection{直方图构建}
+在上述统计量汇总过程中，每个样本对统计量的贡献仅取决于其自身的箱编号与响应变量，而不依赖于其他样本的信息。同时，由于求和运算具有交换性和结合性，统计量的最终结果在数学上也不依赖于样本的访问顺序。因此，可以将不同样本的统计量更新操作分配给不同的GPU线程，使多个线程同时处理不同的样本。这一过程通常称为\gls{HistogramConstruction}。
+\paragraph{全局直方图构建}
+一种直接的并行计算方式是在全局内存中维护一个包含$B$个箱的直方图，每个线程读取其所负责样本的箱编号$b_i$及相应的响应变量$y_i$，并将$t(y_i)$累加至第$b_i$个箱的统计量中。这种计算方式如\cref{fig:global_histogram}所示。
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		font=\small,
+		sample/.style={
+			draw,
+			rounded corners=2pt,
+			minimum width=1.2cm,
+			minimum height=0.7cm,
+			fill=gray!8
+		},
+		thread/.style={
+			draw,
+			rounded corners=2pt,
+			minimum width=1.2cm,
+			minimum height=0.7cm
+		},
+		bin/.style={
+			draw,
+			rounded corners=2pt,
+			minimum width=2.8cm,
+			minimum height=1.2cm,
+			align=center
+		}
+		]
+		
+		% Samples
+		\foreach \i in {1,...,6}{
+			\node[sample] (s\i) at ({1.8*(\i-1)},4)
+			{$(b_{\i},y_{\i})$};
+		}
+		
+		% Threads
+		\foreach \i/\col in {1/blue,2/green,3/orange,4/blue,5/orange,6/green}{
+			\node[thread,fill=\col!15] (t\i)
+			at ({1.8*(\i-1)},2.8)
+			{Thread \i};
+			\draw[->,gray] (s\i.south)--(t\i.north);
+		}
+		
+		% Global memory
+		\filldraw[
+		fill=gray!5,
+		draw=gray,
+		rounded corners=4pt
+		] (-0.9,-1.5) rectangle (9.9,0.6);
+		
+		% Global histogram
+		\node[bin,fill=blue!15] (b1) at (1.1,-0.2)
+		{Bin 1\\$t(y_1)+t(y_4)$};
+		
+		\node[bin,fill=green!15] (b2) at (4.5,-0.2)
+		{Bin 2\\$t(y_2)+t(y_6)$};
+		
+		\node[bin,fill=orange!15] (b3) at (7.9,-0.2)
+		{Bin 3\\$t(y_3)+t(y_5)$};
+		
+		% Updates to Bin 1
+		\draw[->,blue!70,thick]
+		(t1.south)--([xshift=-0.45cm]b1.north);
+		\draw[->,blue!70,thick]
+		(t4.south)--([xshift=0.45cm]b1.north);
+		
+		% Updates to Bin 2
+		\draw[->,green!50!black,thick]
+		(t2.south)--([xshift=-0.45cm]b2.north);
+		\draw[->,green!50!black,thick]
+		(t6.south)--([xshift=0.45cm]b2.north);
+		
+		% Updates to Bin 3
+		\draw[->,orange!90!black,thick]
+		(t3.south)--([xshift=-0.45cm]b3.north);
+		\draw[->,orange!90!black,thick]
+		(t5.south)--([xshift=0.45cm]b3.north);
+		
+		% Global memory label
+		\node at (4.5,-1.1)
+		{Global Histogram (Global Memory)};
+		
+	\end{tikzpicture}
+	\caption{基于全局内存的并行直方图构建}
+	\label{fig:global_histogram}
+\end{figure}
+尽管不同样本对统计量的贡献可以独立计算，但不同样本可能属于同一个箱，使得多个线程可能需要同时更新同一个箱内的统计量。为保证统计量累加结果的正确性，针对同一内存地址的更新操作必须按照一定顺序串行完成，而只有针对不同内存地址的更新操作才能独立进行。因此，这种计算方式的并行程度不仅取决于线程数量，还受到样本在各箱内的分布以及各线程访问相同内存地址的频率的限制。当大量线程同时更新同一个箱内的统计量时，线程之间的竞争与等待将限制并行计算的效率。此外，由于各线程均直接在全局内存中进行统计量的更新，频繁的全局内存访问也会产生较大的开销。
+\paragraph{局部直方图构建}
+为了减少不同线程对同一个直方图的竞争，可以进一步利用统计量的可加性，将当前节点的样本划分为$M$个互不相交的子集：
+\begin{equation*}
+	\mathcal{A}=\underset{m=1}{\overset{M}{\cup}}\mathcal{A}^{(m)}
+\end{equation*}
+对于每个样本子集$\mathcal{A}^{(m)}$，分别计算各箱内的统计量：
+\begin{equation*}
+	T_b^{(m)}=\sum_{i\in\mathcal{A}^{(m)}}I(b_i=b)t(y_i),\quad b=1,2,\dots,B
+\end{equation*}
+由统计量的可加性可知：
+\begin{equation*}
+	T_b=\sum_{i\in\mathcal{A}}I(b_i=b)t(y_i)=\sum_{m=1}^{M}\sum_{i\in\mathcal{A}^{(m)}}I(b_i=b)t(y_i)=\sum_{m=1}^{M}T_b^{(m)}
+\end{equation*}
+因此，各样本子集对应的直方图可以独立计算，随后通过对各直方图中相同箱编号对应的统计量进行求和，即可得到当前节点的完整直方图。\par
+在GPU中，可以将不同的样本子集分配给不同的线程块，并利用各线程块的共享内存分别维护一个局部直方图。每个线程块内部的线程首先协作完成局部直方图的构建，随后将各线程块得到的局部直方图汇总为全局直方图。这种计算方式如\cref{fig:local_histogram}所示。
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		font=\small,
+		thread/.style={
+			draw,
+			rounded corners=2pt,
+			minimum width=0.8cm,
+			minimum height=0.6cm,
+			fill=gray!10
+		},
+		bin/.style={
+			draw,
+			rounded corners=2pt,
+			minimum width=1.05cm,
+			minimum height=0.8cm,
+			align=center
+		}
+		]
+		
+		% Thread blocks
+		\foreach \m in {1,2}{
+			\begin{scope}[xshift={5*(\m-1)*1cm}]
+				
+				% Thread block boundary
+				\filldraw[
+				fill=gray!5,
+				draw=gray,
+				rounded corners=4pt
+				] (-2.2,-1.6) rectangle (2.2,2.8);
+				
+				\node at (0,2.45) {Thread Block \m};
+				
+				% Threads
+				\foreach \j in {1,...,4}{
+					\node[thread] (t\m\j)
+					at ({1.05*(\j-2.5)},1.55)
+					{$\mathrm{T}_{\j}$};
+				}
+				
+				% Shared memory
+				\filldraw[
+				fill=gray!6,
+				draw=gray,
+				dashed,
+				rounded corners=3pt
+				] (-1.95,-1.35) rectangle (1.95,0.05);
+				
+				% Local histogram bins
+				\node[bin,fill=blue!15] (l\m1)
+				at (-1.25,-0.45) {$T_1^{(\m)}$};
+				
+				\node[bin,fill=green!15] (l\m2)
+				at (0,-0.45) {$T_2^{(\m)}$};
+				
+				\node[bin,fill=orange!15] (l\m3)
+				at (1.25,-0.45) {$T_3^{(\m)}$};
+				
+				\node[font=\footnotesize] at (0,-1.1)
+				{Shared Memory};
+				
+				% Updates within each thread block
+				\ifnum\m=1
+				\draw[->,blue!70,thick]
+				(t\m1.south)--([xshift=-2mm]l\m1.north);
+				\draw[->,blue!70,thick]
+				(t\m2.south)--([xshift=2mm]l\m1.north);
+				\draw[->,green!50!black,thick]
+				(t\m3.south)--(l\m2.north);
+				\draw[->,orange!90!black,thick]
+				(t\m4.south)--(l\m3.north);
+				\else
+				\draw[->,blue!70,thick]
+				(t\m1.south)--(l\m1.north);
+				\draw[->,green!50!black,thick]
+				(t\m2.south)--(l\m2.north);
+				\draw[->,orange!90!black,thick]
+				(t\m3.south)--([xshift=-2mm]l\m3.north);
+				\draw[->,orange!90!black,thick]
+				(t\m4.south)--([xshift=2mm]l\m3.north);
+				\fi
+				
+				\coordinate (out\m) at (0,-1.6);
+				
+			\end{scope}
+		}
+		
+		% Histogram reduction
+		\node[
+		draw,
+		rounded corners=3pt,
+		fill=gray!10,
+		minimum width=3.8cm,
+		minimum height=0.8cm
+		] (merge) at (2.5,-2.8)
+		{Histogram Reduction};
+		
+		\draw[->,thick,gray]
+		(out1)--([xshift=-1cm]merge.north);
+		
+		\draw[->,thick,gray]
+		(out2)--([xshift=1cm]merge.north);
+		
+		% Global memory boundary
+		\filldraw[
+		fill=gray!5,
+		draw=gray,
+		rounded corners=4pt
+		] (-1.7,-5.5) rectangle (6.7,-4);
+		
+		% Global histogram
+		\node[bin,fill=blue!15,minimum width=2.4cm]
+		(g1) at (-0.1,-4.5)
+		{$T_1^{(1)}+T_1^{(2)}$};
+		
+		\node[bin,fill=green!15,minimum width=2.4cm]
+		(g2) at (2.5,-4.5)
+		{$T_2^{(1)}+T_2^{(2)}$};
+		
+		\node[bin,fill=orange!15,minimum width=2.4cm]
+		(g3) at (5.1,-4.5)
+		{$T_3^{(1)}+T_3^{(2)}$};
+		
+		% Global histogram label
+		\node at (2.5,-5.15)
+		{Global Histogram (Global Memory)};
+		
+		% Reduction outputs
+		\foreach \j in {1,2,3}{
+			\draw[->,thick,gray]
+			(merge.south)--(g\j.north);
+		}
+		
+	\end{tikzpicture}
+	\caption{基于线程块局部直方图的并行直方图构建}
+	\label{fig:local_histogram}
+\end{figure}
+相较于直接构建全局直方图，局部直方图的构建将原本由所有线程共同完成的统计量累加过程分解为多个相互独立的计算过程。尽管同一线程块内的不同线程在更新同一个箱的统计量时仍需串行完成相应的更新操作，但不同线程块维护各自独立的局部直方图，因而可以同时更新相同箱编号所对应的统计量，而无需相互等待。这使得原本集中于全局直方图中的串行更新操作被分散至不同的线程块，从而提高了计算的并行程度。此外，由于局部直方图存储于共享内存中，样本对统计量的累加主要在共享内存中完成，而共享内存的访问延迟通常低于全局内存，因此还可以进一步降低统计量更新过程中的内存访问开销。
+\subsubsection{并行累积统计量计算}
+在完成直方图构建后，需要进一步计算各候选阈值所对应的左右子节点的统计量。记前$k$个箱的累积统计量为：
+\begin{equation*}
+	P_k=\sum_{b=1}^{k}T_b,\quad k=1,2,\dots,B
+\end{equation*}
+则第$k$个箱与第$k+1$个箱之间的候选阈值所对应的左右子节点的统计量分别为
+\begin{equation*}：
+	T(\mathcal{A}_L^{(k)})=P_k,\quad T(\mathcal{A}_R^{(k)})=P_B-P_k
+\end{equation*}
+一种自然的计算方式是按照箱编号依次累加各箱的统计量，即：
+\begin{equation*}
+	P_1=T_1,\quad P_k=P_{k-1}+T_k,\quad k=2,3,\dots,B
+\end{equation*}
+上述计算方式虽然仅需执行$B-1$次加法，但由于每个累积统计量的计算均依赖于前一个累积统计量的计算结果，各加法操作只能依次执行，无法充分利用并行计算资源。为克服这一限制，Hillis--Steele算法通过重新组织累积统计量的计算过程，将原本串行执行的加法操作转化为多轮可并行执行的加法操作，从而缩短计算时间。
+\begin{theorem}[Hillis--Steele算法]
+	设各箱对应的统计量为$\seq{T}{B}$，定义初始条件：
+	\begin{equation*}
+		P_k^{(0)}=T_k,\quad k=1,2,\dots,B
+	\end{equation*}
+	并按照如下递推关系进行计算：
+	\begin{equation*}
+		P_k^{(r)}=
+		\begin{cases}
+			P_k^{(r-1)}+P_{k-2^{r-1}}^{(r-1)},&k>2^{r-1}\\
+			P_k^{(r-1)},&k\leqslant2^{r-1}
+		\end{cases}
+	\end{equation*}
+	则经过$R=\lceil\log_2B\rceil$轮关于$k$的并行计算后有：
+	\begin{equation*}
+		P_k^{(R)}=\sum_{b=1}^{k}T_b,\quad k=1,2,\dots,B
+	\end{equation*}
+	若单次统计量累加具有常数计算开销，则该算法的时间复杂度为$\operatorname{O}(B\log B)$，并行计算深度为$\operatorname{O}(\log B)$。
+\end{theorem}
+\begin{proof}
+	首先通过数学归纳法证明，对于任意$r\geqslant0$有：
+	\begin{equation*}
+		P_k^{(r)}=\sum_{b=\max\{1,k-2^r+1\}}^{k}T_b,\quad k=1,2,\dots,B
+	\end{equation*}
+	当$r=0$时，由初始条件可知上述等式成立。假设上述等式对$r-1$成立。当$k>2^{r-1}$时，由递推关系及归纳假设可知：
+	\begin{equation*}
+		P_k^{(r)}=P_k^{(r-1)}+P_{k-2^{r-1}}^{(r-1)}=\sum_{b=k-2^{r-1}+1}^{k}T_b+\sum_{b=\max\{1,k-2^r+1\}}^{k-2^{r-1}}T_b=\sum_{b=\max\{1,k-2^r+1\}}^{k}T_b
+	\end{equation*}
+	当$k\leqslant2^{r-1}$时，由于$k-2^r+1\leqslant k-2^{r-1}+1\leqslant1$，所以：
+	\begin{equation*}
+		P_k^{(r)}=P_k^{(r-1)}=\sum_{b=1}^{k}T_b=\sum_{b=\max\{1,k-2^r+1\}}^{k}T_b
+	\end{equation*}
+	于是上述等式对于任意的$r\geqslant0$均成立。因为$2^R\geqslant B\geqslant k$，所以：
+	\begin{equation*}
+		P_k^{(R)}=\sum_{b=\max\{1,k-2^R+1\}}^{k}T_b=\sum_{b=1}^{k}T_b
+	\end{equation*}\par
+	因为第$r$轮计算仅在$k>2^{r-1}$时执行加法操作，所以整个算法所需执行的加法次数为：
+	\begin{equation*}
+		W=\sum_{r=1}^{R}(B-2^{r-1})=BR-2^R+1=B\lceil\log_2B\rceil-2^{\lceil\log_2B\rceil}+1
+	\end{equation*}
+	算法时间复杂度为$\operatorname{O}(B\log B)$。\par
+	由于同一轮中各位置的计算均仅依赖于上一轮的计算结果，彼此之间不存在计算依赖关系，因此同一轮中的所有加法操作均可以并行完成。整个算法仅存在$R=\lceil\log_2B\rceil$轮依次执行的计算，所以并行计算深度为$\operatorname{O}(\log B)$。
+\end{proof}
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		font=\small,
+		cell/.style={
+			draw=gray!70,
+			rounded corners=2pt,
+			minimum width=0.85cm,
+			minimum height=0.65cm,
+			fill=blue!8,
+			inner sep=2pt
+		},
+		result/.style={
+			cell,
+			fill=green!15
+		},
+		keep/.style={
+			->,
+			gray!70,
+			thin
+		},
+		add/.style={
+			->,
+			blue!70,
+			thick
+		}
+		]
+		
+		% Column labels
+		\foreach \k in {1,...,8}{
+			\node at ({1.15*(\k-1)},0.85) {$k=\k$};
+		}
+		
+		% Initial state
+		\node[anchor=east] at (-0.75,0) {$r=0$};
+		
+		\foreach \k/\v in {1/3,2/1,3/4,4/2,5/5,6/2,7/1,8/3}{
+			\node[cell] (p0-\k) at ({1.15*(\k-1)},0) {\v};
+		}
+		
+		% First round
+		\node[anchor=east,align=right] at (-0.75,-1.6)
+		{$r=1$\\[-1pt]\scriptsize$d=1$};
+		
+		\foreach \k/\v in {1/3,2/4,3/5,4/6,5/7,6/7,7/3,8/4}{
+			\node[cell] (p1-\k) at ({1.15*(\k-1)},-1.6) {\v};
+		}
+		
+		% Second round
+		\node[anchor=east,align=right] at (-0.75,-3.2)
+		{$r=2$\\[-1pt]\scriptsize$d=2$};
+		
+		\foreach \k/\v in {1/3,2/4,3/8,4/10,5/12,6/13,7/10,8/11}{
+			\node[cell] (p2-\k) at ({1.15*(\k-1)},-3.2) {\v};
+		}
+		
+		% Third round
+		\node[anchor=east,align=right] at (-0.75,-4.8)
+		{$r=3$\\[-1pt]\scriptsize$d=4$};
+		
+		\foreach \k/\v in {1/3,2/4,3/8,4/10,5/15,6/17,7/18,8/21}{
+			\node[result] (p3-\k) at ({1.15*(\k-1)},-4.8) {\v};
+		}
+		
+		% Vertical dependencies
+		\foreach \k in {1,...,8}{
+			\draw[keep] (p0-\k.south)--(p1-\k.north);
+			\draw[keep] (p1-\k.south)--(p2-\k.north);
+			\draw[keep] (p2-\k.south)--(p3-\k.north);
+		}
+		
+		% First round: distance 1
+		\foreach \k in {2,...,8}{
+			\pgfmathtruncatemacro{\j}{\k-1}
+			\draw[add]
+			(p0-\j.south east)--
+			(p1-\k.north west);
+		}
+		
+		% Second round: distance 2
+		\foreach \k in {3,...,8}{
+			\pgfmathtruncatemacro{\j}{\k-2}
+			\draw[add]
+			(p1-\j.south east)--
+			(p2-\k.north west);
+		}
+		
+		% Third round: distance 4
+		\foreach \k in {5,...,8}{
+			\pgfmathtruncatemacro{\j}{\k-4}
+			\draw[add]
+			(p2-\j.south east)--
+			(p3-\k.north west);
+		}
+		
+		% Output labels
+		\foreach \k in {1,...,8}{
+			\node at ({1.15*(\k-1)},-5.45) {$P_{\k}$};
+		}
+		
+		% Legend
+		\draw[keep] (0,-6.1)--(0.65,-6.1);
+		\node[anchor=west,font=\footnotesize] at (0.75,-6.1)
+		{Previous value};
+		
+		\draw[add] (4,-6.1)--(4.65,-6.1);
+		\node[anchor=west,font=\footnotesize] at (4.75,-6.1)
+		{Additional value};
+		
+	\end{tikzpicture}
+	\caption{Hillis--Steele算法的累积统计量计算过程}
+	\label{fig:hillis_steele}
+\end{figure}
+\subsubsection{并行评估划分优劣}
+在完成各特征的累积统计量计算后，每个特征在各候选阈值下所对应的左右子节点的统计量均已获得。由于不同特征及不同候选阈值所对应的划分后不纯度的计算相互独立，因此可以将这些计算任务分配至不同线程，并行完成所有候选划分的评估。\par
+为加速最优划分的搜索，可以将候选划分两两分组，并行比较各组内的不纯度，保留不纯度较小的候选划分。重复上述过程，直至仅剩一个候选划分，即可得到全局最优划分。这种计算方式称为\gls{ParallelReduction}，其计算过程如\cref{fig:parallel_reduction}所示。
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		font=\small,
+		cell/.style={
+			draw=gray!70,
+			rounded corners=2pt,
+			minimum width=1.05cm,
+			minimum height=0.8cm,
+			inner sep=3pt,
+			align=center,
+			fill=blue!8
+		},
+		winner/.style={
+			cell,
+			draw=green!50!black,
+			fill=green!15,
+			thick
+		},
+		edge/.style={
+			->,
+			gray!70,
+			thin
+		},
+		bestedge/.style={
+			->,
+			green!50!black,
+			thick
+		}
+		]
+		
+		% Initial candidates
+		\foreach \i/\v in {1/0.42,2/0.35,3/0.28,4/0.31,5/0.24,6/0.19,7/0.26,8/0.38}{
+			\node[cell] (a\i) at ({1.35*(\i-1)},0)
+			{$\v$\\[-1pt]\scriptsize$\ell=\i$};
+		}
+		\node[winner] (a6) at (6.75,0)
+		{$0.19$\\[-1pt]\scriptsize$\ell=6$};
+		
+		% First round
+		\node[cell] (b1) at (0.675,-1.8)
+		{$0.35$\\[-1pt]\scriptsize$\ell=2$};
+		\node[cell] (b2) at (3.375,-1.8)
+		{$0.28$\\[-1pt]\scriptsize$\ell=3$};
+		\node[winner] (b3) at (6.075,-1.8)
+		{$0.19$\\[-1pt]\scriptsize$\ell=6$};
+		\node[cell] (b4) at (8.775,-1.8)
+		{$0.26$\\[-1pt]\scriptsize$\ell=7$};
+		
+		% Second round
+		\node[cell] (c1) at (2.025,-3.6)
+		{$0.28$\\[-1pt]\scriptsize$\ell=3$};
+		\node[winner] (c2) at (7.425,-3.6)
+		{$0.19$\\[-1pt]\scriptsize$\ell=6$};
+		
+		% Third round
+		\node[winner] (d1) at (4.725,-5.4)
+		{$0.19$\\[-1pt]\scriptsize$\ell=6$};
+		
+		% First-round comparisons
+		\draw[edge] (a1.south)--(b1.north);
+		\draw[edge] (a2.south)--(b1.north);
+		\draw[edge] (a3.south)--(b2.north);
+		\draw[edge] (a4.south)--(b2.north);
+		\draw[edge] (a5.south)--(b3.north);
+		\draw[bestedge] (a6.south)--(b3.north);
+		\draw[edge] (a7.south)--(b4.north);
+		\draw[edge] (a8.south)--(b4.north);
+		
+		% Second-round comparisons
+		\draw[edge] (b1.south)--(c1.north);
+		\draw[edge] (b2.south)--(c1.north);
+		\draw[bestedge] (b3.south)--(c2.north);
+		\draw[edge] (b4.south)--(c2.north);
+		
+		% Third-round comparison
+		\draw[edge] (c1.south)--(d1.north);
+		\draw[bestedge] (c2.south)--(d1.north);
+		
+		% Round labels
+		\node[anchor=east,font=\footnotesize]
+		at (-0.85,0) {Initial};
+		\node[anchor=east,font=\footnotesize]
+		at (-0.85,-1.8) {Round 1};
+		\node[anchor=east,font=\footnotesize]
+		at (-0.85,-3.6) {Round 2};
+		\node[anchor=east,font=\footnotesize]
+		at (-0.85,-5.4) {Round 3};
+		
+		% Final result
+		\node[font=\footnotesize] at (4.725,-6.15)
+		{Optimal Split};
+		
+	\end{tikzpicture}
+	\caption{基于并行归约的最优划分搜索，其中$\ell$表示候选划分编号}
+	\label{fig:parallel_reduction}
+\end{figure}
+设有效候选划分的总数为$M$，由于每次比较均淘汰一个候选划分，因此整个计算过程仍需执行$M-1$次比较，但原本需要串行完成的$M-1$次比较被转化为了$\lceil\log_2M\rceil$轮并行比较，从而使得并行归约在不增加总计算量的情况下实现了加速。
+\subsubsection{样本划分}
+在确定当前节点的最优划分特征与阈值后，需要进一步确定各样本所属的子节点，以便在后续的树生长过程中构建各子节点的直方图。\par
+若仅记录各样本所属的子节点，则不同子节点的样本索引仍然交错分布，在构建某一子节点的直方图时，仍需遍历父节点的样本索引并筛选属于该子节点的样本。为避免这种重复筛选，可以在每次划分后重新排列当前节点对应的样本索引，使左右子节点分别对应索引数组中的两个连续区间。这样，只需记录各节点对应区间的起始位置与样本数量，即可直接访问该节点所包含的全部样本，而无须为不同节点分别维护样本索引数组。\par
+设当前节点包含$n_t$个样本，其对应的样本索引数组为$\boldsymbol{\pi}=(\pi_1,\pi_2,\dots,\pi_{n_t})$，最优划分特征及阈值对应的编号分别为$j^*$与$\tau^*$。记第$i$个样本在第$j$个特征上的箱编号为$b_{ij}$，定义划分标记：
+\begin{equation*}
+	z_i=I(b_{\pi_ij^*}\leqslant\tau^*),\quad i=1,2,\dots,n_t
+\end{equation*}
+其中$z_i=1$表示样本进入左子节点，$z_i=0$表示样本进入右子节点。由于各样本所属子节点的判断相互独立，因此可以并行完成所有划分标记的计算。\par
+在重新排列样本索引时，还需要确定各样本在索引数组中的写入位置。为此，可以利用前述并行累积求和算法计算划分标记的累积和：
+\begin{equation*}
+	C_i=\sum_{h=1}^{i}z_h,\quad i=1,2,\dots,n_t
+\end{equation*}
+其中$C_i$表示前$i$个位置中进入左子节点的样本数量，而$i-C_i$表示前$i$个位置中进入右子节点的样本数量。因此，左右子节点的样本数量分别为：
+\begin{equation*}
+	n_L=C_{n_t},\quad n_R=n_t-C_{n_t}
+\end{equation*}
+若将左子节点的样本索引存储于数组的前$n_L$个位置，将右子节点的样本索引存储于其余位置，则第$i$个位置对应的样本在重排后的索引数组中的位置为：
+\begin{equation*}
+	q_i=
+	\begin{cases}
+		C_i,&z_i=1\\
+		n_L+i-C_i,&z_i=0
+	\end{cases}
+\end{equation*}
+由此可以得到重排后的样本索引数组$\boldsymbol{\pi}'$：
+\begin{equation*}
+	\pi_{q_i}'=\pi_i,\quad i=1,2,\dots,n_t
+\end{equation*}
+由于不同样本所对应的写入位置互不相同，因此上述索引重排过程可以并行完成。重排完成后，左右子节点分别对应索引数组中的两个连续区间，只需记录各节点对应区间的起始与终止位置，即可确定各节点所包含的样本，无须单独存储各节点的特征数据。
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		font=\small,
+		cell/.style={
+			draw=gray!70,
+			rounded corners=2pt,
+			minimum width=0.85cm,
+			minimum height=0.65cm,
+			inner sep=2pt,
+			fill=gray!5
+		},
+		leftcell/.style={cell,fill=blue!15},
+		rightcell/.style={cell,fill=orange!15}
+		]
+		
+		% Row labels
+		\node[anchor=east] at (-0.65,0) {$\pi_i$};
+		\node[anchor=east] at (-0.65,-0.9) {$z_i$};
+		\node[anchor=east] at (-0.65,-1.8) {$C_i$};
+		\node[anchor=east] at (-0.65,-2.7) {$q_i$};
+		\node[anchor=east] at (-0.65,-4.8) {$\pi_i'$};
+		
+		% Original sample indices
+		\foreach \i in {1,...,8}{
+			\node[cell] at ({1.15*(\i-1)},0) {\i};
+		}
+		
+		% Partition indicators
+		\foreach \i in {1,4,6,7}{
+			\node[leftcell] at ({1.15*(\i-1)},-0.9) {1};
+		}
+		\foreach \i in {2,3,5,8}{
+			\node[rightcell] at ({1.15*(\i-1)},-0.9) {0};
+		}
+		
+		% Cumulative counts
+		\foreach \i/\v in {1/1,2/1,3/1,4/2,5/2,6/3,7/4,8/4}{
+			\node[cell] at ({1.15*(\i-1)},-1.8) {\v};
+		}
+		
+		% Destination indices
+		\foreach \i/\v in {1/1,4/2,6/3,7/4}{
+			\node[leftcell] (q\i)
+			at ({1.15*(\i-1)},-2.7) {\v};
+		}
+		\foreach \i/\v in {2/5,3/6,5/7,8/8}{
+			\node[rightcell] (q\i)
+			at ({1.15*(\i-1)},-2.7) {\v};
+		}
+		
+		% Reordered sample indices
+		\foreach \i/\v in {1/1,2/4,3/6,4/7}{
+			\node[leftcell] (p\i)
+			at ({1.15*(\i-1)},-4.8) {\v};
+		}
+		\foreach \i/\v in {5/2,6/3,7/5,8/8}{
+			\node[rightcell] (p\i)
+			at ({1.15*(\i-1)},-4.8) {\v};
+		}
+		
+		% Parallel index rearrangement
+		\foreach \i/\j in {1/1,4/2,6/3,7/4}{
+			\draw[->,blue!65,thick]
+			(q\i.south)--(p\j.north);
+		}
+		\foreach \i/\j in {2/5,3/6,5/7,8/8}{
+			\draw[->,orange!85!black,thick]
+			(q\i.south)--(p\j.north);
+		}
+		
+		% Boundary between child nodes
+		\draw[dashed,gray]
+		(4.025,-4.35)--(4.025,-5.3);
+		
+		% Child node labels
+		\draw[blue!65]
+		(-0.425,-5.35)--(-0.425,-5.5)
+		--(3.875,-5.5)--(3.875,-5.35);
+		
+		\draw[orange!85!black]
+		(4.175,-5.35)--(4.175,-5.5)
+		--(8.475,-5.5)--(8.475,-5.35);
+		
+		\node[font=\footnotesize,text=blue!65!black]
+		at (1.725,-5.85) {Left Child};
+		
+		\node[font=\footnotesize,text=orange!85!black]
+		at (6.325,-5.85) {Right Child};
+		
+	\end{tikzpicture}
+	\caption{基于并行累积求和的样本索引划分}
+	\label{fig:parallel_partition}
+\end{figure}
+\subsubsection{直方图相减}
+在全局分箱的条件下，各特征的分箱边界在树的生长过程中保持不变。设父节点及其左右子节点对应的样本指标集分别为$\mathcal{A}$、$\mathcal{A}_L$与$\mathcal{A}_R$，则对于任意特征的第$b$个箱有：
+\begin{equation*}
+	\mathcal{A}_b=\mathcal{A}_{L,b}\cup\mathcal{A}_{R,b}
+\end{equation*}
+其中$\mathcal{A}_{L,b}$与$\mathcal{A}_{R,b}$分别表示左右子节点中属于第$b$个箱的样本指标集。由统计量的可加性可知：
+\begin{equation*}
+	T(\mathcal{A}_b)=\sum_{i\in\mathcal{A}_b}t(y_i)=\sum_{i\in\mathcal{A}_{L,b}}t(y_i)+\sum_{i\in\mathcal{A}_{R,b}}t(y_i)=T(\mathcal{A}_{L,b})+T(\mathcal{A}_{R,b})
+\end{equation*}
+因此，若父节点的直方图已经构建完成，则只需构建其中一个子节点的直方图，另一个子节点的直方图便可以通过逐箱相减得到，即：
+\begin{equation*}
+	T(\mathcal{A}_{R,b})=T(\mathcal{A}_b)-T(\mathcal{A}_{L,b}),\quad b=1,2,\dots,B
+\end{equation*}
+这种利用父节点与一个子节点的直方图获得另一个子节点直方图的方法称为直方图相减，其计算过程如\cref{fig:histogram_subtraction}所示。
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[
+		>=Stealth,
+		font=\small,
+		edge/.style={->,gray!80,thick}
+		]
+		
+		% Parent node
+		\begin{scope}[shift={(0,0)}]
+			
+			\draw[rounded corners=3pt,gray!70,fill=gray!4]
+			(-2.55,-0.65) rectangle (2.55,2.65);
+			
+			\node at (0,2.35)
+			{Parent Node ($n=100$)};
+			
+			\draw[gray] (-2,0)--(2,0);
+			
+			\foreach \b/\v in {1/10,2/20,3/30,4/25,5/15}{
+				\filldraw[fill=blue!35,draw=blue!60]
+				({0.75*(\b-3)-0.25},0)
+				rectangle
+				({0.75*(\b-3)+0.25},{0.055*\v});
+				
+				\node[above,font=\footnotesize]
+				at ({0.75*(\b-3)},{0.055*\v})
+				{\v};
+				
+				\node[below,font=\footnotesize]
+				at ({0.75*(\b-3)},0)
+				{\b};
+			}
+			
+		\end{scope}
+		
+		% Smaller child
+		\begin{scope}[shift={(-2.85,-4.6)}]
+			
+			\draw[rounded corners=3pt,green!50!black,fill=green!4]
+			(-2.55,-1.1) rectangle (2.55,2.65);
+			
+			\node at (0,2.35)
+			{Smaller Child ($n_L=30$)};
+			
+			\draw[gray] (-2,0)--(2,0);
+			
+			\foreach \b/\v in {1/3,2/5,3/10,4/8,5/4}{
+				\filldraw[fill=green!35,draw=green!50!black]
+				({0.75*(\b-3)-0.25},0)
+				rectangle
+				({0.75*(\b-3)+0.25},{0.055*\v});
+				
+				\node[above,font=\footnotesize]
+				at ({0.75*(\b-3)},{0.055*\v})
+				{\v};
+				
+				\node[below,font=\footnotesize]
+				at ({0.75*(\b-3)},0)
+				{\b};
+			}
+			
+			\node[font=\footnotesize] at (0,-0.75)
+			{Histogram Construction};
+			
+		\end{scope}
+		
+		% Larger child
+		\begin{scope}[shift={(2.85,-4.6)}]
+			
+			\draw[rounded corners=3pt,orange!80!black,fill=orange!4]
+			(-2.55,-1.1) rectangle (2.55,2.65);
+			
+			\node at (0,2.35)
+			{Larger Child ($n_R=70$)};
+			
+			\draw[gray] (-2,0)--(2,0);
+			
+			\foreach \b/\v in {1/7,2/15,3/20,4/17,5/11}{
+				\filldraw[fill=orange!35,draw=orange!80!black]
+				({0.75*(\b-3)-0.25},0)
+				rectangle
+				({0.75*(\b-3)+0.25},{0.055*\v});
+				
+				\node[above,font=\footnotesize]
+				at ({0.75*(\b-3)},{0.055*\v})
+				{\v};
+				
+				\node[below,font=\footnotesize]
+				at ({0.75*(\b-3)},0)
+				{\b};
+			}
+			
+			\node[font=\footnotesize] at (0,-0.75)
+			{Histogram Subtraction};
+			
+		\end{scope}
+		
+		% Node splitting
+		\draw[gray!80,thick] (0,-0.65)--(0,-1.3);
+		
+		\draw[edge]
+		(0,-1.3)--(-2.85,-1.3)--(-2.85,-1.95);
+		
+		\draw[edge]
+		(0,-1.3)--(2.85,-1.3)--(2.85,-1.95);
+		
+		% Subtraction relation
+		\node at (0,-6.35)
+		{$T(\mathcal{A}_{R,b})
+			=T(\mathcal{A}_b)-T(\mathcal{A}_{L,b})$};
+		
+	\end{tikzpicture}
+	\caption{直方图相减示意图}
+	\label{fig:histogram_subtraction}
+\end{figure}
+由于直方图的构建需要遍历节点内的样本，因此通常选择样本数量较少的子节点进行直方图构建，并通过直方图相减获得样本数量较多的子节点的直方图，从而尽可能减少需要访问的样本数量。

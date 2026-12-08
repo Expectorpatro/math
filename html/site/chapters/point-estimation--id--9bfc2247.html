@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>10.1 一致最小风险无偏估计</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/hypothesis-testing.html" rel="next">
+<link href="../chapters/statistics-basics.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 10 章 点估计理论 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:title" content="第 10 章 点估计理论 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:card" content="summary">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="point-estimation.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/point-estimation.html"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-id--72b80979" href="#id--72b80979" data-scroll-target="#id--72b80979">10.1.1 一致最小方差无偏估计</a><ul><li><a class="nav-link" id="toc-id--3e948520" href="#id--3e948520" data-scroll-target="#id--3e948520">10.1.1.1 信息不等式</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="point-estimation.html">返回章首页</a></p><section id="id--9bfc2247" class="level2">
+<h2 class="anchored" data-anchor-id="id--9bfc2247"><span class="header-section-number">10.1</span> 一致最小风险无偏估计</h2>
+<div id="definition-10-9" class="definition theorem-block env-definition">
+<p><strong>Definition 10.9</strong>. 设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是参数结构，<span class="math inline">\(\Theta\)</span>是参数空间，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(g(\theta)\)</span>为待估量，<span class="math inline">\(\operatorname{R}[g(\theta),d]\)</span>为风险函数。若估计量<span class="math inline">\(\delta(\mathbf{X})\)</span>对<span class="math inline">\(g(\theta)\)</span>的任一估计量<span class="math inline">\(\delta'(\mathbf{X})\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZm9yYWxsXDtcdGhldGFcaW5cVGhldGEsXDtcb3BlcmF0b3JuYW1le1J9W2coXHRoZXRhKSxcZGVsdGEoXG1hdGhiZntYfSldXGxlcXNsYW50XG9wZXJhdG9ybmFtZXtSfVtnKFx0aGV0YSksXGRlbHRhJyhcbWF0aGJme1h9KV0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\forall\;\theta\in\Theta,\;\operatorname{R}[g(\theta),\delta(\mathbf{X})]\leqslant\operatorname{R}[g(\theta),\delta'(\mathbf{X})]
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(\delta(\mathbf{X})\)</span>为<span class="math inline">\(g(\theta)\)</span>的<a href="../chapters/glossary-u.html#term-UMRE" class="term" title="uniformly minimum-risk estimation, UMRE">一致最小风险估计<span class="term-english">（uniformly minimum-risk estimation, UMRE）</span></a>。</p>
+</div>
+<div id="note-10-2" class="note theorem-block env-note">
+<p><strong>note 10.2</strong>. 风险函数是用来衡量估计量与真实值差异的函数，估计量的一致最小风险估计常不存在。考虑到上述情况，我们转向研究在某一估计量族中寻找一致最小风险估计，而不是在所有估计量中去寻找。人们关注最多的便是在无偏估计量族中的情况。</p>
+</div>
+<div id="definition-10-10" class="definition theorem-block env-definition">
+<p><strong>Definition 10.10</strong>. 设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是参数结构，<span class="math inline">\(\Theta\)</span>是参数空间，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(g(\theta)\)</span>为存在无偏估计量的待估量，<span class="math inline">\(\operatorname{R}[g(\theta),d]\)</span>为风险函数。若无偏估计量<span class="math inline">\(\delta(\mathbf{X})\)</span>对<span class="math inline">\(g(\theta)\)</span>的任一无偏估计量<span class="math inline">\(\delta'(\mathbf{X})\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZm9yYWxsXDtcdGhldGFcaW5cVGhldGEsXDtcb3BlcmF0b3JuYW1le1J9W2coXHRoZXRhKSxcZGVsdGEoXG1hdGhiZntYfSldXGxlcXNsYW50XG9wZXJhdG9ybmFtZXtSfVtnKFx0aGV0YSksXGRlbHRhJyhcbWF0aGJme1h9KV0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\forall\;\theta\in\Theta,\;\operatorname{R}[g(\theta),\delta(\mathbf{X})]\leqslant\operatorname{R}[g(\theta),\delta'(\mathbf{X})]
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(\delta(\mathbf{X})\)</span>为<span class="math inline">\(g(\theta)\)</span>的<a href="../chapters/glossary-u.html#term-UMRUE" class="term" title="uniformly minimum-risk unbiased estimation, UMRUE">一致最小风险无偏估计<span class="term-english">（uniformly minimum-risk unbiased estimation, UMRUE）</span></a>。</p>
+</div>
+<div id="theo-Rao-Blackwell-a9425daf" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 10.1</strong>. <strong>（Rao-Blackwell Theorem）</strong></p>
+<p>设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是参数结构，<span class="math inline">\(\Theta\)</span>是参数空间，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(g(\theta)\)</span>为待估量，<span class="math inline">\(\delta(\mathbf{X})\)</span>是<span class="math inline">\(g(\theta)\)</span>的估计量，<span class="math inline">\(T\)</span>是<span class="math inline">\(\mathscr{P}\)</span>的充分统计量，损失函数<span class="math inline">\(L[g(\theta),d]\)</span>对任意的<span class="math inline">\(\theta\in\Theta\)</span>是关于<span class="math inline">\(d\)</span>的凸函数。若<span class="math inline">\(\delta(\mathbf{X}),L[g(\theta),\delta(\mathbf{X})]\in\underset{P\in\mathscr{P}}{\cap}L_1(X,\mathscr{A},P)\)</span>，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQloKFQpPVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pfFRdClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+h(T)=\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]
+\end{equation*}\]</span></p>
+<p>满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZm9yYWxsXDtcdGhldGFcaW5cVGhldGEsXDtcb3BlcmF0b3JuYW1le1J9W2coXHRoZXRhKSxoKFQpXVxsZXFzbGFudFxvcGVyYXRvcm5hbWV7Un1bZyhcdGhldGEpLFxkZWx0YShcbWF0aGJme1h9KV0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\forall\;\theta\in\Theta,\;\operatorname{R}[g(\theta),h(T)]\leqslant\operatorname{R}[g(\theta),\delta(\mathbf{X})]
+\end{equation*}\]</span></p>
+<p>若<span class="math inline">\(L[g(\theta),d]\)</span>对任意的<span class="math inline">\(\theta\in\Theta\)</span>关于<span class="math inline">\(d\)</span>严格凸，则等号成立当且仅当<span class="math inline">\(\delta(\mathbf{X})=\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]=h(T)\;\)</span>a.s.于<span class="math inline">\((X,\sigma(T),P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立。若<span class="math inline">\(\delta(\mathbf{X})\)</span>是<span class="math inline">\(g(\theta)\)</span>的无偏估计量，则<span class="math inline">\(h(T)\)</span>也是<span class="math inline">\(g(\theta)\)</span>的无偏估计量。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>因为<span class="math inline">\(T\)</span>是充分统计量，所以对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>有<span class="math inline">\(P(\mathbf{X}|T)\)</span>与<span class="math inline">\(\theta\)</span>无关，于是<span class="math inline">\(h(T)=\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]\)</span>也与<span class="math inline">\(\theta\)</span>无关，由条件期望的定义可得<span class="math inline">\(h(T)\)</span>可测，于是<span class="math inline">\(h(T)\)</span>是一个统计量。因为<span class="math inline">\(\delta(\mathbf{X})\in\underset{P\in\mathscr{P}}{\cap}L_1(X,\mathscr{A},P)\)</span>，由<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.3.2(3)</a>可知<span class="math inline">\(h(T)\in\underset{P\in\mathscr{P}}{\cap}L_1(X,\mathscr{A},P)\)</span>。</p>
+<p>在<a href="appendix--id--bd198003.html#ineq-Jensen-4973d767" class="textbook-cross-reference" data-reference-key="ineq:Jensen" data-reference-kind="ref+label" data-reference-title="不等式 10">不等式 10</a>中取<span class="math inline">\(\varphi(d)=L[g(\theta),d]\)</span>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZm9yYWxsXDtQXGluXG1hdGhzY3J7UH0sXDtcdmFycGhpW2goVCldPVx2YXJwaGlce1xvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pfFRdXH1cbGVxc2xhbnRcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XHtcdmFycGhpW1xkZWx0YShcbWF0aGJme1h9KV18VFx9XDtcdGV4dHthLnMu5LqOfShYLFxzaWdtYShUKSxQKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\forall\;P\in\mathscr{P},\;\varphi[h(T)]=\varphi\{\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]\}\leqslant\operatorname{E}_{\theta}\{\varphi[\delta(\mathbf{X})]|T\}\;\text{a.s.于}(X,\sigma(T),P)
+\end{equation*}\]</span></p>
+<p>当<span class="math inline">\(L[g(\theta),d]\)</span>对任意的<span class="math inline">\(\theta\in\Theta\)</span>关于<span class="math inline">\(d\)</span>严格凸时等号成立a.s.于<span class="math inline">\((X,\sigma(T),P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立当且仅当<span class="math inline">\(\delta(\mathbf{X})=\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]=h(T)\;\)</span>a.s.于<span class="math inline">\((X,\sigma(T),P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立。根据<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="7" data-reference-hint="请查看第 7 项">性质 5.4.3(7)</a>和<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.3.2(3)</a>，对上式两边同时求期望可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmUltnKFx0aGV0YSksaChUKV09XG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVx7TFtnKFx0aGV0YSksaChUKV1cfVxsZXFzbGFudFxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1cQmlnXHtcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XHtcdmFycGhpW1xkZWx0YShcbWF0aGJme1h9KV18VFx9XEJpZ1x9IFxcCgkJPSZcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XHtcdmFycGhpW1xkZWx0YShcbWF0aGJme1h9KV1cfT1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XHtMW2coXHRoZXRhKSxcZGVsdGEoXG1hdGhiZntYfSldXH09XG9wZXJhdG9ybmFtZXtSfVtnKFx0aGV0YSksXGRlbHRhKFxtYXRoYmZ7WH0pXQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;R[g(\theta),h(T)]=\operatorname{E}_{\theta}\{L[g(\theta),h(T)]\}\leqslant\operatorname{E}_{\theta}\Big\{\operatorname{E}_{\theta}\{\varphi[\delta(\mathbf{X})]|T\}\Big\} \\
+=&amp;\operatorname{E}_{\theta}\{\varphi[\delta(\mathbf{X})]\}=\operatorname{E}_{\theta}\{L[g(\theta),\delta(\mathbf{X})]\}=\operatorname{R}[g(\theta),\delta(\mathbf{X})]
+\end{align*}\]</span></p>
+<p>若<span class="math inline">\(L[g(\theta),d]\)</span>对任意的<span class="math inline">\(\theta\in\Theta\)</span>关于<span class="math inline">\(d\)</span>严格凸，由<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.4.3(8)</a>可知当<span class="math inline">\(\delta(\mathbf{X})=\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]=h(T)\;\)</span>a.s.于<span class="math inline">\((X,\sigma(T),P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立时上式等号成立。当上式等号成立时，因为<span class="math inline">\(L[g(\theta),\delta(\mathbf{X})]\in\underset{P\in\mathscr{P}}{\cap}L_1(X,\mathscr{A},P)\)</span>，由<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XHtMW2coXHRoZXRhKSxoKFQpXVx9LVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1cQmlnXHtcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XHtcdmFycGhpW1xkZWx0YShcbWF0aGJme1h9KV18VFx9XEJpZ1x9PVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1cQmlnXHtcdmFycGhpW2goVCldLVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1ce1x2YXJwaGlbXGRlbHRhKFxtYXRoYmZ7WH0pXXxUXH1cQmlnXH09MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}_{\theta}\{L[g(\theta),h(T)]\}-\operatorname{E}_{\theta}\Big\{\operatorname{E}_{\theta}\{\varphi[\delta(\mathbf{X})]|T\}\Big\}=\operatorname{E}_{\theta}\Big\{\varphi[h(T)]-\operatorname{E}_{\theta}\{\varphi[\delta(\mathbf{X})]|T\}\Big\}=0
+\end{equation*}\]</span></p>
+<p>而<span class="math inline">\(\varphi[h(T)]\leqslant\operatorname{E}_{\theta}\{\varphi[\delta(\mathbf{X})]|T\}\;\)</span>a.s.于<span class="math inline">\((X,\sigma(T),P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立，根据<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="9" data-reference-hint="请查看第 9 项">性质 5.4.3(9)</a>可知<span class="math inline">\(\varphi[h(T)]=\operatorname{E}_{\theta}\{\varphi[\delta(\mathbf{X})]|T\}\;\)</span>a.s.于<span class="math inline">\((X,\sigma(T),P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立，由<a href="appendix--id--bd198003.html#ineq-Jensen-4973d767" class="textbook-cross-reference" data-reference-key="ineq:Jensen" data-reference-kind="ref+label" data-reference-title="不等式 10">不等式 10</a>可知<span class="math inline">\(\delta(\mathbf{X})=\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]=h(T)\;\)</span>a.s.于任意的<span class="math inline">\((X,\sigma(T),P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立。于是对任意的<span class="math inline">\(\theta\in\Theta,\;\operatorname{R}[g(\theta),h(T)]=\operatorname{R}[g(\theta),\delta(\mathbf{X})]\)</span>当且仅当<span class="math inline">\(\delta(\mathbf{X})=\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]=h(T)\;\)</span>a.s.于<span class="math inline">\((X,\sigma(T),P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立。</p>
+<p>当<span class="math inline">\(\delta(\mathbf{X})\)</span>是<span class="math inline">\(g(\theta)\)</span>的无偏估计量时，由<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.3.2(3)</a>可知<span class="math inline">\(h(T)\)</span>也是<span class="math inline">\(g(\theta)\)</span>的无偏估计量。&nbsp;◻</p>
+</div>
+<div id="cor-Rao-Blackwell-6e9b7667" class="corollary theorem-block env-corollary theorem">
+<p><span class="theorem-title"><strong>推论 11.1</strong></span> <strong>Corollary 10.1</strong>. 若损失函数<span class="math inline">\(L[g(\theta),d]\)</span>对任意的<span class="math inline">\(\theta\in\Theta\)</span>是关于<span class="math inline">\(d\)</span>的严格凸函数，则UMRUE是充分统计量<span class="math inline">\(T\)</span>的函数a.s.于<span class="math inline">\((X,\sigma(T),P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>设<span class="math inline">\(\delta(\mathbf{X})\)</span>是一个UMRE，由<a href="#theo-Rao-Blackwell-a9425daf" class="textbook-cross-reference" data-reference-key="theo:Rao-Blackwell" data-reference-kind="ref+label" data-reference-title="定理 10.1">定理 10.1</a>可知取充分统计量<span class="math inline">\(T\)</span>则有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1J9XHtcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W1xkZWx0YShcbWF0aGJme1h9KXxUXVx9PVxvcGVyYXRvcm5hbWV7Un1bXGRlbHRhKFxtYXRoYmZ7WH0pXQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{R}\{\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]\}=\operatorname{R}[\delta(\mathbf{X})]
+\end{equation*}\]</span></p>
+<p>根据取等条件可知<span class="math inline">\(\delta(\mathbf{X})=\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]=h(T)\;\)</span>a.s.于<span class="math inline">\((X,\sigma(T),P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立，由Doob-Dynkin引理<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>即可得出结论。&nbsp;◻</p>
+</div>
+<div id="definition-10-11" class="definition theorem-block env-definition">
+<p><strong>Definition 10.11</strong>. 设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是参数结构，<span class="math inline">\(\Theta\)</span>是参数空间，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(g(\theta)\)</span>为待估量，<span class="math inline">\(\delta(\mathbf{X})\)</span>是<span class="math inline">\(g(\theta)\)</span>的估计量，<span class="math inline">\(T\)</span>是<span class="math inline">\(\mathscr{P}\)</span>的充分统计量，称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQloKFQpPVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pfFRdClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+h(T)=\operatorname{E}_{\theta}[\delta(\mathbf{X})|T]
+\end{equation*}\]</span></p>
+<p>是<span class="math inline">\(\delta(\mathbf{X})\)</span>关于<span class="math inline">\(T\)</span>的Rao-Blackwell改进。</p>
+</div>
+<div id="theo-Lehmann-Scheffe-549f34f6" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 10.2</strong>. <strong>（Lehmann-Scheffe Theorem）</strong></p>
+<p>设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是参数结构，<span class="math inline">\(\Theta\)</span>是参数空间，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(g(\theta)\in\mathbb{R}\)</span>为U可估的待估量，损失函数<span class="math inline">\(L[g(\theta),d]\in\underset{P\in\mathscr{P}}{\cap}L_1(X,\mathscr{A},P)\)</span>对任意的<span class="math inline">\(\theta\in\Theta\)</span>是关于<span class="math inline">\(d\)</span>的凸函数。若<span class="math inline">\(\mathscr{P}\)</span>存在完全充分统计量<span class="math inline">\(S(\mathbf{X})\)</span>，则<span class="math inline">\(g(\theta)\)</span>的UMRUE存在，任一<span class="math inline">\(g(\theta)\)</span>的在<span class="math inline">\(\underset{P\in\mathscr{P}}{\cap}L_1(X,\mathscr{A},P)\)</span>中的无偏估计量关于<span class="math inline">\(S(\mathbf{X})\)</span>的Rao-Blackwell改进都是UMRUE。若<span class="math inline">\(L[g(\theta),d]\)</span>对任意的<span class="math inline">\(\theta\in\Theta\)</span>关于<span class="math inline">\(d\)</span>严格凸，则<span class="math inline">\(g(\theta)\)</span>的UMRUE在a.s.于<span class="math inline">\((X,\mathscr{F},P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立的意义下唯一。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>任取<span class="math inline">\(g(\theta)\)</span>的一个无偏估计量<span class="math inline">\(\delta(\mathbf{X})\)</span>，由<a href="#theo-Rao-Blackwell-a9425daf" class="textbook-cross-reference" data-reference-key="theo:Rao-Blackwell" data-reference-kind="ref+label" data-reference-title="定理 10.1">定理 10.1</a>可知<span class="math inline">\(T_1=\operatorname{E}_{\theta}[\delta(\mathbf{X})|S(\mathbf{X})]\)</span>仍是<span class="math inline">\(g(\theta)\)</span>的一个无偏估计量且风险函数值比<span class="math inline">\(\delta(\mathbf{X})\)</span>更小。任取<span class="math inline">\(g(\theta)\)</span>的另一无偏估计量<span class="math inline">\(\delta'(\mathbf{X})\)</span>，同理可知<span class="math inline">\(T_2=\operatorname{E}_{\theta}[\delta'(\mathbf{X})|S(\mathbf{X})]\)</span>仍是<span class="math inline">\(g(\theta)\)</span>的一个无偏估计量且风险函数值比<span class="math inline">\(\delta'(\mathbf{X})\)</span>更小。因为<span class="math inline">\(g(\theta)\in\mathbb{R}\)</span>，所以<span class="math inline">\(\delta(\mathbf{X}),\delta'(\mathbf{X})\in\underset{P\in\mathscr{P}}{\cap}L_1(X,\mathscr{A},P)\)</span>，于是对任意的<span class="math inline">\(\theta\in\Theta\)</span>，由<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="5|3" data-reference-hint="请查看第 5、3 项">性质 6.3.2(5)(3)</a>、<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfShUXzEtVF8yKT1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XHtcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W1xkZWx0YShcbWF0aGJme1h9KXxTKFxtYXRoYmZ7WH0pXS1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W1xkZWx0YScoXG1hdGhiZntYfSl8UyhcbWF0aGJme1h9KV1cfT1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XHtcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W1xkZWx0YShcbWF0aGJme1h9KS1cZGVsdGEnKFxtYXRoYmZ7WH0pfFMoXG1hdGhiZntYfSldXH0gXFwKCQk9JlxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pLVxkZWx0YScoXG1hdGhiZntYfSldPVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pXS1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W1xkZWx0YScoXG1hdGhiZntYfSldPWcoXHRoZXRhKS1nKFx0aGV0YSk9MApcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{E}_{\theta}(T_1-T_2)=\operatorname{E}_{\theta}\{\operatorname{E}_{\theta}[\delta(\mathbf{X})|S(\mathbf{X})]-\operatorname{E}_{\theta}[\delta'(\mathbf{X})|S(\mathbf{X})]\}=\operatorname{E}_{\theta}\{\operatorname{E}_{\theta}[\delta(\mathbf{X})-\delta'(\mathbf{X})|S(\mathbf{X})]\} \\
+=&amp;\operatorname{E}_{\theta}[\delta(\mathbf{X})-\delta'(\mathbf{X})]=\operatorname{E}_{\theta}[\delta(\mathbf{X})]-\operatorname{E}_{\theta}[\delta'(\mathbf{X})]=g(\theta)-g(\theta)=0
+\end{align*}\]</span></p>
+<p>根据Doob-Dynkin引理和<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="5.a" data-reference-hint="请查看第 5.a 项">性质 5.3.3(5.a)</a>可知<span class="math inline">\(T_1-T_2\)</span>是关于<span class="math inline">\(S(\mathbf{X})\)</span>的可测函数，由完全统计量的定义即可得到<span class="math inline">\(T_1=T_2\;\)</span>a.s.于<span class="math inline">\((X,\mathscr{F},P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立，<span class="math inline">\(L(\theta,T_1)=L(\theta,T_2)\;\)</span>a.s.于<span class="math inline">\((X,\mathscr{F},P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立，于是根据<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.4.3(8)</a>和<a href="#theo-Rao-Blackwell-a9425daf" class="textbook-cross-reference" data-reference-key="theo:Rao-Blackwell" data-reference-kind="ref+label" data-reference-title="定理 10.1">定理 10.1</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1J9KFxkZWx0YSxUXzEpPVxvcGVyYXRvcm5hbWV7Un0oXGRlbHRhLFRfMilcbGVxc2xhbnRcb3BlcmF0b3JuYW1le1J9W1xkZWx0YSxcZGVsdGEnKFxtYXRoYmZ7WH0pXQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{R}(\delta,T_1)=\operatorname{R}(\delta,T_2)\leqslant\operatorname{R}[\delta,\delta'(\mathbf{X})]
+\end{equation*}\]</span></p>
+<p>由<span class="math inline">\(\delta'(\mathbf{X})\)</span>的任意性，<span class="math inline">\(T_1\)</span>是<span class="math inline">\(g(\theta)\)</span>的UMRUE，所以<span class="math inline">\(g(\theta)\)</span>的UMRUE存在。由<span class="math inline">\(\delta(\mathbf{X})\)</span>的任意性，任一<span class="math inline">\(g(\theta)\)</span>的无偏估计量关于<span class="math inline">\(S(\mathbf{X})\)</span>的Rao-Blackwell改进都是UMRUE。</p>
+<p>对于<span class="math inline">\(g(\theta)\)</span>的任意一个UMRUE<span class="math inline">\(\;\delta_1(\mathbf{X})\)</span>，它的Rao-Blackwell改进的风险函数值一定等于原本的风险函数值，若<span class="math inline">\(L[g(\theta),d]\)</span>关于<span class="math inline">\(d\)</span>严格凸，由<a href="#theo-Rao-Blackwell-a9425daf" class="textbook-cross-reference" data-reference-key="theo:Rao-Blackwell" data-reference-kind="ref+label" data-reference-title="定理 10.1">定理 10.1</a>中的取等条件可知<span class="math inline">\(\delta_1(\mathbf{X})=h[S(\mathbf{X})]\;\)</span>a.s.于<span class="math inline">\((X,\mathscr{F},P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立，修改其在一个零测集上的数值使得得到的<span class="math inline">\(\delta_1'(\mathbf{X})=h[S(\mathbf{X})]\)</span>，由完备性的定义，仿照存在性的证明可得所有经过修改后的UMRUE相等a.s.于<span class="math inline">\((X,\mathscr{F},P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立，由<a href="probability-measure--id--d74dd7cf.html#prop-SigmaField-4168a9ce" class="textbook-cross-reference" data-reference-key="prop:SigmaField" data-reference-kind="ref+label" data-reference-title="性质 5.1.6" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.1.6(2)</a>和<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（次有限可加性）可知原本的UMRUE相等a.s.于<span class="math inline">\((X,\mathscr{F},P)\)</span>对任意的<span class="math inline">\(P\in\mathscr{P}\)</span>成立，唯一性成立。&nbsp;◻</p>
+</div>
+<div id="note-10-3" class="note theorem-block env-note">
+<p><strong>note 10.3</strong>. 上述定理给了寻找UMRUE的两个方法：如果损失函数<span class="math inline">\(L[g(\theta),d]\)</span>是关于<span class="math inline">\(d\)</span>的凸函数，<span class="math inline">\(\mathscr{P}\)</span>存在完全充分统计量<span class="math inline">\(S(\mathbf{X})\)</span>，则：</p>
+<ol type="1">
+<li><p>方程组： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGZvcmFsbFw7XHRoZXRhXGluXFRoZXRhLFw7XG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVx7XGRlbHRhW1MoXG1hdGhiZntYfSldXH09ZyhcdGhldGEpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \forall\;\theta\in\Theta,\;\operatorname{E}_{\theta}\{\delta[S(\mathbf{X})]\}=g(\theta)
+    \end{equation*}\]</span></p>
+<p>给出的估计量<span class="math inline">\(\delta\)</span>即为UMRUE；</p></li>
+<li><p>找出一个<span class="math inline">\(g(\theta)\)</span>的无偏估计，求其关于<span class="math inline">\(S(\mathbf{X})\)</span>的Rao-Blackwell 改进。</p></li>
+</ol>
+<p>证明也很简单：对于方法一而言，满足条件的<span class="math inline">\(\delta[S(\mathbf{X})]\)</span>是<span class="math inline">\(g(\theta)\)</span>的一个无偏估计，且其关于<span class="math inline">\(S(\mathbf{X})\)</span>的Rao-Blackwell改进就是自身；方法二是上述定理的直接结果。</p>
+</div>
+<section id="id--72b80979" class="level3">
+<h3 class="anchored" data-anchor-id="id--72b80979"><span class="header-section-number">10.1.1</span> 一致最小方差无偏估计</h3>
+<div id="definition-10-12" class="definition theorem-block env-definition">
+<p><strong>Definition 10.12</strong>. 设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是参数结构，<span class="math inline">\(\Theta\)</span>是参数空间，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(g(\theta)\)</span>为存在无偏估计量的待估量。由<a href="probability-basics--id--e4f15a84.html#prop-MSE-f485b1be" class="textbook-cross-reference" data-reference-key="prop:MSE" data-reference-kind="ref+label" data-reference-title="性质 6.4.4" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.4.4(1)</a>，若估计量<span class="math inline">\(\delta(\mathbf{X})\)</span>对<span class="math inline">\(g(\theta)\)</span>的任一无偏估计量<span class="math inline">\(\delta'(\mathbf{X})\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZm9yYWxsXDtcdGhldGFcaW5cVGhldGEsXDtcb3BlcmF0b3JuYW1le01TRX1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pXT1cb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pXVxsZXFzbGFudFxvcGVyYXRvcm5hbWV7TVNFfV97XHRoZXRhfVtcZGVsdGEnKFxtYXRoYmZ7WH0pXT1cb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bXGRlbHRhJyhcbWF0aGJme1h9KV0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\forall\;\theta\in\Theta,\;\operatorname{MSE}_{\theta}[\delta(\mathbf{X})]=\operatorname{Var}_{\theta}[\delta(\mathbf{X})]\leqslant\operatorname{MSE}_{\theta}[\delta'(\mathbf{X})]=\operatorname{Var}_{\theta}[\delta'(\mathbf{X})]
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(\delta(\mathbf{X})\)</span>为<span class="math inline">\(g(\theta)\)</span>的<a href="../chapters/glossary-u.html#term-UMVUE" class="term" title="uniformly minimum-variance unbiased estimation, UMVUE">一致最小方差无偏估计<span class="term-english">（uniformly minimum-variance unbiased estimation, UMVUE）</span></a>。</p>
+</div>
+<div id="note-10-4" class="note theorem-block env-note">
+<p><strong>note 10.4</strong>. 由定义可知二次函数是严格凸函数，所以前述Rao-Blackwell Theorem和Lehmann-Scheffe Theorem在风险函数为方差时都成立。</p>
+</div>
+<div id="theo-UMVUE0UnbiasedEstimation-18be68d0" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 10.3</strong>. 设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是参数结构，<span class="math inline">\(\Theta\)</span>是参数空间，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(g(\theta)\)</span>为U可估的待估量，<span class="math inline">\(\delta(\mathbf{X})\in\underset{P\in\mathscr{P}}{\cap}L_2(X,\mathscr{A},P)\)</span>是<span class="math inline">\(g(\theta)\)</span>的一个无偏估计量。令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlBPVxsZWZ0XHtmKFxtYXRoYmZ7WH0pXGluXHVuZGVyc2V0e1BcaW5cbWF0aHNjcntQfX17XGNhcH1MXzIoWCxcbWF0aHNjcntBfSxQKTpcZm9yYWxsXDtcdGhldGFcaW5cVGhldGEsXDtcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W2YoXG1hdGhiZntYfSldPTBccmlnaHRcfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+A=\left\{f(\mathbf{X})\in\underset{P\in\mathscr{P}}{\cap}L_2(X,\mathscr{A},P):\forall\;\theta\in\Theta,\;\operatorname{E}_{\theta}[f(\mathbf{X})]=0\right\}
+\end{equation*}\]</span></p>
+<p><span class="math inline">\(\delta(\mathbf{X})\)</span>是<span class="math inline">\(g(\theta)\)</span>的UMVUE的充要条件为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZm9yYWxsXDtcdGhldGFcaW5cVGhldGEsXDtcZm9yYWxsXDtmKFxtYXRoYmZ7WH0pXGluIEEsXDtcb3BlcmF0b3JuYW1le0Nvdn1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pLGYoXG1hdGhiZntYfSldPVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pXGNkb3QgZihcbWF0aGJme1h9KV09MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\forall\;\theta\in\Theta,\;\forall\;f(\mathbf{X})\in A,\;\operatorname{Cov}_{\theta}[\delta(\mathbf{X}),f(\mathbf{X})]=\operatorname{E}_{\theta}[\delta(\mathbf{X})\cdot f(\mathbf{X})]=0
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="probability-measure--l_p-l_infty-79691960.html#prop-Lp-d9f56728" class="textbook-cross-reference" data-reference-key="prop:Lp" data-reference-kind="ref+label" data-reference-title="性质 5.5.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.5.1(2)</a>和<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可知<span class="math inline">\(\operatorname{Var}_{\theta}[\delta(\mathbf{X})],\operatorname{Var}_{\theta}[f(\mathbf{X})],\operatorname{E}_{\theta}\{\delta(\mathbf{X})-\operatorname{E}_{\theta}[\delta(\mathbf{X})]\}\)</span>和<span class="math inline">\(\operatorname{E}_{\theta}\{f(\mathbf{X})-\operatorname{E}_{\theta}[f(\mathbf{X})]\}\)</span>对任意的<span class="math inline">\(\theta\in\Theta\)</span>都存在，根据<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>可得<span class="math inline">\(\operatorname{Cov}_{\theta}[\delta(\mathbf{X}),f(\mathbf{X})]\)</span>对任意的<span class="math inline">\(\theta\in\Theta\)</span>都存在。由<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtDb3Z9X3tcdGhldGF9W1xkZWx0YShcbWF0aGJme1h9KSxmKFxtYXRoYmZ7WH0pXT1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XHtbXGRlbHRhKFxtYXRoYmZ7WH0pLWcoXHRoZXRhKV1mKFxtYXRoYmZ7WH0pXH0gXFwKCQk9JlxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pXGNkb3QgZihcbWF0aGJme1h9KV0tZyhcdGhldGEpXG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVtmKFxtYXRoYmZ7WH0pXT1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W1xkZWx0YShcbWF0aGJme1h9KVxjZG90IGYoXG1hdGhiZntYfSldClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{Cov}_{\theta}[\delta(\mathbf{X}),f(\mathbf{X})]=\operatorname{E}_{\theta}\{[\delta(\mathbf{X})-g(\theta)]f(\mathbf{X})\} \\
+=&amp;\operatorname{E}_{\theta}[\delta(\mathbf{X})\cdot f(\mathbf{X})]-g(\theta)\operatorname{E}_{\theta}[f(\mathbf{X})]=\operatorname{E}_{\theta}[\delta(\mathbf{X})\cdot f(\mathbf{X})]
+\end{align*}\]</span></p>
+<p><strong>(1)充分性：</strong>由<a href="point-estimation.html#prop-UnbiasedEstimator-a113d687" class="textbook-cross-reference" data-reference-key="prop:UnbiasedEstimator" data-reference-kind="ref+label" data-reference-title="性质 10.0.1">性质 10.0.1</a>可知对任意<span class="math inline">\(g(\theta)\)</span>的无偏估计<span class="math inline">\(\delta'(\mathbf{X})\in\underset{P\in\mathscr{P}}{\cap}L_2(X,\mathscr{A},P)\)</span>（若<span class="math inline">\(\delta'(\mathbf{X})\notin\underset{P\in\mathscr{P}}{\cap}L_2(X,\mathscr{A},P)\)</span>，由<a href="probability-basics--id--e4f15a84.html#prop-Variance-c0d6c124" class="textbook-cross-reference" data-reference-key="prop:Variance" data-reference-kind="ref+label" data-reference-title="性质 6.4.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.4.2(1)</a>可知存在<span class="math inline">\(P\in\mathscr{P}\)</span>使得<span class="math inline">\(\operatorname{Var}_{\theta}[\delta'(\mathbf{X})]=+\infty\)</span>，没有讨论的必要），都存在一个<span class="math inline">\(f(\mathbf{X})\in A\)</span>使得<span class="math inline">\(\delta'(\mathbf{X})=\delta(\mathbf{X})+f(\mathbf{X})\)</span>。由<a href="probability-basics--id--e4f15a84.html#prop-Variance-c0d6c124" class="textbook-cross-reference" data-reference-key="prop:Variance" data-reference-kind="ref+label" data-reference-title="性质 6.4.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.4.2(3)</a>和<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.4.2(2)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bXGRlbHRhJyhcbWF0aGJme1h9KV0mPVxvcGVyYXRvcm5hbWV7VmFyfV97XHRoZXRhfVtcZGVsdGEoXG1hdGhiZntYfSkrZihcbWF0aGJme1h9KV09XG9wZXJhdG9ybmFtZXtWYXJ9X3tcdGhldGF9W1xkZWx0YShcbWF0aGJme1h9KV0rXG9wZXJhdG9ybmFtZXtWYXJ9X3tcdGhldGF9W2YoXG1hdGhiZntYfSldKzJcb3BlcmF0b3JuYW1le0Nvdn1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pLGYoXG1hdGhiZntYfSldIFxcCgkJJj1cb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pXStcb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bZihcbWF0aGJme1h9KV1cZ2Vxc2xhbnRcb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pXQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{Var}_{\theta}[\delta'(\mathbf{X})]&amp;=\operatorname{Var}_{\theta}[\delta(\mathbf{X})+f(\mathbf{X})]=\operatorname{Var}_{\theta}[\delta(\mathbf{X})]+\operatorname{Var}_{\theta}[f(\mathbf{X})]+2\operatorname{Cov}_{\theta}[\delta(\mathbf{X}),f(\mathbf{X})] \\
+&amp;=\operatorname{Var}_{\theta}[\delta(\mathbf{X})]+\operatorname{Var}_{\theta}[f(\mathbf{X})]\geqslant\operatorname{Var}_{\theta}[\delta(\mathbf{X})]
+\end{align*}\]</span></p>
+<p>所以<span class="math inline">\(\delta(\mathbf{X})\)</span>是<span class="math inline">\(g(\theta)\)</span>的UMVUE。</p>
+<p><strong>(2)必要性：</strong>由<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可知对任意的<span class="math inline">\(f(\mathbf{X})\in A\)</span>和任意的<span class="math inline">\(a\in\mathbb{R}\)</span>有<span class="math inline">\(\delta(\mathbf{X})+af(\mathbf{X})\)</span>是<span class="math inline">\(g(\theta)\)</span>的无偏估计量，所以根据<a href="probability-measure--l_p-l_infty-79691960.html#prop-Lp-d9f56728" class="textbook-cross-reference" data-reference-key="prop:Lp" data-reference-kind="ref+label" data-reference-title="性质 5.5.1" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 5.5.1(1)</a>、<a href="probability-basics--id--e4f15a84.html#prop-Variance-c0d6c124" class="textbook-cross-reference" data-reference-key="prop:Variance" data-reference-kind="ref+label" data-reference-title="性质 6.4.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.4.2(3)</a>、<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.4.3(3)</a>和<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="10" data-reference-hint="请查看第 10 项">性质 5.4.2(10)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtWYXJ9X3tcdGhldGF9W1xkZWx0YShcbWF0aGJme1h9KV1cbGVxc2xhbnRcb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pK2FmKFxtYXRoYmZ7WH0pXT1cb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pXSsyXG9wZXJhdG9ybmFtZXtDb3Z9X3tcdGhldGF9W1xkZWx0YShcbWF0aGJme1h9KSxhZihcbWF0aGJme1h9KV0rXG9wZXJhdG9ybmFtZXtWYXJ9X3tcdGhldGF9W2FmKFxtYXRoYmZ7WH0pXSBcXAoJCT0mXG9wZXJhdG9ybmFtZXtWYXJ9X3tcdGhldGF9W1xkZWx0YShcbWF0aGJme1h9KV0rMmFcb3BlcmF0b3JuYW1le0Nvdn1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pLGYoXG1hdGhiZntYfSldK2FeMlxvcGVyYXRvcm5hbWV7VmFyfV97XHRoZXRhfVtmKFxtYXRoYmZ7WH0pXSxcO1xmb3JhbGxcO1x0aGV0YVxpblxUaGV0YQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{Var}_{\theta}[\delta(\mathbf{X})]\leqslant\operatorname{Var}_{\theta}[\delta(\mathbf{X})+af(\mathbf{X})]=\operatorname{Var}_{\theta}[\delta(\mathbf{X})]+2\operatorname{Cov}_{\theta}[\delta(\mathbf{X}),af(\mathbf{X})]+\operatorname{Var}_{\theta}[af(\mathbf{X})] \\
+=&amp;\operatorname{Var}_{\theta}[\delta(\mathbf{X})]+2a\operatorname{Cov}_{\theta}[\delta(\mathbf{X}),f(\mathbf{X})]+a^2\operatorname{Var}_{\theta}[f(\mathbf{X})],\;\forall\;\theta\in\Theta
+\end{align*}\]</span></p>
+<p>即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkyYVxvcGVyYXRvcm5hbWV7Q292fV97XHRoZXRhfVtcZGVsdGEoXG1hdGhiZntYfSksZihcbWF0aGJme1h9KV0rYV4yXG9wZXJhdG9ybmFtZXtWYXJ9X3tcdGhldGF9W2YoXG1hdGhiZntYfSldXGdlcXNsYW50MCxcO1xmb3JhbGxcO1x0aGV0YVxpblxUaGV0YSxcO1xmb3JhbGxcO2FcaW5cbWF0aGJie1J9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+2a\operatorname{Cov}_{\theta}[\delta(\mathbf{X}),f(\mathbf{X})]+a^2\operatorname{Var}_{\theta}[f(\mathbf{X})]\geqslant0,\;\forall\;\theta\in\Theta,\;\forall\;a\in\mathbb{R}
+\end{equation*}\]</span></p>
+<p>将上式看作关于<span class="math inline">\(a\)</span>的一元二次方程，由判别式可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0Nvdn1fe1x0aGV0YX1eMltcZGVsdGEoXG1hdGhiZntYfSksZihcbWF0aGJme1h9KV1cbGVxc2xhbnQwLFw7XGZvcmFsbFw7XHRoZXRhXGluXFRoZXRhClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Cov}_{\theta}^2[\delta(\mathbf{X}),f(\mathbf{X})]\leqslant0,\;\forall\;\theta\in\Theta
+\end{equation*}\]</span></p>
+<p>即<span class="math inline">\(\operatorname{Cov}_{\theta}[\delta(\mathbf{X}),f(\mathbf{X})]=0\)</span>对任意的<span class="math inline">\(\theta\in\Theta\)</span>成立。由<span class="math inline">\(f(\mathbf{X})\)</span>的任意性，必要性成立。&nbsp;◻</p>
+</div>
+<div id="cor-UMVUE0UnbiasedEstimation-da2815fd" class="corollary theorem-block env-corollary theorem">
+<p><span class="theorem-title"><strong>推论 11.2</strong></span> <strong>Corollary 10.2</strong>. 设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是参数结构，<span class="math inline">\(\Theta\)</span>是参数空间，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(g(\theta)\)</span>为U可估的待估量，<span class="math inline">\(T\)</span>是<span class="math inline">\(\mathscr{P}\)</span>的充分统计量，<span class="math inline">\(\delta(T)\in\underset{P\in\mathscr{P}}{\cap}L_2(X,\mathscr{A},P)\)</span>是<span class="math inline">\(g(\theta)\)</span>的一个无偏估计量。令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlBPVxsZWZ0XHtmKFQpXGluXHVuZGVyc2V0e1BcaW5cbWF0aHNjcntQfX17XGNhcH1MXzIoWCxcbWF0aHNjcntBfSxQKTpcZm9yYWxsXDtcdGhldGFcaW5cVGhldGEsXDtcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W2YoVCldPTBccmlnaHRcfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+A=\left\{f(T)\in\underset{P\in\mathscr{P}}{\cap}L_2(X,\mathscr{A},P):\forall\;\theta\in\Theta,\;\operatorname{E}_{\theta}[f(T)]=0\right\}
+\end{equation*}\]</span></p>
+<p><span class="math inline">\(\delta(T)\)</span>是<span class="math inline">\(g(\theta)\)</span>的UMVUE的充要条件为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZm9yYWxsXDtcdGhldGFcaW5cVGhldGEsXDtcZm9yYWxsXDtmKFQpXGluIEEsXDtcb3BlcmF0b3JuYW1le0Nvdn1fe1x0aGV0YX1bXGRlbHRhKFQpLGYoVCldPVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1bXGRlbHRhKFQpXGNkb3QgZihUKV09MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\forall\;\theta\in\Theta,\;\forall\;f(T)\in A,\;\operatorname{Cov}_{\theta}[\delta(T),f(T)]=\operatorname{E}_{\theta}[\delta(T)\cdot f(T)]=0
+\end{equation*}\]</span></p>
+</div>
+<div id="note-10-5" class="note theorem-block env-note">
+<p><strong>note 10.5</strong>. 其实这个定理也可以推广到凸函数的情况，但是要涉及到一些优化的知识，我对优化了解的太少了，看不懂。</p>
+</div>
+<section id="id--3e948520" class="level4">
+<h4 class="anchored" data-anchor-id="id--3e948520"><span class="header-section-number">10.1.1.1</span> 信息不等式</h4>
+<p>现在我们来换一种角度去思考，能否求出所有无偏估计量方差的下界（它应该是个关于参数的函数），然后通过计算一个估计量的方差是否等于该下界来判断它是不是UMVUE？于是我们想到了<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>，设<span class="math inline">\(\delta\)</span>是一个无偏估计量，<span class="math inline">\(\varphi\)</span>是<span class="math inline">\(x\)</span>和参数<span class="math inline">\(\theta\)</span>的函数，当<span class="math inline">\(\delta,\varphi\in L_2(X)\)</span>时有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxvcGVyYXRvcm5hbWV7VmFyfShcZGVsdGEpXGdlcXNsYW50XGZyYWN7W1xvcGVyYXRvcm5hbWV7Q292fShcZGVsdGEsXHZhcnBoaSldXjJ9e1xvcGVyYXRvcm5hbWV7VmFyfShcdmFycGhpKX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Var}(\delta)\geqslant\frac{[\operatorname{Cov}(\delta,\varphi)]^2}{\operatorname{Var}(\varphi)}
+\end{equation*}\]</span></p>
+<p>可此时还是没用，因为左右两边都包含了<span class="math inline">\(\delta\)</span>。当右式依赖于<span class="math inline">\(\delta\)</span>的方式是仅依赖于它的期望<span class="math inline">\(g(\theta)\)</span>时，上式就能给出<span class="math inline">\(\operatorname{Var}(\delta)\)</span>的一个下界了。</p>
+<div id="lemma-10-1" class="lemma theorem-block env-lemma">
+<p><strong>Lemma 10.1</strong>. 设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是参数结构，<span class="math inline">\(\Theta\)</span>是参数空间，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(g(\theta)\)</span>为U可估的待估量，<span class="math inline">\(\delta\)</span>是<span class="math inline">\(g(\theta)\)</span>的一个无偏估计量，<span class="math inline">\(\varphi\)</span>是<span class="math inline">\(\mathbf{X}\)</span>和参数<span class="math inline">\(\theta\)</span>的函数，<span class="math inline">\(\delta,\varphi\in\underset{P\in\mathscr{P}}{\cap}L_2(X,\mathscr{A},P)\)</span>。令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlBPVx7ZihcbWF0aGJme1h9KVxpblx1bmRlcnNldHtQXGluXG1hdGhzY3J7UH19e1xjYXB9TF8yKFgsXG1hdGhzY3J7QX0sUCk6XGZvcmFsbFw7XHRoZXRhXGluXFRoZXRhLFw7XG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVtmKFxtYXRoYmZ7WH0pXT0wXH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+A=\{f(\mathbf{X})\in\underset{P\in\mathscr{P}}{\cap}L_2(X,\mathscr{A},P):\forall\;\theta\in\Theta,\;\operatorname{E}_{\theta}[f(\mathbf{X})]=0\}
+\end{equation*}\]</span></p>
+<p><span class="math inline">\(\operatorname{Cov}_{\theta}(\delta,\varphi)\)</span>依赖于<span class="math inline">\(\delta\)</span>的方式是仅依赖于<span class="math inline">\(g(\theta)\)</span>的充要条件是对任意的<span class="math inline">\(\theta\in\Theta\)</span>和任意的<span class="math inline">\(f(\mathbf{X})\in A\)</span>有<span class="math inline">\(\operatorname{Cov}_{\theta}(f,\varphi)=0\)</span>。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>根据<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>可知<span class="math inline">\(\operatorname{Cov}_{\theta}(\delta,\varphi)\)</span>存在对任意的<span class="math inline">\(\theta\)</span>成立，<span class="math inline">\(\operatorname{Cov}_{\theta}(\delta,\varphi)\)</span>依赖于<span class="math inline">\(\delta\)</span>的方式是仅依赖于<span class="math inline">\(g(\theta)\)</span>当且仅当对<span class="math inline">\(g(\theta)\)</span>的任意两个无偏估计量<span class="math inline">\(\delta_1,\delta_2\)</span>有<span class="math inline">\(\operatorname{Cov}_{\theta}(\delta_1,\varphi)=\operatorname{Cov}_{\theta}(\delta_2,\varphi)\)</span>，由<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="3|5" data-reference-hint="请查看第 3、5 项">性质 6.4.3(3)(5)</a>可知上式成立当且仅当<span class="math inline">\(\operatorname{Cov}_{\theta}(\delta_1-\delta_2,\varphi)=0\)</span>，由<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可知<span class="math inline">\(\operatorname{E}_{\theta}(\delta_1-\delta_2)=\operatorname{E}_{\theta}(\delta_1)-\operatorname{E}_{\theta}(\delta_2)=0\)</span>，必要性成立。充分性使用反证法即可。&nbsp;◻</p>
+</div>
+<div id="note-10-6" class="note theorem-block env-note">
+<p><strong>note 10.6</strong>. 由上述引理，我们可以构造<span class="math inline">\(\varphi\)</span>来让<span class="math inline">\(\operatorname{Cov}_{\theta}(f,\varphi)=0\)</span>，一个在可控结构下很容易想到的情况导出了下面的定理。</p>
+</div>
+<div id="theo-Hammersley-Chapman-RobbinsInequality-d52d20fb" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 10.4</strong>. <strong>（Hammersley-Chapman-Robbins Inequality）</strong></p>
+<p>设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是可控参数结构，控制测度为<span class="math inline">\(\mu\)</span>，<span class="math inline">\(\Theta\)</span>是参数空间，概率函数族<span class="math inline">\(\left\{p_{\theta}=\dfrac{\mathop{}\!\mathrm{d}P_{\theta}}{\mathop{}\!\mathrm{d}\mu}:\theta\in\Theta\right\}\)</span>有共同支撑，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(\delta(\mathbf{X})\in\underset{P\in\mathscr{P}}{\cap}L_2(X,\mathscr{A},P)\)</span>是<span class="math inline">\(g(\theta)\)</span>的一个估计量，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZm9yYWxsXDtcdGhldGFcaW5cVGhldGEsXDtcb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pXVxnZXFzbGFudFxzdXBfe1x0aGV0YSdcbmVcdGhldGF9XGRmcmFje1tcb3BlcmF0b3JuYW1le0V9X3tcdGhldGEnfShcZGVsdGEpLVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX0oXGRlbHRhKV1eMn17XG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVxsZWZ0XHtcbGVmdFtcZGZyYWN7cF97XHRoZXRhJ30oXG1hdGhiZntYfSl9e3Bfe1x0aGV0YX0oXG1hdGhiZntYfSl9LTFccmlnaHRdXjJccmlnaHRcfX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\forall\;\theta\in\Theta,\;\operatorname{Var}_{\theta}[\delta(\mathbf{X})]\geqslant\sup_{\theta'\ne\theta}\dfrac{[\operatorname{E}_{\theta'}(\delta)-\operatorname{E}_{\theta}(\delta)]^2}{\operatorname{E}_{\theta}\left\{\left[\dfrac{p_{\theta'}(\mathbf{X})}{p_{\theta}(\mathbf{X})}-1\right]^2\right\}}
+\end{equation*}\]</span></p>
+<p>在： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZm9yYWxsXDtcdGhldGEsXHRoZXRhJ1xpblxUaGV0YSxcO1xvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1cbGVmdFx7XGxlZnRbXGRmcmFje3Bfe1x0aGV0YSd9KFxtYXRoYmZ7WH0pfXtwX3tcdGhldGF9KFxtYXRoYmZ7WH0pfS0xXHJpZ2h0XV4yXHJpZ2h0XH1caW4oMCwrXGluZnR5KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\forall\;\theta,\theta'\in\Theta,\;\operatorname{E}_{\theta}\left\{\left[\dfrac{p_{\theta'}(\mathbf{X})}{p_{\theta}(\mathbf{X})}-1\right]^2\right\}\in(0,+\infty)
+\end{equation*}\]</span></p>
+<p>时成立，其中<span class="math inline">\(\theta\ne\theta'\)</span>。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>给出<span class="math inline">\(\varphi\)</span>的两种构造： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdmFycGhpXzEoeCxcdGhldGEpPVxmcmFje3Bfe1x0aGV0YSd9KHgpfXtwX3tcdGhldGF9KHgpfS0xLFxxdWFkXHZhcnBoaV8yKHgsXHRoZXRhKT1cZnJhY3twX3tcdGhldGEnfSh4KS1wX3tcdGhldGF9KHgpfXtcdGhldGEnLVx0aGV0YX1cZnJhY3sxfXtwX3tcdGhldGF9KHgpfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\varphi_1(x,\theta)=\frac{p_{\theta'}(x)}{p_{\theta}(x)}-1,\quad\varphi_2(x,\theta)=\frac{p_{\theta'}(x)-p_{\theta}(x)}{\theta'-\theta}\frac{1}{p_{\theta}(x)}
+\end{equation*}\]</span></p>
+<p>仅对第二种情况进行证明。</p>
+<p>由<a href="probability-measure--id--f96b0546.html#lem-IntChangeOfMeasure-673686c1" class="textbook-cross-reference" data-reference-key="lem:IntChangeOfMeasure" data-reference-kind="ref+label" data-reference-title="引理 5.10">引理 5.10</a>和<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGJlZ2lue2FsaWduZWR9CgkJCSZcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W1x2YXJwaGkoXG1hdGhiZntYfSxcdGhldGEpXT1caW50X3tYfVxmcmFje3Bfe1x0aGV0YSd9KHgpLXBfe1x0aGV0YX0oeCl9e1x0aGV0YSctXHRoZXRhfVxmcmFjezF9e3Bfe1x0aGV0YX0oeCl9cF97XHRoZXRhfSh4KVxtYXRob3B7fVwhXG1hdGhybXtkfVxtdSBcXAoJCQk9JlxmcmFjezF9e1x0aGV0YSctXHRoZXRhfVxsZWZ0W1xpbnRfe1h9cF97XHRoZXRhJ30oeClcbWF0aG9we31cIVxtYXRocm17ZH1cbXUtXGludF97WH1wX3tcdGhldGF9KHgpXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11XHJpZ2h0XT1cZnJhY3sxfXtcdGhldGEnLVx0aGV0YX1cY2RvdDA9MAoJCVxlbmR7YWxpZ25lZH0gXFwKCQlcYmVnaW57YWxpZ25lZH0KCQkJXG9wZXJhdG9ybmFtZXtWYXJ9X3tcdGhldGF9W1x2YXJwaGkoXG1hdGhiZntYfSxcdGhldGEpXT1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XGxlZnRce1xsZWZ0W1xmcmFje3Bfe1x0aGV0YSd9KFxtYXRoYmZ7WH0pLXBfe1x0aGV0YX0oXG1hdGhiZntYfSl9e3Bfe1x0aGV0YX0oXG1hdGhiZntYfSkoXHRoZXRhJy1cdGhldGEpfVxyaWdodF1eMlxyaWdodFx9PVxmcmFjezF9eyhcdGhldGEnLVx0aGV0YSleMn1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XGxlZnRce1xsZWZ0W1xmcmFje3Bfe1x0aGV0YSd9KFxtYXRoYmZ7WH0pfXtwX3tcdGhldGF9KFxtYXRoYmZ7WH0pfS0xXHJpZ2h0XV4yXHJpZ2h0XH1caW4oMCwrXGluZnR5KQoJCVxlbmR7YWxpZ25lZH0gXFwKCQlcYmVnaW57YWxpZ25lZH0KCQkJJlxvcGVyYXRvcm5hbWV7Q292fV97XHRoZXRhfShcZGVsdGEsXHZhcnBoaSk9XG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVx7W1xkZWx0YS1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9KFxkZWx0YSldXHZhcnBoaVx9PVxpbnRfe1h9W1xkZWx0YS1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9KFxkZWx0YSldXGZyYWN7cF97XHRoZXRhJ30oeCktcF97XHRoZXRhfSh4KX17XHRoZXRhJy1cdGhldGF9XGZyYWN7MX17cF97XHRoZXRhfSh4KX1wX3tcdGhldGF9KHgpXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11IFxcCgkJCT0mXGZyYWN7MX17XHRoZXRhJy1cdGhldGF9XGxlZnRce1xpbnRfe1h9XGRlbHRhW3Bfe1x0aGV0YSd9KHgpLXBfe1x0aGV0YX0oeCldXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11LVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX0oXGRlbHRhKVxsZWZ0W1xpbnRfe1h9cF97XHRoZXRhJ30oeClcbWF0aG9we31cIVxtYXRocm17ZH1cbXUtXGludF97WH1wX3tcdGhldGF9KHgpXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11XHJpZ2h0XVxyaWdodFx9IFxcCgkJCT0mXGZyYWN7MX17XHRoZXRhJy1cdGhldGF9XGxlZnRbXGludF97WH1cZGVsdGEgcF97XHRoZXRhJ30oeClcbWF0aG9we31cIVxtYXRocm17ZH1cbXUtXGludF97WH1cZGVsdGEgcF97XHRoZXRhfSh4KVxtYXRob3B7fVwhXG1hdGhybXtkfVxtdVxyaWdodF09XGZyYWN7XG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhJ30oXGRlbHRhKS1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9KFxkZWx0YSl9e1x0aGV0YSctXHRoZXRhfQoJCVxlbmR7YWxpZ25lZH0KXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\begin{aligned}
+&amp;\operatorname{E}_{\theta}[\varphi(\mathbf{X},\theta)]=\int_{X}\frac{p_{\theta'}(x)-p_{\theta}(x)}{\theta'-\theta}\frac{1}{p_{\theta}(x)}p_{\theta}(x)\mathop{}\!\mathrm{d}\mu \\
+=&amp;\frac{1}{\theta'-\theta}\left[\int_{X}p_{\theta'}(x)\mathop{}\!\mathrm{d}\mu-\int_{X}p_{\theta}(x)\mathop{}\!\mathrm{d}\mu\right]=\frac{1}{\theta'-\theta}\cdot0=0
+\end{aligned} \\
+\begin{aligned}
+\operatorname{Var}_{\theta}[\varphi(\mathbf{X},\theta)]=\operatorname{E}_{\theta}\left\{\left[\frac{p_{\theta'}(\mathbf{X})-p_{\theta}(\mathbf{X})}{p_{\theta}(\mathbf{X})(\theta'-\theta)}\right]^2\right\}=\frac{1}{(\theta'-\theta)^2}\operatorname{E}_{\theta}\left\{\left[\frac{p_{\theta'}(\mathbf{X})}{p_{\theta}(\mathbf{X})}-1\right]^2\right\}\in(0,+\infty)
+\end{aligned} \\
+\begin{aligned}
+&amp;\operatorname{Cov}_{\theta}(\delta,\varphi)=\operatorname{E}_{\theta}\{[\delta-\operatorname{E}_{\theta}(\delta)]\varphi\}=\int_{X}[\delta-\operatorname{E}_{\theta}(\delta)]\frac{p_{\theta'}(x)-p_{\theta}(x)}{\theta'-\theta}\frac{1}{p_{\theta}(x)}p_{\theta}(x)\mathop{}\!\mathrm{d}\mu \\
+=&amp;\frac{1}{\theta'-\theta}\left\{\int_{X}\delta[p_{\theta'}(x)-p_{\theta}(x)]\mathop{}\!\mathrm{d}\mu-\operatorname{E}_{\theta}(\delta)\left[\int_{X}p_{\theta'}(x)\mathop{}\!\mathrm{d}\mu-\int_{X}p_{\theta}(x)\mathop{}\!\mathrm{d}\mu\right]\right\} \\
+=&amp;\frac{1}{\theta'-\theta}\left[\int_{X}\delta p_{\theta'}(x)\mathop{}\!\mathrm{d}\mu-\int_{X}\delta p_{\theta}(x)\mathop{}\!\mathrm{d}\mu\right]=\frac{\operatorname{E}_{\theta'}(\delta)-\operatorname{E}_{\theta}(\delta)}{\theta'-\theta}
+\end{aligned}
+\end{gather*}\]</span></p>
+<p>由<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>和<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtWYXJ9X3tcdGhldGF9W1xkZWx0YShcbWF0aGJme1h9KV1cZ2Vxc2xhbnRcZnJhY3tcb3BlcmF0b3JuYW1le0Nvdn1fe1x0aGV0YX1eMihcZGVsdGEsXHZhcnBoaSl9e1xvcGVyYXRvcm5hbWV7VmFyfV97XHRoZXRhfShcdmFycGhpKX0gXFwKCQk9JlxsZWZ0W1xmcmFje1xvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YSd9KFxkZWx0YSktXG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfShcZGVsdGEpfXtcdGhldGEnLVx0aGV0YX1ccmlnaHRdXjJcQmlnL1xvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1cbGVmdFx7XGxlZnRbXGZyYWN7cF97XHRoZXRhJ30oXG1hdGhiZntYfSktcF97XHRoZXRhfShcbWF0aGJme1h9KX17cF97XHRoZXRhfShcbWF0aGJme1h9KShcdGhldGEnLVx0aGV0YSl9XHJpZ2h0XV4yXHJpZ2h0XH0gXFwKCQk9Jltcb3BlcmF0b3JuYW1le0V9X3tcdGhldGEnfShcZGVsdGEpLVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX0oXGRlbHRhKV1eMlxCaWcvXG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVxsZWZ0XHtcbGVmdFtcZnJhY3twX3tcdGhldGEnfShcbWF0aGJme1h9KX17cF97XHRoZXRhfShcbWF0aGJme1h9KX0tMVxyaWdodF1eMlxyaWdodFx9ClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{Var}_{\theta}[\delta(\mathbf{X})]\geqslant\frac{\operatorname{Cov}_{\theta}^2(\delta,\varphi)}{\operatorname{Var}_{\theta}(\varphi)} \\
+=&amp;\left[\frac{\operatorname{E}_{\theta'}(\delta)-\operatorname{E}_{\theta}(\delta)}{\theta'-\theta}\right]^2\Big/\operatorname{E}_{\theta}\left\{\left[\frac{p_{\theta'}(\mathbf{X})-p_{\theta}(\mathbf{X})}{p_{\theta}(\mathbf{X})(\theta'-\theta)}\right]^2\right\} \\
+=&amp;[\operatorname{E}_{\theta'}(\delta)-\operatorname{E}_{\theta}(\delta)]^2\Big/\operatorname{E}_{\theta}\left\{\left[\frac{p_{\theta'}(\mathbf{X})}{p_{\theta}(\mathbf{X})}-1\right]^2\right\}
+\end{align*}\]</span></p>
+<p>由上确界的不等式性即可得出结论。&nbsp;◻</p>
+</div>
+<div id="note-10-7" class="note theorem-block env-note">
+<p><strong>note 10.7</strong>. 在 Hammersley-Chapman-Robbins 不等式的证明中，第二种构造为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdmFycGhpXzIoeCxcdGhldGEpPVxmcmFje3Bfe1x0aGV0YSd9KHgpLXBfXHRoZXRhKHgpfXtcdGhldGEnLVx0aGV0YX1cZnJhY3sxfXtwX1x0aGV0YSh4KX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\varphi_2(x,\theta)=\frac{p_{\theta'}(x)-p_\theta(x)}{\theta'-\theta}\frac{1}{p_\theta(x)}
+\end{equation*}\]</span></p>
+<p>令<span class="math inline">\(\theta'=\theta+h\)</span>，则可将其写成： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdmFycGhpX2goeCxcdGhldGEpPVxmcmFje3Bfe1x0aGV0YStofSh4KS1wX1x0aGV0YSh4KX0ge2hwX1x0aGV0YSh4KX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\varphi_h(x,\theta)=\frac{p_{\theta+h}(x)-p_\theta(x)} {hp_\theta(x)}
+\end{equation*}\]</span></p>
+<p>这是一个微分的结构，很自然的促进我们去研究<span class="math inline">\(\theta+h\)</span>向<span class="math inline">\(\theta\)</span>靠近时这个构造的极限行为，这就需要先保证 <span class="math inline">\(\theta+h\)</span> 仍然属于参数空间。因此，参数空间<span class="math inline">\(\Theta\)</span>最好是<span class="math inline">\(\mathbb{R}\)</span>中的开集，或者至少要求所讨论的<span class="math inline">\(\theta\)</span>是<span class="math inline">\(\Theta\)</span>的内点。</p>
+<p>其次，<span class="math inline">\(\varphi_h(x,\theta)\)</span>中出现了比值： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3twX3tcdGhldGEraH0oeCl9e3BfXHRoZXRhKHgpfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{p_{\theta+h}(x)}{p_\theta(x)}
+\end{equation*}\]</span></p>
+<p>为了使这个比值有定义，至少需要避免分母<span class="math inline">\(p_\theta(x)\)</span>为零而分子<span class="math inline">\(p_{\theta+h}(x)\)</span>不为零的情况。因此通常要求概率函数族相对于同一个控制测度<span class="math inline">\(\mu\)</span>有密度，并且这些密度具有共同支撑。</p>
+<p>综上，从Hammersley-Chapman-Robbins不等式中的第二种构造出发，可以看出后续需要引入若干条件。要求<span class="math inline">\(\Theta\)</span>有内点，是为了能够讨论<span class="math inline">\(\theta+h\)</span>向<span class="math inline">\(\theta\)</span>的局部扰动；要求概率函数族有共同控制测度和共同支撑，是为了保证似然比型构造有定义；要求<span class="math inline">\(p_\theta(x)\)</span>关于<span class="math inline">\(\theta\)</span>可微，是为了让有限差分有自然的极限候选。</p>
+</div>
+<div id="definition-10-13" class="definition theorem-block env-definition">
+<p><strong>Definition 10.13</strong>. 设<span class="math inline">\(\mathscr{P}=\{P_{\theta}:\theta\in\Theta\}\)</span>是一族概率测度，对任意的<span class="math inline">\(\theta\in\Theta\)</span>，根据<a href="probability-measure--id--f96b0546.html#theo-RadonNikodym-fd20b306" class="textbook-cross-reference" data-reference-key="theo:RadonNikodym" data-reference-kind="ref+label" data-reference-title="定理 5.33">定理 5.33</a>，<span class="math inline">\(P_{\theta}\)</span>有关于<span class="math inline">\(\sigma\)</span>有限测度<span class="math inline">\(\mu\)</span>的密度<span class="math inline">\(p_{\theta}(x)\)</span>。令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlTX3tcdGhldGF9KHgpPVxsZWZ0KFxmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oeCl9e1xwYXJ0aWFsXHRoZXRhXzF9LFxmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oeCl9e1xwYXJ0aWFsXHRoZXRhXzJ9LFxkb3RzLFxmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oeCl9e1xwYXJ0aWFsXHRoZXRhX259XHJpZ2h0KV57XHRvcH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+S_{\theta}(x)=\left(\frac{\partial\ln p_{\theta}(x)}{\partial\theta_1},\frac{\partial\ln p_{\theta}(x)}{\partial\theta_2},\dots,\frac{\partial\ln p_{\theta}(x)}{\partial\theta_n}\right)^{\top}
+\end{equation*}\]</span></p>
+<p>若对任意的<span class="math inline">\(\theta\in\Theta\)</span>，<span class="math inline">\(p_{\theta}(x)\)</span>满足如下正则条件：</p>
+<ol type="1">
+<li><p><span class="math inline">\(S_{\theta}(x)\)</span>有定义；</p></li>
+<li><p><span class="math inline">\(\operatorname{E}[S_{\theta}(\mathbf{X})]=\mathbf{0}\)</span>；</p></li>
+<li><p>对任意的<span class="math inline">\(i,j=1,2,\dots,n\)</span>，<span class="math inline">\(\operatorname{E}_{\theta}[S_{\theta i}( \mathbf{X})S_{\theta j}( \mathbf{X})]\in\mathbb{R}\)</span>；</p></li>
+</ol>
+<p>根据<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 6.4.3(6)</a>，称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlJKFx0aGV0YSk9XG9wZXJhdG9ybmFtZXtDb3Z9X3tcdGhldGF9W1Nfe1x0aGV0YX0oIFxtYXRoYmZ7WH0pXT1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W1Nfe1x0aGV0YX0oIFxtYXRoYmZ7WH0pU197XHRoZXRhfV57XHRvcH0oIFxtYXRoYmZ7WH0pXQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+I(\theta)=\operatorname{Cov}_{\theta}[S_{\theta}( \mathbf{X})]=\operatorname{E}_{\theta}[S_{\theta}( \mathbf{X})S_{\theta}^{\top}( \mathbf{X})]
+\end{equation*}\]</span></p>
+<p>为<span class="math inline">\(\{p_{\theta}:\theta\in\Theta\}\)</span>的<a href="../chapters/glossary-f.html#term-FIM" class="term" title="Fisher information matrix, FIM">Fisher信息矩阵<span class="term-english">（Fisher information matrix, FIM）</span></a>，<span class="math inline">\(n=1\)</span>时称<span class="math inline">\(I(\theta)\)</span>为<span class="math inline">\(\{p_{\theta}:\theta\in\Theta\}\)</span>的<strong>Fisher信息量</strong>。类似定义随机变量概率函数族的Fisher信息量。</p>
+</div>
+<div id="definition-10-14" class="definition theorem-block env-definition">
+<p><strong>Definition 10.14</strong>. 密度族<span class="math inline">\(\{p_{\theta}(x):\theta\in\Theta\}\)</span>若满足：</p>
+<ol type="1">
+<li><p>参数空间<span class="math inline">\(\Theta\)</span>是欧氏空间上的开矩形；</p></li>
+<li><p><span class="math inline">\(\ln p_{\theta}(x)\)</span>关于<span class="math inline">\(\theta\)</span>的一阶偏导数对所有<span class="math inline">\(\theta\in\Theta\)</span>都存在且有限；</p></li>
+<li><p><span class="math inline">\(p_{\theta}(x)\)</span>的支撑与<span class="math inline">\(\theta\)</span>无关；</p></li>
+<li><p>对<span class="math inline">\(p_{\theta}(x)\)</span>的积分与微分可交换顺序；</p></li>
+<li><p>对任意的<span class="math inline">\(i,j\)</span>和任意的<span class="math inline">\(\theta\in\Theta\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVxsZWZ0W1xmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oIFxtYXRoYmZ7WH0pfXtccGFydGlhbFx0aGV0YV9pfVxjZG90XGZyYWN7XHBhcnRpYWxcbG4gcF97XHRoZXRhfSggXG1hdGhiZntYfSl9e1xwYXJ0aWFsXHRoZXRhX2p9XHJpZ2h0XVxpblxtYXRoYmJ7Un0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \operatorname{E}_{\theta}\left[\frac{\partial\ln p_{\theta}( \mathbf{X})}{\partial\theta_i}\cdot\frac{\partial\ln p_{\theta}( \mathbf{X})}{\partial\theta_j}\right]\in\mathbb{R}
+    \end{equation*}\]</span></p></li>
+</ol>
+<p>则称该密度族为<strong>Cramer-Rao正则族</strong>。</p>
+</div>
+<div id="prop-FIM-d3d0c848" class="property theorem-block env-property">
+<p><strong>Property 10.1.1</strong>. <span class="math inline">\(\{p_{\theta}(x):\theta\in\Theta\}\)</span>是一个满足正则条件的密度族。Fisher信息矩阵具有如下性质：</p>
+<ol type="1">
+<li><p>Cramer-Rao正则族具有Fisher信息矩阵；</p></li>
+<li><p>若<span class="math inline">\(\ln p_{\theta}(x)\)</span>有关于<span class="math inline">\(\theta\)</span>的所有二阶导数，且可以交换对一阶导数进行求导与积分的顺序，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJW0koXHRoZXRhKV1fe2lqfT0tXG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVxsZWZ0W1xmcmFje1xwYXJ0aWFsXjJcbG4gcF97XHRoZXRhfSggXG1hdGhiZntYfSl9e1xwYXJ0aWFsXHRoZXRhX2lccGFydGlhbFx0aGV0YV9qfVxyaWdodF0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                [I(\theta)]_{ij}=-\operatorname{E}_{\theta}\left[\frac{\partial^2\ln p_{\theta}( \mathbf{X})}{\partial\theta_i\partial\theta_j}\right]
+    \end{equation*}\]</span></p></li>
+<li><p>Fisher信息量与参数选择有关，若<span class="math inline">\(\theta=h(\xi)\)</span>且<span class="math inline">\(h\)</span>具有所有一阶偏导数，则<span class="math inline">\(I(\xi)=J_{\theta}^{\top}(\xi)I(\theta)J_{\theta}(\xi)\)</span>，其中<span class="math inline">\(J_{\theta}(\xi)=\operatorname{D}h\xi\)</span>；</p></li>
+<li><p>设<span class="math inline">\(X_1, X_2, \dots, X_{n}\)</span>相互独立，参数空间都是<span class="math inline">\(\Theta\)</span>且联合密度族是Cramer-Rao正则族，<span class="math inline">\(I_i(\theta)\)</span>是<span class="math inline">\(X_i\)</span>的Fisher信息矩阵，则<span class="math inline">\((X_1, X_2, \dots, X_{n})\)</span>的Fisher信息矩阵为<span class="math inline">\(\sum\limits_{i=1}^{n}I_i(\theta)\)</span>；</p></li>
+<li><p>若<span class="math inline">\(\{p_{\theta}(x):\theta\in\Theta\}\)</span>是可识别满秩指数族的密度族，<span class="math inline">\(T\)</span>的每一个分量都在<span class="math inline">\(\underset{\theta\in\Theta}{\cap}L_2(X)\)</span>中，令<span class="math inline">\(\theta=\operatorname{E}_{\eta}(T)\)</span>，则在： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGxlZnRce1xldGE6RyhcZXRhKT1caW50X3tYfVxleHBbXGV0YV57XHRvcH1UKHgpXWgoeClcbWF0aG9we31cIVxtYXRocm17ZH1cbXVcaW5cbWF0aGJie1J9XHJpZ2h0XH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \left\{\eta:G(\eta)=\int_{X}\exp[\eta^{\top}T(x)]h(x)\mathop{}\!\mathrm{d}\mu\in\mathbb{R}\right\}
+    \end{equation*}\]</span></p>
+<p>的内点处有<span class="math inline">\(I(\eta)=\operatorname{Cov}_{\eta}(T)\)</span>，在： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGxlZnRce1xldGE6RyhcZXRhKT1caW50X3tYfVQoeClcZXhwW1xldGFee1x0b3B9VCh4KV1oKHgpXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11XGluXG1hdGhiYntSfVxyaWdodFx9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \left\{\eta:G(\eta)=\int_{X}T(x)\exp[\eta^{\top}T(x)]h(x)\mathop{}\!\mathrm{d}\mu\in\mathbb{R}\right\}
+    \end{equation*}\]</span></p>
+<p>和上面集合的共同内点处有<span class="math inline">\(I(\theta)=[\operatorname{Cov}_{\eta}^{\top}(T)]^{-1}\)</span>；</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由定义、<a href="calculus--id--c28531d5.html#prop-FrechetDifferential-9f3018f4" class="textbook-cross-reference" data-reference-key="prop:FrechetDifferential" data-reference-kind="ref+label" data-reference-title="性质 4.1.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 4.1.1(3)</a>和<a href="probability-measure--id--f96b0546.html#lem-IntChangeOfMeasure-673686c1" class="textbook-cross-reference" data-reference-key="lem:IntChangeOfMeasure" data-reference-kind="ref+label" data-reference-title="引理 5.10">引理 5.10</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XGxlZnRbXGZyYWN7XHBhcnRpYWxcbG4gcF97XHRoZXRhfSggXG1hdGhiZntYfSl9e1xwYXJ0aWFsXHRoZXRhX2l9XHJpZ2h0XT1caW50X3tYfVxmcmFjezF9e3Bfe1x0aGV0YX0oeCl9XGZyYWN7XHBhcnRpYWwgcF97XHRoZXRhfSh4KX17XHBhcnRpYWxcdGhldGFfaX1cbWF0aG9we31cIVxtYXRocm17ZH1QX3tcdGhldGF9PVxpbnRfe1h9XGZyYWN7XHBhcnRpYWwgcF97XHRoZXRhfSh4KX17XHBhcnRpYWxcdGhldGFfaX1cbWF0aG9we31cIVxtYXRocm17ZH1cbXU9XGZyYWN7XHBhcnRpYWx9e1xwYXJ0aWFsXHRoZXRhX2l9XGludF97WH1wX3tcdGhldGF9KHgpXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11PTAgXFwKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}_{\theta}\left[\frac{\partial\ln p_{\theta}( \mathbf{X})}{\partial\theta_i}\right]=\int_{X}\frac{1}{p_{\theta}(x)}\frac{\partial p_{\theta}(x)}{\partial\theta_i}\mathop{}\!\mathrm{d}P_{\theta}=\int_{X}\frac{\partial p_{\theta}(x)}{\partial\theta_i}\mathop{}\!\mathrm{d}\mu=\frac{\partial}{\partial\theta_i}\int_{X}p_{\theta}(x)\mathop{}\!\mathrm{d}\mu=0 \\
+\end{equation*}\]</span></p>
+<p>于是结论成立。</p>
+<p>(2)由<a href="probability-measure--id--f96b0546.html#lem-IntChangeOfMeasure-673686c1" class="textbook-cross-reference" data-reference-key="lem:IntChangeOfMeasure" data-reference-kind="ref+label" data-reference-title="引理 5.10">引理 5.10</a>、<span class="todo-note todo-info" role="note">乘积可微</span>正则条件和<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGZyYWN7XHBhcnRpYWx9e1xwYXJ0aWFsXHRoZXRhX2p9XG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVxsZWZ0W1xmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oIFxtYXRoYmZ7WH0pfXtccGFydGlhbFx0aGV0YV9pfVxyaWdodF09MCBcXAoJCVxmcmFje1xwYXJ0aWFsfXtccGFydGlhbFx0aGV0YV9qfVxpbnRfe1h9XGZyYWN7XHBhcnRpYWxcbG4gcF97XHRoZXRhfSh4KX17XHBhcnRpYWxcdGhldGFfaX1wX3tcdGhldGF9KHgpXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11PTAgXFwKCQlcaW50X3tYfVxmcmFje1xwYXJ0aWFsfXtccGFydGlhbFx0aGV0YV9qfVxsZWZ0W1xmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oeCl9e1xwYXJ0aWFsXHRoZXRhX2l9cF97XHRoZXRhfSh4KVxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1cbXU9MCBcXAoJCVxpbnRfe1h9XGxlZnRbXGZyYWN7XHBhcnRpYWxeMlxsbiBwX3tcdGhldGF9KHgpfXtccGFydGlhbFx0aGV0YV9qXHBhcnRpYWxcdGhldGFfaX1wX3tcdGhldGF9KHgpK1xmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oeCl9e1xwYXJ0aWFsXHRoZXRhX2l9XGZyYWN7XHBhcnRpYWwgcF97XHRoZXRhfSh4KX17XHBhcnRpYWxcdGhldGFfan1ccmlnaHRdXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11PTAgXFwKCQlcaW50X3tYfVxsZWZ0W1xmcmFje1xwYXJ0aWFsXjJcbG4gcF97XHRoZXRhfSh4KX1ccGFydGlhbFx0aGV0YV9qe1xwYXJ0aWFsXHRoZXRhX2l9cF97XHRoZXRhfSh4KStcZnJhY3tccGFydGlhbFxsbiBwX3tcdGhldGF9KHgpfXtccGFydGlhbFx0aGV0YV9pfVxmcmFje1xwYXJ0aWFsIFxsbiBwX3tcdGhldGF9KHgpfXtccGFydGlhbFx0aGV0YV9qfXBfe1x0aGV0YX0oeClccmlnaHRdXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11PTAgXFwKCQlcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XGxlZnRbXGxlZnQoXGZyYWN7XHBhcnRpYWxcbG4gcF97XHRoZXRhfSggXG1hdGhiZntYfSl9e1xwYXJ0aWFsXHRoZXRhX2l9XHJpZ2h0KVxsZWZ0KFxmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oIFxtYXRoYmZ7WH0pfXtccGFydGlhbFx0aGV0YV9qfVxyaWdodClccmlnaHRdPS1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XGxlZnRbXGZyYWN7XHBhcnRpYWxeMlxsbiBwX3tcdGhldGF9KCBcbWF0aGJme1h9KX17XHBhcnRpYWxcdGhldGFfaVxwYXJ0aWFsXHRoZXRhX2p9XHJpZ2h0XQpcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+\frac{\partial}{\partial\theta_j}\operatorname{E}_{\theta}\left[\frac{\partial\ln p_{\theta}( \mathbf{X})}{\partial\theta_i}\right]=0 \\
+\frac{\partial}{\partial\theta_j}\int_{X}\frac{\partial\ln p_{\theta}(x)}{\partial\theta_i}p_{\theta}(x)\mathop{}\!\mathrm{d}\mu=0 \\
+\int_{X}\frac{\partial}{\partial\theta_j}\left[\frac{\partial\ln p_{\theta}(x)}{\partial\theta_i}p_{\theta}(x)\right]\mathop{}\!\mathrm{d}\mu=0 \\
+\int_{X}\left[\frac{\partial^2\ln p_{\theta}(x)}{\partial\theta_j\partial\theta_i}p_{\theta}(x)+\frac{\partial\ln p_{\theta}(x)}{\partial\theta_i}\frac{\partial p_{\theta}(x)}{\partial\theta_j}\right]\mathop{}\!\mathrm{d}\mu=0 \\
+\int_{X}\left[\frac{\partial^2\ln p_{\theta}(x)}\partial\theta_j{\partial\theta_i}p_{\theta}(x)+\frac{\partial\ln p_{\theta}(x)}{\partial\theta_i}\frac{\partial \ln p_{\theta}(x)}{\partial\theta_j}p_{\theta}(x)\right]\mathop{}\!\mathrm{d}\mu=0 \\
+\operatorname{E}_{\theta}\left[\left(\frac{\partial\ln p_{\theta}( \mathbf{X})}{\partial\theta_i}\right)\left(\frac{\partial\ln p_{\theta}( \mathbf{X})}{\partial\theta_j}\right)\right]=-\operatorname{E}_{\theta}\left[\frac{\partial^2\ln p_{\theta}( \mathbf{X})}{\partial\theta_i\partial\theta_j}\right]
+\end{gather*}\]</span></p>
+<p>(3)由<a href="calculus--id--c28531d5.html#prop-FrechetDifferential-9f3018f4" class="textbook-cross-reference" data-reference-key="prop:FrechetDifferential" data-reference-kind="ref+label" data-reference-title="性质 4.1.1" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 4.1.1(5)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlbSShceGkpXV97aWp9Jj1cb3BlcmF0b3JuYW1le0V9X3tceGl9XGxlZnRbXGZyYWN7XHBhcnRpYWxcbG4gcF97XHRoZXRhfSggXG1hdGhiZntYfSl9e1xwYXJ0aWFsXHhpX2l9XGNkb3RcZnJhY3tccGFydGlhbFxsbiBwX3tcdGhldGF9KCBcbWF0aGJme1h9KX17XHBhcnRpYWxceGlfan1ccmlnaHRdIFxcCgkJJj1cb3BlcmF0b3JuYW1le0V9X3tceGl9XGxlZnRce1xsZWZ0W1xzdW1fe2s9MX1eblxmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oIFxtYXRoYmZ7WH0pfXtccGFydGlhbFx0aGV0YV9rfVxjZG90XGZyYWN7XHBhcnRpYWxcdGhldGFfa317XHBhcnRpYWxceGlfaX1ccmlnaHRdXGNkb3RcbGVmdFtcc3VtX3tsPTF9Xm5cZnJhY3tccGFydGlhbFxsbiBwX3tcdGhldGF9KCBcbWF0aGJme1h9KX17XHBhcnRpYWxcdGhldGFfbH1cY2RvdFxmcmFje1xwYXJ0aWFsXHRoZXRhX2x9e1xwYXJ0aWFsXHhpX2p9XHJpZ2h0XVxyaWdodFx9IFxcCgkJJj1cb3BlcmF0b3JuYW1le0V9X3tceGl9XGxlZnRbXGxlZnQoXGZyYWN7XHBhcnRpYWxcdGhldGF9e1xwYXJ0aWFsXHhpX2l9XHJpZ2h0KV57XHRvcH1TX3tcdGhldGF9KCBcbWF0aGJme1h9KVNfe1x0aGV0YX1ee1x0b3B9KCBcbWF0aGJme1h9KVxsZWZ0KFxmcmFje1xwYXJ0aWFsXHRoZXRhfXtccGFydGlhbFx4aV9qfVxyaWdodClccmlnaHRdClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+[I(\xi)]_{ij}&amp;=\operatorname{E}_{\xi}\left[\frac{\partial\ln p_{\theta}( \mathbf{X})}{\partial\xi_i}\cdot\frac{\partial\ln p_{\theta}( \mathbf{X})}{\partial\xi_j}\right] \\
+&amp;=\operatorname{E}_{\xi}\left\{\left[\sum_{k=1}^n\frac{\partial\ln p_{\theta}( \mathbf{X})}{\partial\theta_k}\cdot\frac{\partial\theta_k}{\partial\xi_i}\right]\cdot\left[\sum_{l=1}^n\frac{\partial\ln p_{\theta}( \mathbf{X})}{\partial\theta_l}\cdot\frac{\partial\theta_l}{\partial\xi_j}\right]\right\} \\
+&amp;=\operatorname{E}_{\xi}\left[\left(\frac{\partial\theta}{\partial\xi_i}\right)^{\top}S_{\theta}( \mathbf{X})S_{\theta}^{\top}( \mathbf{X})\left(\frac{\partial\theta}{\partial\xi_j}\right)\right]
+\end{align*}\]</span></p>
+<p>于是结论成立。</p>
+<p>(4)设<span class="math inline">\(X_i\)</span>在参数<span class="math inline">\(\theta\in\Theta\)</span>下的概率函数为<span class="math inline">\(p_{\theta i}(x_i)\)</span>，由<a href="probability-basics--id--ff5432cf.html#prop-Independent-c50d54ba" class="textbook-cross-reference" data-reference-key="prop:Independent" data-reference-kind="ref+label" data-reference-title="性质 6.2.1" data-reference-items="5.c" data-reference-hint="请查看第 5.c 项">性质 6.2.1(5.c)</a>和<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlJKFx0aGV0YSlfe2lqfSY9XG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfVxsZWZ0XHtcZnJhY3tccGFydGlhbH17XHBhcnRpYWxcdGhldGFfaX1cbG5cbGVmdFtccHJvZF97az0xfV57bn1wX3tcdGhldGEga30oWF9rKVxyaWdodF1cY2RvdFxmcmFje1xwYXJ0aWFsfXtccGFydGlhbFx0aGV0YV9qfVxsblxsZWZ0W1xwcm9kX3tsPTF9XntufXBfe1x0aGV0YSBsfShYX2wpXHJpZ2h0XVxyaWdodFx9IFxcCgkJJj1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XGxlZnRce1xsZWZ0W1xzdW1fe2s9MX1ee259XGZyYWN7XHBhcnRpYWxcbG4gcF97XHRoZXRhIGt9KFhfayl9e1xwYXJ0aWFsXHRoZXRhX2l9XHJpZ2h0XVxjZG90XGxlZnRbXHN1bV97bD0xfV57bn1cZnJhY3tccGFydGlhbFxsbiBwX3tcdGhldGEgbH0oWF9sKX17XHBhcnRpYWxcdGhldGFfan1ccmlnaHRdXHJpZ2h0XH0gXFwKCQkmPVxzdW1fe2s9MX1ee259XHN1bV97bD0xfV57bn1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W1Nfe1x0aGV0YSBrfShYX2spU197XHRoZXRhIGx9XntcdG9wfShYX2wpXQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+I(\theta)_{ij}&amp;=\operatorname{E}_{\theta}\left\{\frac{\partial}{\partial\theta_i}\ln\left[\prod_{k=1}^{n}p_{\theta k}(X_k)\right]\cdot\frac{\partial}{\partial\theta_j}\ln\left[\prod_{l=1}^{n}p_{\theta l}(X_l)\right]\right\} \\
+&amp;=\operatorname{E}_{\theta}\left\{\left[\sum_{k=1}^{n}\frac{\partial\ln p_{\theta k}(X_k)}{\partial\theta_i}\right]\cdot\left[\sum_{l=1}^{n}\frac{\partial\ln p_{\theta l}(X_l)}{\partial\theta_j}\right]\right\} \\
+&amp;=\sum_{k=1}^{n}\sum_{l=1}^{n}\operatorname{E}_{\theta}[S_{\theta k}(X_k)S_{\theta l}^{\top}(X_l)]
+\end{align*}\]</span></p>
+<p>当<span class="math inline">\(k\ne l\)</span>时，由<a href="probability-basics--id--ff5432cf.html#prop-Independent-c50d54ba" class="textbook-cross-reference" data-reference-key="prop:Independent" data-reference-kind="ref+label" data-reference-title="性质 6.2.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 6.2.1(4)</a><span class="todo-note todo-info" role="note">可测性比较复杂这里</span>、<a href="probability-basics--id--f96676cb.html#prop-Expectation-c89ff5d4" class="textbook-cross-reference" data-reference-key="prop:Expectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 6.3.1(2)</a>和正则条件可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXHtcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9W1Nfe1x0aGV0YSBrfShYX2spU197XHRoZXRhIGx9XntcdG9wfShYX2wpXVx9X3twIHF9PVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1cbGVmdFtcZnJhY3tccGFydGlhbFxsbiBwX3tcdGhldGEga30oWF9rKX17XHBhcnRpYWxcdGhldGFfcH1cY2RvdFxmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YSBsfShYX2wpfXtccGFydGlhbFx0aGV0YV9xfVxyaWdodF0gXFwKCQk9JlxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1cbGVmdFtcZnJhY3tccGFydGlhbFxsbiBwX3tcdGhldGEga30oWF9rKX17XHBhcnRpYWxcdGhldGFfcH1ccmlnaHRdXGNkb3Rcb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9XGxlZnRbXGZyYWN7XHBhcnRpYWxcbG4gcF97XHRoZXRhIGx9KFhfbCl9e1xwYXJ0aWFsXHRoZXRhX3F9XHJpZ2h0XT0wClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\{\operatorname{E}_{\theta}[S_{\theta k}(X_k)S_{\theta l}^{\top}(X_l)]\}_{p q}=\operatorname{E}_{\theta}\left[\frac{\partial\ln p_{\theta k}(X_k)}{\partial\theta_p}\cdot\frac{\partial\ln p_{\theta l}(X_l)}{\partial\theta_q}\right] \\
+=&amp;\operatorname{E}_{\theta}\left[\frac{\partial\ln p_{\theta k}(X_k)}{\partial\theta_p}\right]\cdot\operatorname{E}_{\theta}\left[\frac{\partial\ln p_{\theta l}(X_l)}{\partial\theta_q}\right]=0
+\end{align*}\]</span></p>
+<p>所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlJKFx0aGV0YSlfe2lqfT1cc3VtX3trPTF9XntufVxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX1bU197XHRoZXRhIGt9KFhfaylTX3tcdGhldGEga30oWF9rKV0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+I(\theta)_{ij}=\sum_{k=1}^{n}\operatorname{E}_{\theta}[S_{\theta k}(X_k)S_{\theta k}(X_k)]
+\end{equation*}\]</span></p>
+<p>即<span class="math inline">\(I(\theta)=\sum\limits_{i=1}^{n}I_i(\theta)\)</span>。</p>
+<p>(5)为了书写方便，下面的积分展开式都是多维的情况。由于<span class="math inline">\(T\)</span>的每一个分量都在<span class="math inline">\(\underset{\theta\in\Theta}{\cap}L_2(X)\)</span>中，根据<a href="probability-measure--l_p-l_infty-79691960.html#prop-Lp-d9f56728" class="textbook-cross-reference" data-reference-key="prop:Lp" data-reference-kind="ref+label" data-reference-title="性质 5.5.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.5.1(2)</a>、<a href="probability-basics--id--e4f15a84.html#prop-Variance-c0d6c124" class="textbook-cross-reference" data-reference-key="prop:Variance" data-reference-kind="ref+label" data-reference-title="性质 6.4.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.4.2(1)</a>和<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>可知<span class="math inline">\(\operatorname{Cov}_{\eta}(T)\)</span>存在。因为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGxuIHBfe1xldGF9KHgpPVxsblxsZWZ0XHtcZXhwXGxlZnRbXGV0YV57XHRvcH1UKHgpLVx4aShcZXRhKVxyaWdodF1oKHgpXHJpZ2h0XH09XGV0YV57XHRvcH1UKHgpLVx4aShcZXRhKStcbG4gaCh4KSBcXAoJCVxmcmFje1xwYXJ0aWFsXGxuIHBfe1xldGF9KHgpfXtccGFydGlhbFxldGF9PVQoeCktXGZyYWN7XHBhcnRpYWxceGkoXGV0YSl9e1xwYXJ0aWFsXGV0YX0KXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\ln p_{\eta}(x)=\ln\left\{\exp\left[\eta^{\top}T(x)-\xi(\eta)\right]h(x)\right\}=\eta^{\top}T(x)-\xi(\eta)+\ln h(x) \\
+\frac{\partial\ln p_{\eta}(x)}{\partial\eta}=T(x)-\frac{\partial\xi(\eta)}{\partial\eta}
+\end{gather*}\]</span></p>
+<p>由<a href="statistics-basics--id--2833a076.html#prop-ExponentialFamily-efe0ea47" class="textbook-cross-reference" data-reference-key="prop:ExponentialFamily" data-reference-kind="ref+label" data-reference-title="性质 9.1.5" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 9.1.5(2)</a>、<a href="calculus--id--c28531d5.html#prop-FrechetDifferential-9f3018f4" class="textbook-cross-reference" data-reference-key="prop:FrechetDifferential" data-reference-kind="ref+label" data-reference-title="性质 4.1.1" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 4.1.1(5)</a>、<a href="statistics-basics--id--2833a076.html#prop-ExponentialFamily-efe0ea47" class="textbook-cross-reference" data-reference-key="prop:ExponentialFamily" data-reference-kind="ref+label" data-reference-title="性质 9.1.5" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 9.1.5(6)</a>和<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGZyYWN7XHBhcnRpYWxceGkoXGV0YSl9e1xwYXJ0aWFsXGV0YX09XGZyYWN7XHBhcnRpYWx9e1xwYXJ0aWFsXGV0YX1cbG5cbGVmdFx7XGludF97WH1cZXhwXGxlZnRbXGV0YV57XHRvcH1UKHgpXHJpZ2h0XWgoeClcbWF0aG9we31cIVxtYXRocm17ZH1cbXVccmlnaHRcfSBcXAoJCT0mXGZyYWN7MX17XGludF97WH1cZXhwXGxlZnRbXGV0YV57XHRvcH1UKHgpXHJpZ2h0XWgoeClcbWF0aG9we31cIVxtYXRocm17ZH1cbXV9XGludF97WH1cZnJhY3tccGFydGlhbH17XHBhcnRpYWxcZXRhfVxleHBcbGVmdFtcZXRhXntcdG9wfVQoeClccmlnaHRdaCh4KVxtYXRob3B7fVwhXG1hdGhybXtkfVxtdSBcXAoJCT0mXGZyYWN7XGludF97WH1UKHgpXGV4cFxsZWZ0W1xldGFee1x0b3B9VCh4KVxyaWdodF1oKHgpXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11fXtcaW50X3tYfVxleHBcbGVmdFtcZXRhXntcdG9wfVQoeClccmlnaHRdaCh4KVxtYXRob3B7fVwhXG1hdGhybXtkfVxtdX0gXFwKCQk9JlxmcmFje1xpbnRfe1h9VCh4KUMoXGV0YSlcZXhwXGxlZnRbXGV0YV57XHRvcH1UKHgpXHJpZ2h0XWgoeClcbWF0aG9we31cIVxtYXRocm17ZH1cbXV9e1xpbnRfe1h9QyhcZXRhKVxleHBcbGVmdFtcZXRhXntcdG9wfVQoeClccmlnaHRdaCh4KVxtYXRob3B7fVwhXG1hdGhybXtkfVxtdX09XG9wZXJhdG9ybmFtZXtFfV97XGV0YX0oVCkKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\frac{\partial\xi(\eta)}{\partial\eta}=\frac{\partial}{\partial\eta}\ln\left\{\int_{X}\exp\left[\eta^{\top}T(x)\right]h(x)\mathop{}\!\mathrm{d}\mu\right\} \\
+=&amp;\frac{1}{\int_{X}\exp\left[\eta^{\top}T(x)\right]h(x)\mathop{}\!\mathrm{d}\mu}\int_{X}\frac{\partial}{\partial\eta}\exp\left[\eta^{\top}T(x)\right]h(x)\mathop{}\!\mathrm{d}\mu \\
+=&amp;\frac{\int_{X}T(x)\exp\left[\eta^{\top}T(x)\right]h(x)\mathop{}\!\mathrm{d}\mu}{\int_{X}\exp\left[\eta^{\top}T(x)\right]h(x)\mathop{}\!\mathrm{d}\mu} \\
+=&amp;\frac{\int_{X}T(x)C(\eta)\exp\left[\eta^{\top}T(x)\right]h(x)\mathop{}\!\mathrm{d}\mu}{\int_{X}C(\eta)\exp\left[\eta^{\top}T(x)\right]h(x)\mathop{}\!\mathrm{d}\mu}=\operatorname{E}_{\eta}(T)
+\end{align*}\]</span></p>
+<p>所以根据<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXG9wZXJhdG9ybmFtZXtFfV97XGV0YX1cbGVmdFtcZnJhY3tccGFydGlhbFxsbiBwX3tcZXRhfShcbWF0aGJme1h9KX17XHBhcnRpYWxcZXRhfVxyaWdodF09XG9wZXJhdG9ybmFtZXtFfV97XGV0YX0oVCktXGZyYWN7XHBhcnRpYWxceGkoXGV0YSl9e1xwYXJ0aWFsXGV0YX09XG1hdGhiZnswfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}_{\eta}\left[\frac{\partial\ln p_{\eta}(\mathbf{X})}{\partial\eta}\right]=\operatorname{E}_{\eta}(T)-\frac{\partial\xi(\eta)}{\partial\eta}=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlJKFxldGEpPVxvcGVyYXRvcm5hbWV7Q292fV97XGV0YX1cbGVmdFtcZnJhY3tccGFydGlhbFxsbiBwX3tcZXRhfShcbWF0aGJme1h9KX17XHBhcnRpYWxcZXRhfVxyaWdodF09XG9wZXJhdG9ybmFtZXtDb3Z9X3tcZXRhfVx7VChcbWF0aGJme1h9KS1cb3BlcmF0b3JuYW1le0V9X3tcZXRhfVtUKFxtYXRoYmZ7WH0pXVx9PVxvcGVyYXRvcm5hbWV7Q292fV97XGV0YX0oVCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+I(\eta)=\operatorname{Cov}_{\eta}\left[\frac{\partial\ln p_{\eta}(\mathbf{X})}{\partial\eta}\right]=\operatorname{Cov}_{\eta}\{T(\mathbf{X})-\operatorname{E}_{\eta}[T(\mathbf{X})]\}=\operatorname{Cov}_{\eta}(T)
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(T\)</span>是统计量，所以根据<a href="statistics-basics--id--2833a076.html#prop-ExponentialFamily-efe0ea47" class="textbook-cross-reference" data-reference-key="prop:ExponentialFamily" data-reference-kind="ref+label" data-reference-title="性质 9.1.5" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 9.1.5(6)</a>、<a href="calculus--id--c28531d5.html#prop-FrechetDifferential-9f3018f4" class="textbook-cross-reference" data-reference-key="prop:FrechetDifferential" data-reference-kind="ref+label" data-reference-title="性质 4.1.1" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 4.1.1(5)</a>、<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>和<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 6.4.3(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmSl97XHRoZXRhfShcZXRhKT1cZnJhY3tccGFydGlhbFx0aGV0YX17XHBhcnRpYWxcZXRhXntcdG9wfX09XGZyYWN7XHBhcnRpYWx9e1xwYXJ0aWFsXGV0YV57XHRvcH19XG9wZXJhdG9ybmFtZXtFfV97XGV0YX0oVCk9XGludF97WH1cZnJhY3tccGFydGlhbH17XHBhcnRpYWxcZXRhXntcdG9wfX1cbGVmdFx7VCh4KVxleHBcbGVmdFtcZXRhXntcdG9wfVQoeCktXHhpKFxldGEpXHJpZ2h0XWgoeClccmlnaHRcfVxtYXRob3B7fVwhXG1hdGhybXtkfVxtdSBcXAoJCT0mXGludF97WH1UKHgpXGxlZnRce1Ree1x0b3B9KHgpLVxsZWZ0W1xmcmFje1xwYXJ0aWFsXHhpKFxldGEpfXtccGFydGlhbFxldGF9XHJpZ2h0XV57XHRvcH1ccmlnaHRcfVxleHBcbGVmdFtcZXRhXntcdG9wfVQoeCktXHhpKFxldGEpXHJpZ2h0XWgoeClcbWF0aG9we31cIVxtYXRocm17ZH1cbXUgXFwKCQk9JlxvcGVyYXRvcm5hbWV7RX1fe1xldGF9KFRUXntcdG9wfSktXG9wZXJhdG9ybmFtZXtFfV97XGV0YX0oVClbXG9wZXJhdG9ybmFtZXtFfV97XGV0YX0oVCldXntcdG9wfT1cb3BlcmF0b3JuYW1le0Nvdn1fe1xldGF9KFQpClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;J_{\theta}(\eta)=\frac{\partial\theta}{\partial\eta^{\top}}=\frac{\partial}{\partial\eta^{\top}}\operatorname{E}_{\eta}(T)=\int_{X}\frac{\partial}{\partial\eta^{\top}}\left\{T(x)\exp\left[\eta^{\top}T(x)-\xi(\eta)\right]h(x)\right\}\mathop{}\!\mathrm{d}\mu \\
+=&amp;\int_{X}T(x)\left\{T^{\top}(x)-\left[\frac{\partial\xi(\eta)}{\partial\eta}\right]^{\top}\right\}\exp\left[\eta^{\top}T(x)-\xi(\eta)\right]h(x)\mathop{}\!\mathrm{d}\mu \\
+=&amp;\operatorname{E}_{\eta}(TT^{\top})-\operatorname{E}_{\eta}(T)[\operatorname{E}_{\eta}(T)]^{\top}=\operatorname{Cov}_{\eta}(T)
+\end{align*}\]</span></p>
+<p>由(3)可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlJKFxldGEpPUpfe1x0aGV0YX1ee1x0b3B9KFxldGEpSShcdGhldGEpSl97XHRoZXRhfV57XHRvcH0oXGV0YSk9XG9wZXJhdG9ybmFtZXtDb3Z9X3tcZXRhfV57XHRvcH0oVClJKFx0aGV0YSlcb3BlcmF0b3JuYW1le0Nvdn1fe1xldGF9KFQpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+I(\eta)=J_{\theta}^{\top}(\eta)I(\theta)J_{\theta}^{\top}(\eta)=\operatorname{Cov}_{\eta}^{\top}(T)I(\theta)\operatorname{Cov}_{\eta}(T)
+\end{equation*}\]</span></p>
+<p>因为指数族满秩，由<a href="statistics-basics--id--2833a076.html#prop-ExponentialFamily-efe0ea47" class="textbook-cross-reference" data-reference-key="prop:ExponentialFamily" data-reference-kind="ref+label" data-reference-title="性质 9.1.5" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 9.1.5(3)</a>和<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 6.4.3(8)</a>可得<span class="math inline">\(\operatorname{Cov}_{\eta}(T)\)</span>可逆，根据<a href="matrix--id--a203004a.html#prop-InvertibleMatrix-8a0b4e00" class="textbook-cross-reference" data-reference-key="prop:InvertibleMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.10" data-reference-items="12" data-reference-hint="请查看第 12 项">性质 2.1.10(12)</a>即可得出结论。&nbsp;◻</p>
+</div>
+<div id="theo-InformationInequalityn-f2f09691" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 10.5</strong>. 设<span class="math inline">\((X,\mathscr{A},\mathscr{P})\)</span>是可控参数结构，<span class="math inline">\(\Theta\)</span>是<span class="math inline">\(n\)</span>维参数空间，<span class="math inline">\(\mu\)</span>是控制测度，<span class="math inline">\(\mathscr{P}\)</span>的密度族<span class="math inline">\(\{p_{\theta}(x):\theta\in\Theta\}\)</span>是Cramer-Rao正则族，其Fisher信息矩阵<span class="math inline">\(I(\theta)\)</span>可逆，<span class="math inline">\(\mathbf{X}\)</span>为从总体<span class="math inline">\(F\)</span>中抽取的简单样本，<span class="math inline">\(\delta(\mathbf{X})\in\underset{P\in\mathscr{P}}{\cap}L_2(X,\mathscr{A},P)\)</span>是一个估计量且： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tccGFydGlhbFxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX0oXGRlbHRhKX17XHBhcnRpYWxcdGhldGFfaX09XGludF97WH1cZnJhY3tccGFydGlhbH17XHBhcnRpYWxcdGhldGFfaX1bXGRlbHRhIHBfe1x0aGV0YX0oeCldXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11LFw7aT0xLDIsXGRvdHMsbgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\partial\operatorname{E}_{\theta}(\delta)}{\partial\theta_i}=\int_{X}\frac{\partial}{\partial\theta_i}[\delta p_{\theta}(x)]\mathop{}\!\mathrm{d}\mu,\;i=1,2,\dots,n
+\end{equation*}\]</span></p>
+<p>则有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bXGRlbHRhKFxtYXRoYmZ7WH0pXVxnZXFzbGFudFxsZWZ0W1xmcmFje1xwYXJ0aWFsXG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfShcZGVsdGEpfXtccGFydGlhbFx0aGV0YX1ccmlnaHRdXntcdG9wfVtJKFx0aGV0YSldXnstMX1cbGVmdFtcZnJhY3tccGFydGlhbFxvcGVyYXRvcm5hbWV7RX1fe1x0aGV0YX0oXGRlbHRhKX17XHBhcnRpYWxcdGhldGF9XHJpZ2h0XQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Var}_{\theta}[\delta(\mathbf{X})]\geqslant\left[\frac{\partial\operatorname{E}_{\theta}(\delta)}{\partial\theta}\right]^{\top}[I(\theta)]^{-1}\left[\frac{\partial\operatorname{E}_{\theta}(\delta)}{\partial\theta}\right]
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>对任意<span class="math inline">\(n\)</span>维实向量<span class="math inline">\(\alpha\)</span>，由正则条件、<a href="probability-basics--id--e4f15a84.html#prop-Variance-c0d6c124" class="textbook-cross-reference" data-reference-key="prop:Variance" data-reference-kind="ref+label" data-reference-title="性质 6.4.2" data-reference-items="1|3" data-reference-hint="请查看第 1、3 项">性质 6.4.2(1)(3)</a>和<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX0oXGRlbHRhKVxnZXFzbGFudFxmcmFje1xvcGVyYXRvcm5hbWV7Q292fV97XHRoZXRhfV4yW1xkZWx0YSxcYWxwaGFee1x0b3B9U197XHRoZXRhfSh4KV19e1xvcGVyYXRvcm5hbWV7VmFyfV97XHRoZXRhfVtcYWxwaGFee1x0b3B9U197XHRoZXRhfSh4KV19ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Var}_{\theta}(\delta)\geqslant\frac{\operatorname{Cov}_{\theta}^2[\delta,\alpha^{\top}S_{\theta}(x)]}{\operatorname{Var}_{\theta}[\alpha^{\top}S_{\theta}(x)]}
+\end{equation*}\]</span></p>
+<p>令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZ2FtbWFfaT1cb3BlcmF0b3JuYW1le0Nvdn1fe1x0aGV0YX1bXGRlbHRhLFNfe1x0aGV0YSxpfSh4KV0sXDtcZ2FtbWE9KFxnYW1tYV8xLCBcZ2FtbWFfMiwgXGRvdHMsIFxnYW1tYV97bn0pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\gamma_i=\operatorname{Cov}_{\theta}[\delta,S_{\theta,i}(x)],\;\gamma=(\gamma_1, \gamma_2, \dots, \gamma_{n})
+\end{equation*}\]</span></p>
+<p>由最值的不等式性和<span class="todo-note todo-info" role="note">注意这个代数不等式</span>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX0oXGRlbHRhKVxnZXFzbGFudFxtYXhfe1xhbHBoYX1cZnJhY3tcb3BlcmF0b3JuYW1le0Nvdn1fe1x0aGV0YX1eMltcZGVsdGEsXGFscGhhXntcdG9wfVNfe1x0aGV0YX0oeCldfXtcb3BlcmF0b3JuYW1le1Zhcn1fe1x0aGV0YX1bXGFscGhhXntcdG9wfVNfe1x0aGV0YX0oeCldfT1cbWF4X3tcYWxwaGF9XGZyYWN7XGFscGhhXntcdG9wfVxnYW1tYVxnYW1tYV57XHRvcH1cYWxwaGF9e1xhbHBoYV57XHRvcH1JKFx0aGV0YSlcYWxwaGF9PVxnYW1tYV57XHRvcH1bSShcdGhldGEpXV57LTF9XGdhbW1hClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Var}_{\theta}(\delta)\geqslant\max_{\alpha}\frac{\operatorname{Cov}_{\theta}^2[\delta,\alpha^{\top}S_{\theta}(x)]}{\operatorname{Var}_{\theta}[\alpha^{\top}S_{\theta}(x)]}=\max_{\alpha}\frac{\alpha^{\top}\gamma\gamma^{\top}\alpha}{\alpha^{\top}I(\theta)\alpha}=\gamma^{\top}[I(\theta)]^{-1}\gamma
+\end{equation*}\]</span></p>
+<p>根据<a href="probability-measure--id--f96b0546.html#lem-IntChangeOfMeasure-673686c1" class="textbook-cross-reference" data-reference-key="lem:IntChangeOfMeasure" data-reference-kind="ref+label" data-reference-title="引理 5.10">引理 5.10</a>、<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>和条件可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtDb3Z9X3tcdGhldGF9W1xkZWx0YSxTX3tcdGhldGEsaX0oeCldPVxpbnRfe1h9W1xkZWx0YS1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9KFxkZWx0YSldXGZyYWN7XHBhcnRpYWxcbG4gcF97XHRoZXRhfSh4KX17XHBhcnRpYWxcdGhldGFfaX1wX3tcdGhldGF9KHgpXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11IFxcCgkJPSZcaW50X3tYfVxkZWx0YVxmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oeCl9e1xwYXJ0aWFsXHRoZXRhX2l9cF97XHRoZXRhfSh4KVxtYXRob3B7fVwhXG1hdGhybXtkfVxtdS1cb3BlcmF0b3JuYW1le0V9X3tcdGhldGF9KFxkZWx0YSlcaW50X3tYfVxmcmFje1xwYXJ0aWFsXGxuIHBfe1x0aGV0YX0oeCl9e1xwYXJ0aWFsXHRoZXRhX2l9cF97XHRoZXRhfSh4KVxtYXRob3B7fVwhXG1hdGhybXtkfVxtdSBcXAoJCT0mXGZyYWN7XHBhcnRpYWx9e1xwYXJ0aWFsXHRoZXRhX2l9XG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfShcZGVsdGEpLVxpbnRfe1h9XGZyYWN7XHBhcnRpYWwgcF97XHRoZXRhfSh4KX17XHBhcnRpYWxcdGhldGFfaX1cbWF0aG9we31cIVxtYXRocm17ZH1cbXU9XGZyYWN7XHBhcnRpYWx9e1xwYXJ0aWFsXHRoZXRhX2l9XG9wZXJhdG9ybmFtZXtFfV97XHRoZXRhfShcZGVsdGEpClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{Cov}_{\theta}[\delta,S_{\theta,i}(x)]=\int_{X}[\delta-\operatorname{E}_{\theta}(\delta)]\frac{\partial\ln p_{\theta}(x)}{\partial\theta_i}p_{\theta}(x)\mathop{}\!\mathrm{d}\mu \\
+=&amp;\int_{X}\delta\frac{\partial\ln p_{\theta}(x)}{\partial\theta_i}p_{\theta}(x)\mathop{}\!\mathrm{d}\mu-\operatorname{E}_{\theta}(\delta)\int_{X}\frac{\partial\ln p_{\theta}(x)}{\partial\theta_i}p_{\theta}(x)\mathop{}\!\mathrm{d}\mu \\
+=&amp;\frac{\partial}{\partial\theta_i}\operatorname{E}_{\theta}(\delta)-\int_{X}\frac{\partial p_{\theta}(x)}{\partial\theta_i}\mathop{}\!\mathrm{d}\mu=\frac{\partial}{\partial\theta_i}\operatorname{E}_{\theta}(\delta)
+\end{align*}\]</span></p>
+<p>于是结论成立。&nbsp;◻</p>
+</div>
+</section>
+</section>
+</section><section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes"><hr><ol><li value="1" id="fn1"><p>自行搜索。<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li></ol></section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="point-estimation.html"><span class="section-turn-label"><span aria-hidden="true">←</span>返回</span><span class="section-turn-title">章首页</span></a><a rel="next" href="point-estimation--id--84b00f88.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">10.2 矩估计</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

@@ -1,0 +1,2209 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>1.1 线性空间</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/matrix.html" rel="next">
+<link href="../chapters/preface.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 1 章 线性空间 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:title" content="第 1 章 线性空间 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:card" content="summary">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="linear-space.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/linear-space.html">第 1 部分 代数</a></li><li class="breadcrumb-item"><a href="../chapters/linear-space.html"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-id--22b7fe62" href="#id--22b7fe62" data-scroll-target="#id--22b7fe62">1.1.1 线性空间的概念与基本性质</a><ul><li><a class="nav-link" id="toc-id--8cf565bf" href="#id--8cf565bf" data-scroll-target="#id--8cf565bf">1.1.1.1 线性空间的定义</a></li><li><a class="nav-link" id="toc-id--fd4f60af" href="#id--fd4f60af" data-scroll-target="#id--fd4f60af">1.1.1.2 线性空间的基本性质</a></li></ul></li><li><a class="nav-link" id="toc-id--07ec858c" href="#id--07ec858c" data-scroll-target="#id--07ec858c">1.1.2 线性相关与线性无关</a><ul><li><a class="nav-link" id="toc-id--e54b5689" href="#id--e54b5689" data-scroll-target="#id--e54b5689">1.1.2.1 基与维数</a></li><li><a class="nav-link" id="toc-id--c2de509a" href="#id--c2de509a" data-scroll-target="#id--c2de509a">1.1.2.2 坐标与坐标变换</a></li></ul></li><li><a class="nav-link" id="toc-id--eaee4c77" href="#id--eaee4c77" data-scroll-target="#id--eaee4c77">1.1.3 子空间</a><ul><li><a class="nav-link" id="toc-id--bcb255cf" href="#id--bcb255cf" data-scroll-target="#id--bcb255cf">1.1.3.1 子空间的定义及其判别</a></li><li><a class="nav-link" id="toc-id--f959aa7d" href="#id--f959aa7d" data-scroll-target="#id--f959aa7d">1.1.3.2 张成的子空间</a></li><li><a class="nav-link" id="toc-id--238ef635" href="#id--238ef635" data-scroll-target="#id--238ef635">1.1.3.3 子空间的性质</a></li><li><a class="nav-link" id="toc-id--93b87f1b" href="#id--93b87f1b" data-scroll-target="#id--93b87f1b">1.1.3.4 子空间的直和</a></li></ul></li><li><a class="nav-link" id="toc-id--b1f5692b" href="#id--b1f5692b" data-scroll-target="#id--b1f5692b">1.1.4 线性空间的同构</a></li><li><a class="nav-link" id="toc-id--4c07bfa9" href="#id--4c07bfa9" data-scroll-target="#id--4c07bfa9">1.1.5 商空间</a><ul><li><a class="nav-link" id="toc-id--53d96eae" href="#id--53d96eae" data-scroll-target="#id--53d96eae">1.1.5.1 商空间的定义</a></li><li><a class="nav-link" id="toc-id--1e67a76a" href="#id--1e67a76a" data-scroll-target="#id--1e67a76a">1.1.5.2 商空间的性质</a></li><li><a class="nav-link" id="toc-id--3e590617" href="#id--3e590617" data-scroll-target="#id--3e590617">1.1.5.3 标准映射</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="linear-space.html">返回章首页</a></p><section id="id-1-60a6ec0a" class="level2">
+<h2 class="anchored" data-anchor-id="id-1-60a6ec0a"><span class="header-section-number">1.1</span> 线性空间</h2>
+<p>本章不可避免地会使用到线性方程组的解、矩阵的运算、矩阵的逆、矩阵对角化的相关预备知识，为了进行统一叙述，请读者先有这部分的预备知识。</p>
+<section id="id--22b7fe62" class="level3">
+<h3 class="anchored" data-anchor-id="id--22b7fe62"><span class="header-section-number">1.1.1</span> 线性空间的概念与基本性质</h3>
+<div id="definition-1-1" class="definition theorem-block env-definition">
+<p><strong>Definition 1.1</strong>. 设<span class="math inline">\(S\)</span>是一个非空集合，<span class="math inline">\(S\times S\)</span>是<span class="math inline">\(S\)</span>与自身的一个笛卡尔积（定义可见<a href="appendix--id--e61524f0.html#CartesianProduct" class="textbook-cross-reference" data-reference-key="CartesianProduct" data-reference-kind="ref+label" data-reference-title="定义 16.15">定义 16.15</a>），则<span class="math inline">\(f:S\times S\rightarrow S\)</span>称为<span class="math inline">\(S\)</span>上一个<a href="../chapters/glossary-b.html#term-BinaryAlgebraicOperation" class="term" title="binary algebraic operation">二元代数运算<span class="term-english">（binary algebraic operation）</span></a>，简称为<span class="math inline">\(S\)</span>上的一个运算。</p>
+</div>
+<section id="id--8cf565bf" class="level4">
+<h4 class="anchored" data-anchor-id="id--8cf565bf"><span class="header-section-number">1.1.1.1</span> 线性空间的定义</h4>
+<div id="definition-1-2" class="definition theorem-block env-definition">
+<p><strong>Definition 1.2</strong>. 设<span class="math inline">\(X\)</span>是一个非空集合，<span class="math inline">\(F\)</span>是一个域<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>。如果<span class="math inline">\(X\)</span>上有一个运算，即<span class="math inline">\(f:(\alpha,\beta)\rightarrow\gamma(\alpha,\beta,\gamma\in X)\)</span>，将该运算称为<a href="../chapters/glossary-a.html#term-Addition" class="term" title="addition">加法<span class="term-english">（addition）</span></a>，把<span class="math inline">\(\gamma\)</span>称为<span class="math inline">\(\alpha\)</span>与<span class="math inline">\(\beta\)</span>的<a href="../chapters/glossary-s.html#term-Sum" class="term" title="sum">和<span class="term-english">（sum）</span></a>，记作<span class="math inline">\(\alpha+\beta=\gamma\)</span>；同时<span class="math inline">\(F\)</span>与<span class="math inline">\(X\)</span>有一个运算，即<span class="math inline">\(g:(k,\alpha)\rightarrow\delta(k\in F,\;\alpha,\delta\in X)\)</span>，将该运算称为<a href="../chapters/glossary-s.html#term-ScalarMultiplication" class="term" title="scalar multiplication">纯量乘法<span class="term-english">（scalar multiplication）</span></a>，把<span class="math inline">\(\delta\)</span>称为<span class="math inline">\(k\)</span>与<span class="math inline">\(\alpha\)</span>的<a href="../chapters/glossary-s.html#term-ScalarMultiple" class="term" title="scalar multiple">纯量乘积<span class="term-english">（scalar multiple）</span></a>，记作<span class="math inline">\(k\alpha=\delta\)</span>。若上述两个运算还满足以下<span class="math inline">\(8\)</span>条运算法则：</p>
+<ol type="1">
+<li><p><span class="math inline">\(\forall\;\alpha,\beta\in X,\;\alpha+\beta=\beta+\alpha\)</span>；</p></li>
+<li><p><span class="math inline">\(\forall\;\alpha,\beta,\gamma\in X,\;(\alpha+\beta)+\gamma=\alpha+(\beta+\gamma)\)</span>；</p></li>
+<li><p><span class="math inline">\(X\)</span>中有一个元素，记作<span class="math inline">\(\mathbf{0}\)</span>，称为<span class="math inline">\(X\)</span>的<a href="../chapters/glossary-z.html#term-ZeroVector" class="term" title="zero vector">零元<span class="term-english">（zero vector）</span></a>，它使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGZvcmFsbFw7XGFscGhhXGluIFgsXDtcYWxwaGErXG1hdGhiZnswfT1cYWxwaGEKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \forall\;\alpha\in X,\;\alpha+\mathbf{0}=\alpha
+    \end{equation*}\]</span></p></li>
+<li><p>对于任意的<span class="math inline">\(\alpha\in X\)</span>，存在与之对应的<span class="math inline">\(\beta\in X\)</span>，称为<span class="math inline">\(\alpha\)</span>的<a href="../chapters/glossary-a.html#term-AdditiveInverse" class="term" title="additive inverse">负元<span class="term-english">（additive inverse）</span></a>，记作<span class="math inline">\(-\alpha\)</span>，它使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGFscGhhK1xiZXRhPVxtYXRoYmZ7MH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \alpha+\beta=\mathbf{0}
+    \end{equation*}\]</span></p></li>
+<li><p><span class="math inline">\(F\)</span>中的<a href="../chapters/glossary-m.html#term-MultiplicativeIdentity" class="term" title="multiplicative identity">单位元<span class="term-english">（multiplicative identity）</span></a><span class="math inline">\(1\)</span>满足<span class="math inline">\(\forall\;\alpha\in X,\;1\alpha=\alpha\)</span>；</p></li>
+<li><p><span class="math inline">\(\forall\;\alpha\in X,\;k,l\in F,\;(kl)\alpha=k(l\alpha)\)</span>；</p></li>
+<li><p><span class="math inline">\(\forall\;\alpha\in X,\;k,l\in F,\;(k+l)\alpha=k\alpha+l\alpha\)</span>；</p></li>
+<li><p><span class="math inline">\(\forall\;\alpha,\beta\in X,\;k\in F,\;k(\alpha+\beta)=k\alpha+k\beta\)</span>。</p></li>
+</ol>
+<p>那么称<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个<a href="../chapters/glossary-l.html#term-LinearSpace" class="term" title="linear space">线性空间<span class="term-english">（linear space）</span></a>，称<span class="math inline">\(X\)</span>中的元素为<a href="../chapters/glossary-v.html#term-Vector" class="term" title="vector">向量<span class="term-english">（vector）</span></a>。</p>
+</div>
+</section>
+<section id="id--fd4f60af" class="level4">
+<h4 class="anchored" data-anchor-id="id--fd4f60af"><span class="header-section-number">1.1.1.2</span> 线性空间的基本性质</h4>
+<div id="prop-LinearSpace-60f16f8a" class="property theorem-block env-property">
+<p><strong>Property 1.1.1</strong>. 域<span class="math inline">\(F\)</span>上的线性空间<span class="math inline">\(X\)</span>具有如下性质：</p>
+<ol type="1">
+<li><p><span class="math inline">\(X\)</span>中的零元是唯一的；</p></li>
+<li><p><span class="math inline">\(X\)</span>中每个元素的负元是唯一的；</p></li>
+<li><p><span class="math inline">\(\forall\;\alpha\in X,\;0\alpha=\mathbf{0}\)</span>；</p></li>
+<li><p><span class="math inline">\(\forall\;k\in F,\;k\mathbf{0}=\mathbf{0}\)</span>；</p></li>
+<li><p>设<span class="math inline">\(k\in F,\;\alpha\in X\)</span>。如果<span class="math inline">\(k\alpha=\mathbf{0}\)</span>，那么<span class="math inline">\(k=0\)</span>或<span class="math inline">\(\alpha=\mathbf{0}\)</span>。</p></li>
+<li><p><span class="math inline">\(\forall\;\alpha\in X,\;(-1)\alpha=-\alpha\)</span>；</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)假设<span class="math inline">\(X\)</span>中有两个零元<span class="math inline">\(\mathbf{0}_1,\mathbf{0}_2\)</span>且<span class="math inline">\(\mathbf{0}_1\ne\mathbf{0}_2\)</span>，由线性空间运算法则(3)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbWF0aGJmezB9XzErXG1hdGhiZnswfV8yPVxtYXRoYmZ7MH1fMSxccXVhZFxtYXRoYmZ7MH1fMitcbWF0aGJmezB9XzE9XG1hdGhiZnswfV8yClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathbf{0}_1+\mathbf{0}_2=\mathbf{0}_1,\quad\mathbf{0}_2+\mathbf{0}_1=\mathbf{0}_2
+\end{equation*}\]</span></p>
+<p>而由线性空间运算法则(1)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbWF0aGJmezB9XzErXG1hdGhiZnswfV8yPVxtYXRoYmZ7MH1fMitcbWF0aGJmezB9XzEKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathbf{0}_1+\mathbf{0}_2=\mathbf{0}_2+\mathbf{0}_1
+\end{equation*}\]</span></p>
+<p>于是<span class="math inline">\(\mathbf{0}_1=\mathbf{0}_2\)</span>，产生矛盾，所以<span class="math inline">\(X\)</span>中的零元是唯一的。</p>
+<p>(2)任取<span class="math inline">\(X\)</span>中的一个元素<span class="math inline">\(\alpha\)</span>，假设它有两个负元<span class="math inline">\(\beta_1,\beta_2\)</span>。由线性空间运算法则(4)(3)(2)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJKFxiZXRhXzErXGFscGhhKStcYmV0YV8yPVxtYXRoYmZ7MH0rXGJldGFfMj1cYmV0YV8yIFxcCgkJKFxiZXRhXzErXGFscGhhKStcYmV0YV8yPVxiZXRhXzErKFxhbHBoYStcYmV0YV8yKT1cYmV0YV8xK1xtYXRoYmZ7MH09XGJldGFfMQpcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+(\beta_1+\alpha)+\beta_2=\mathbf{0}+\beta_2=\beta_2 \\
+(\beta_1+\alpha)+\beta_2=\beta_1+(\alpha+\beta_2)=\beta_1+\mathbf{0}=\beta_1
+\end{gather*}\]</span></p>
+<p>所以<span class="math inline">\(\beta_1=\beta_2\)</span>，产生矛盾。由<span class="math inline">\(\alpha\)</span>的任意性，<span class="math inline">\(X\)</span>中每个元素的负元都是唯一的。</p>
+<p>(3)由线性空间运算法则(7)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkwXGFscGhhKzBcYWxwaGE9KDArMClcYWxwaGE9MFxhbHBoYQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+0\alpha+0\alpha=(0+0)\alpha=0\alpha
+\end{equation*}\]</span></p>
+<p>两边同时加上<span class="math inline">\(-0\alpha\)</span>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkwXGFscGhhKzBcYWxwaGErKC0wXGFscGhhKT0wXGFscGhhKygtMFxhbHBoYSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+0\alpha+0\alpha+(-0\alpha)=0\alpha+(-0\alpha)
+\end{equation*}\]</span></p>
+<p>由线性空间运算法则(2)(4)和(3)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkwXGFscGhhPVxtYXRoYmZ7MH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+0\alpha=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>(4)由线性空间运算法则(8)和(3)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXG1hdGhiZnswfStrXG1hdGhiZnswfT1rKFxtYXRoYmZ7MH0rXG1hdGhiZnswfSk9a1xtYXRoYmZ7MH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+k\mathbf{0}+k\mathbf{0}=k(\mathbf{0}+\mathbf{0})=k\mathbf{0}
+\end{equation*}\]</span></p>
+<p>两边加上<span class="math inline">\(-k\mathbf{0}\)</span>再由线性空间运算法则(2)(4)和(3)可得<span class="math inline">\(k\mathbf{0}=\mathbf{0}\)</span>。</p>
+<p>(5)如果<span class="math inline">\(k\ne0\)</span>，依次由线性空间运算法则(5)、(6)和(4)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGE9MVxhbHBoYT0oa157LTF9aylcYWxwaGE9a157LTF9KGtcYWxwaGEpPWteey0xfVxtYXRoYmZ7MH09XG1hdGhiZnswfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha=1\alpha=(k^{-1}k)\alpha=k^{-1}(k\alpha)=k^{-1}\mathbf{0}=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>(6)由线性空间运算法则(5)与(7)以及(3)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGErKC0xKVxhbHBoYT0xXGFscGhhKygtMSlcYWxwaGE9KDEtMSlcYWxwaGE9MFxhbHBoYT1cbWF0aGJmezB9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha+(-1)\alpha=1\alpha+(-1)\alpha=(1-1)\alpha=0\alpha=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>再由负元的定义，<span class="math inline">\((-1)\alpha=-\alpha\)</span>。&nbsp;◻</p>
+</div>
+<div id="definition-1-3" class="definition theorem-block env-definition">
+<p><strong>Definition 1.3</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间。由<a href="#prop-LinearSpace-60f16f8a" class="textbook-cross-reference" data-reference-key="prop:LinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 1.1.1(2)</a>，定义<span class="math inline">\(f:(\alpha,\beta)\rightarrow\alpha+(-\beta)\in X(\alpha,\beta\in X)\)</span>，将该运算称为<a href="../chapters/glossary-s.html#term-Subtraction" class="term" title="subtraction">减法<span class="term-english">（subtraction）</span></a>，把<span class="math inline">\(\alpha+(-\beta)\)</span>称为<span class="math inline">\(\alpha\)</span>与<span class="math inline">\(\beta\)</span>的<a href="../chapters/glossary-d.html#term-webscope-0a95227ff8-Difference" class="term" title="difference">差<span class="term-english">（difference）</span></a>，记作<span class="math inline">\(\alpha-\beta\)</span>。</p>
+</div>
+</section>
+</section>
+<section id="id--07ec858c" class="level3">
+<h3 class="anchored" data-anchor-id="id--07ec858c"><span class="header-section-number">1.1.2</span> 线性相关与线性无关</h3>
+<div id="definition-1-4" class="definition theorem-block env-definition">
+<p><strong>Definition 1.4</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间。按照一定顺序写出的有限多个向量（允许有相同的向量）称为<span class="math inline">\(X\)</span>的一个<a href="../chapters/glossary-s.html#term-SetOfVectors" class="term" title="set of vectors">向量组<span class="term-english">（set of vectors）</span></a>，如<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>。</p>
+</div>
+<div id="definition-1-5" class="definition theorem-block env-definition">
+<p><strong>Definition 1.5</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间。对于<span class="math inline">\(X\)</span>中的一组向量<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>和<span class="math inline">\(F\)</span>中的一组元素<span class="math inline">\(k_1, k_2, \dots, k_{n}\)</span>，作纯量乘法和加法得到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tpPTF9XntufWtfaVxhbHBoYV9pXGluIFgKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{i=1}^{n}k_i\alpha_i\in X
+\end{equation*}\]</span></p>
+<p>称该向量为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>的一个<a href="../chapters/glossary-l.html#term-LinearCombination" class="term" title="linear combination">线性组合<span class="term-english">（linear combination）</span></a>。</p>
+</div>
+<div id="definition-1-6" class="definition theorem-block env-definition">
+<p><strong>Definition 1.6</strong>. <span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间。若<span class="math inline">\(\beta\in X\)</span>可以表示成向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>的一个线性组合，则称<span class="math inline">\(\beta\)</span>可以由<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span><strong>线性表出</strong>。若<span class="math inline">\(\beta\in X\)</span>可以由向量集<span class="math inline">\(W\subseteq X\)</span>中有限多个向量构成的向量组线性表出，则称<span class="math inline">\(\beta\)</span>可以由向量集<span class="math inline">\(W\)</span>线性表出。</p>
+</div>
+<div id="definition-1-7" class="definition theorem-block env-definition">
+<p><strong>Definition 1.7</strong>. 如果向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>的每一个向量都可以由向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>线性表出，那么称向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>可以由向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>线性表出。如果向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>和向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>可以互相线性表出，则称两个向量组<a href="../chapters/glossary-e.html#term-EquivalentVectorSet" class="term" title="equivalent">等价<span class="term-english">（equivalent）</span></a>，记作： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlce1xhbHBoYV8xLCBcYWxwaGFfMiwgXGRvdHMsIFxhbHBoYV97c31cfVxjb25nXHtcYmV0YV8xLCBcYmV0YV8yLCBcZG90cywgXGJldGFfe3J9XH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\{\alpha_1, \alpha_2, \dots, \alpha_{s}\}\cong\{\beta_1, \beta_2, \dots, \beta_{r}\}
+\end{equation*}\]</span></p>
+</div>
+<div id="definition-1-8" class="definition theorem-block env-definition">
+<p><strong>Definition 1.8</strong>. <span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间。按照如下方式定义<span class="math inline">\(X\)</span>中对象的<a href="../chapters/glossary-l.html#term-LinearlyDependent" class="term" title="linearly dependent">线性相关<span class="term-english">（linearly dependent）</span></a>与<a href="../chapters/glossary-l.html#term-LinearlyIndependent" class="term" title="linearly independent">线性无关<span class="term-english">（linearly independent）</span></a>：</p>
+<div class="textbook-table-scroll textbook-latex-table-scroll" role="region" tabindex="0">
+<table class="textbook-latex-table">
+<thead>
+<tr class="latex-table-rule-above">
+<th class="latex-table-align-left latex-table-vrule-right">
+研究对象
+</th>
+<th class="latex-table-align-left latex-table-vrule-right">
+线性相关
+</th>
+<th class="latex-table-align-left">
+线性无关
+</th>
+</tr>
+</thead>
+<tbody>
+<tr class="latex-table-rule-above">
+<td class="latex-table-align-left latex-table-vrule-right">
+<span class="math inline">\(X\)</span>中的向量组<span class="math inline">\(\seq{\alpha}{n}\)</span>
+</td>
+<td class="latex-table-align-left latex-table-vrule-right">
+<span class="math inline">\(F\)</span>中有不全为<span class="math inline">\(0\)</span>的元素<span class="math inline">\(\seq{k}{n}\)</span>使得<span class="math inline">\(\sum\limits_{i=1}^{n}k_i\alpha_i=\mathbf{0}\)</span>
+</td>
+<td class="latex-table-align-left">
+从<span class="math inline">\(\sum\limits_{i=1}^{n}k_i\alpha_i=\mathbf{0}\)</span>可以推出<span class="math inline">\(k_1=k_2=\cdots=k_n=0\)</span>
+</td>
+</tr>
+<tr class="latex-table-rule-above">
+<td class="latex-table-align-left latex-table-vrule-right">
+空集
+</td>
+<td class="latex-table-align-left latex-table-vrule-right">
+</td>
+<td class="latex-table-align-left">
+定义空集是线性无关的
+</td>
+</tr>
+<tr class="latex-table-rule-above">
+<td class="latex-table-align-left latex-table-vrule-right">
+<span class="math inline">\(X\)</span>的非空有限子集
+</td>
+<td class="latex-table-align-left latex-table-vrule-right">
+给这个子集的元素一种编号所得的向量组线性相关
+</td>
+<td class="latex-table-align-left">
+给这个子集的元素一种编号所得的向量组线性无关
+</td>
+</tr>
+<tr class="latex-table-rule-above latex-table-rule-below">
+<td class="latex-table-align-left latex-table-vrule-right">
+<span class="math inline">\(X\)</span>的无限子集<span class="math inline">\(W\)</span>
+</td>
+<td class="latex-table-align-left latex-table-vrule-right">
+<span class="math inline">\(W\)</span>有一个有限子集线性相关
+</td>
+<td class="latex-table-align-left">
+<span class="math inline">\(W\)</span>的任一有限子集都线性无关
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="definition-1-9" class="definition theorem-block env-definition">
+<p><strong>Definition 1.9</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间。向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>中的一个部分组若满足下述条件：</p>
+<ol type="1">
+<li><p>本身线性无关；</p></li>
+<li><p>若该部分组不等于向量组，则从向量组的其余向量中任取一个向量添加进该部分组都将使部分组线性相关。若该部分组等于向量组，则跳过此条件。</p></li>
+</ol>
+<p>则称该部分组是向量组的一个<a href="../chapters/glossary-m.html#term-MaximalLinearlyIndependentSystem" class="term" title="maximal linearly independent system">极大线性无关组<span class="term-english">（maximal linearly independent system）</span></a>。</p>
+</div>
+<div id="prop-LinearlyDependent-0205c98a" class="property theorem-block env-property">
+<p><strong>Property 1.1.2</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间，则：</p>
+<ol type="1">
+<li><p>如果<span class="math inline">\(X\)</span>中向量组的一个部分组线性相关，那么这个向量组线性相关；</p></li>
+<li><p>包含<span class="math inline">\(\mathbf{0}\)</span>的向量组是线性相关的；</p></li>
+<li><p>元素个数大于<span class="math inline">\(1\)</span>的向量集<span class="math inline">\(W\)</span>线性相关当且仅当<span class="math inline">\(W\)</span>中至少有一个向量可以由其余向量中的有限多个线性表出，从而<span class="math inline">\(W\)</span>线性无关当且仅当<span class="math inline">\(W\)</span>中的每一个向量都不能由其余向量中的有限多个线性表出；</p></li>
+<li><p>向量<span class="math inline">\(\beta\in X\)</span>可以由向量集<span class="math inline">\(W\subseteq X\)</span>线性表出，则表示方法唯一的充分必要条件是<span class="math inline">\(W\)</span>线性无关；</p></li>
+<li><p>若向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性无关，则向量<span class="math inline">\(\beta\)</span>可以由向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性表出的充分必要条件为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n},\beta\)</span>线性相关；</p></li>
+<li><p><span class="math inline">\(X\)</span>中向量组的等价是<span class="math inline">\(X\)</span>中向量组的一个等价关系；</p></li>
+<li><p>若向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>可以由向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>线性表出，同时<span class="math inline">\(r&gt;s\)</span>，那么向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>线性相关；</p></li>
+<li><p>若向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>可以由向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>线性表出，同时向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>线性无关，就有<span class="math inline">\(r\leqslant s\)</span>；</p></li>
+<li><p>等价的线性无关的向量组所含向量的个数相同；</p></li>
+<li><p>一个向量组与它的任意一个极大线性无关组等价；</p></li>
+<li><p>一个向量组的任意两个极大线性无关组等价；</p></li>
+<li><p>一个向量组的任意两个极大线性无关组所含向量的个数相同。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由定义直接得到。</p>
+<p>(2)由定义直接得到。</p>
+<p>(3)由定义直接得到。</p>
+<p>(4)<strong>充分性：</strong>因为<span class="math inline">\(\beta\)</span>可以由向量集<span class="math inline">\(W\)</span>线性表出，假设此时<span class="math inline">\(\beta\)</span>有以下两种表出方式： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGJldGE9a18xXGFscGhhXzErXGNkb3RzK2tfclxhbHBoYV9yK2tfe3IrMX11XzErXGNkb3RzK2tfe3Irc311X3MgXFwKCQlcYmV0YT1sXzFcYWxwaGFfMStcY2RvdHMrbF9yXGFscGhhX3IrbF97cisxfXZfMStcY2RvdHMrbF97cit0fXZfdApcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+\beta=k_1\alpha_1+\cdots+k_r\alpha_r+k_{r+1}u_1+\cdots+k_{r+s}u_s \\
+\beta=l_1\alpha_1+\cdots+l_r\alpha_r+l_{r+1}v_1+\cdots+l_{r+t}v_t
+\end{gather*}\]</span></p>
+<p>其中<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{r},u_1, u_2, \dots, u_{s},v_1, v_2, \dots, v_{t}\in W,\;k_1,k_2\dots,k_{r+s},l_1,l_2\dots,l_{r+t}\in F,\;r,s,t\geqslant0\)</span>。二式作差可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbWF0aGJmezB9PShrXzEtbF8xKVxhbHBoYV8xK1xjZG90cysoa19yLWxfcilcYWxwaGFfcitrX3tyKzF9dV8xK1xjZG90cytrX3tyK3N9dV9zLWxfe3IrMX12XzEtXGNkb3RzLWxfe3IrdH12X3QKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathbf{0}=(k_1-l_1)\alpha_1+\cdots+(k_r-l_r)\alpha_r+k_{r+1}u_1+\cdots+k_{r+s}u_s-l_{r+1}v_1-\cdots-l_{r+t}v_t
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(W\)</span>线性无关，所以向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{r},u_1, u_2, \dots, u_{s},v_1, v_2, \dots, v_{t}\)</span>线性无关，于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzEtbF8xPTAsXGNkb3RzLGtfci1sX3I9MCxrX3tyKzF9PTAsXGNkb3RzLGtfe3Irc309MCxsX3tyKzF9PTAsXGRvdHMsbF97cit0fT0wClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1-l_1=0,\cdots,k_r-l_r=0,k_{r+1}=0,\cdots,k_{r+s}=0,l_{r+1}=0,\dots,l_{r+t}=0
+\end{equation*}\]</span></p>
+<p>所以两个表出方式完全相同，<span class="math inline">\(\beta\)</span>由<span class="math inline">\(W\)</span>线性表出的表示方法唯一。</p>
+<p><strong>必要性：</strong>如果<span class="math inline">\(W\)</span>线性相关，则<span class="math inline">\(W\)</span>有一个有限子集<span class="math inline">\(\{\alpha_1, \alpha_2, \dots, \alpha_{n}\}\)</span>线性相关，于是<span class="math inline">\(F\)</span>中有不全为<span class="math inline">\(0\)</span>的元素<span class="math inline">\(k_1, k_2, \dots, k_{n}\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzFcYWxwaGFfMStrXzJcYWxwaGFfMitcY2RvdHMra19uXGFscGhhX249XG1hdGhiZnswfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1\alpha_1+k_2\alpha_2+\cdots+k_n\alpha_n=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>由于<span class="math inline">\(\beta\)</span>可以由<span class="math inline">\(W\)</span>线性表出，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmV0YT1sXzFcYWxwaGFfMStcY2RvdHMrbF9uXGFscGhhX24rbF97bisxfXZfMStcY2RvdHMrbF97bitzfXZfcwpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\beta=l_1\alpha_1+\cdots+l_n\alpha_n+l_{n+1}v_1+\cdots+l_{n+s}v_s
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(l_i\in F,\;i=1,2,\dots,n;\;v_j\in X,\;j=1,2,\dots,s\)</span>。将上两式相加可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmV0YT0obF8xK2tfMSlcYWxwaGFfMStcY2RvdHMrKGxfbitrX24pXGFscGhhX24rbF97bisxfXZfMStcY2RvdHMrbF97bitzfXZfcwpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\beta=(l_1+k_1)\alpha_1+\cdots+(l_n+k_n)\alpha_n+l_{n+1}v_1+\cdots+l_{n+s}v_s
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(k_1, k_2, \dots, k_{n}\)</span>不全为<span class="math inline">\(0\)</span>，所以有序元素组： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkobF8xLFxkb3RzLGxfbixsX3tuKzF9LFxkb3RzLGxfe24rc30pXG5lKGxfMStrXzEsXGRvdHMsbF9uK2tfbixsX3tuKzF9LFxkb3RzLGxfe24rc30pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(l_1,\dots,l_n,l_{n+1},\dots,l_{n+s})\ne(l_1+k_1,\dots,l_n+k_n,l_{n+1},\dots,l_{n+s})
+\end{equation*}\]</span></p>
+<p>于是<span class="math inline">\(\beta\)</span>由<span class="math inline">\(W\)</span>线性表出的方式不唯一，矛盾，所以<span class="math inline">\(W\)</span>线性无关。</p>
+<p>(5)<strong>充分性：</strong>因为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n},\beta\)</span>线性相关，所以域<span class="math inline">\(F\)</span>中存在不全为<span class="math inline">\(0\)</span>的元素<span class="math inline">\(k_1, k_2, \dots, k_{n},l\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzFcYWxwaGFfMStrXzJcYWxwaGFfMitcY2RvdHMra19uXGFscGhhX24rbFxiZXRhPVxtYXRoYmZ7MH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1\alpha_1+k_2\alpha_2+\cdots+k_n\alpha_n+l\beta=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>若<span class="math inline">\(l=0\)</span>，则域<span class="math inline">\(F\)</span>中存在不全为<span class="math inline">\(0\)</span>的元素<span class="math inline">\(k_1, k_2, \dots, k_{n}\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzFcYWxwaGFfMStrXzJcYWxwaGFfMitcY2RvdHMra19uXGFscGhhX249XG1hdGhiZnswfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1\alpha_1+k_2\alpha_2+\cdots+k_n\alpha_n=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>这与向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性无关矛盾，所以<span class="math inline">\(l\ne0\)</span>。于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmV0YT0tXGZyYWN7a18xfXtsfVxhbHBoYV8xLVxmcmFje2tfMn17bH1cYWxwaGFfMi1cY2RvdHMtXGZyYWN7a19ufXtsfVxhbHBoYV9uClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\beta=-\frac{k_1}{l}\alpha_1-\frac{k_2}{l}\alpha_2-\cdots-\frac{k_n}{l}\alpha_n
+\end{equation*}\]</span></p>
+<p>即向量<span class="math inline">\(\beta\)</span>可以由向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性表出。</p>
+<p><strong>必要性：</strong>因为<span class="math inline">\(\beta\)</span>可以由向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性表出，所以域<span class="math inline">\(F\)</span>中存在<span class="math inline">\(k_1, k_2, \dots, k_{n}\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmV0YT1rXzFcYWxwaGFfMStrXzJcYWxwaGFfMitcY2RvdHMra19uXGFscGhhX24KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\beta=k_1\alpha_1+k_2\alpha_2+\cdots+k_n\alpha_n
+\end{equation*}\]</span></p>
+<p>移项即可得到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzFcYWxwaGFfMStrXzJcYWxwaGFfMitcY2RvdHMra19uXGFscGhhX24tXGJldGE9XG1hdGhiZnswfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1\alpha_1+k_2\alpha_2+\cdots+k_n\alpha_n-\beta=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>即<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n},\beta\)</span>线性相关。</p>
+<p>(6)反身性与对称性显然成立。</p>
+<p>若向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>可以由向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>线性表出，且向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>可以由向量组<span class="math inline">\(\gamma_1, \gamma_2, \dots, \gamma_{t}\)</span>线性表出，于是有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGFfaT1cc3VtX3tqPTF9XntyfWtfe2pfaX1cYmV0YV9qLFw7aT0xLDIsXGRvdHMsc1xxdWFkCgkJXGJldGFfaj1cc3VtX3tsPTF9Xnt0fXFfe2xfan1cZ2FtbWFfbCxcO2o9MSwyLFxkb3RzLHIKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha_i=\sum_{j=1}^{r}k_{j_i}\beta_j,\;i=1,2,\dots,s\quad
+\beta_j=\sum_{l=1}^{t}q_{l_j}\gamma_l,\;j=1,2,\dots,r
+\end{equation*}\]</span></p>
+<p>于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGFfaT1cc3VtX3tqPTF9XntyfWtfe2pfaX1cbGVmdChcc3VtX3tsPTF9Xnt0fXFfe2xfan1cZ2FtbWFfbFxyaWdodCk9XHN1bV97aj0xfV57cn1cc3VtX3tsPTF9Xnt0fWtfe2pfaX1xX3tsX2p9XGdhbW1hX2w9XHN1bV97bD0xfV57dH1cbGVmdChcc3VtX3tqPTF9XntyfWtfe2pfaX1xX3tsX2p9XHJpZ2h0KVxnYW1tYV9sLFw7aT0xLDIsXGRvdHMscwpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha_i=\sum_{j=1}^{r}k_{j_i}\left(\sum_{l=1}^{t}q_{l_j}\gamma_l\right)=\sum_{j=1}^{r}\sum_{l=1}^{t}k_{j_i}q_{l_j}\gamma_l=\sum_{l=1}^{t}\left(\sum_{j=1}^{r}k_{j_i}q_{l_j}\right)\gamma_l,\;i=1,2,\dots,s
+\end{equation*}\]</span></p>
+<p>即向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>可以由向量组<span class="math inline">\(\gamma_1, \gamma_2, \dots, \gamma_{t}\)</span>线性表出。传递性得证。</p>
+<p>(7)考虑方程： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzFcYmV0YV8xK2tfMlxiZXRhXzIrXGNkb3RzK2tfclxiZXRhX3I9XG1hdGhiZnswfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1\beta_1+k_2\beta_2+\cdots+k_r\beta_r=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>因为向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>可以由向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>线性表出，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmVnaW57Y2FzZXN9CgkJCVxiZXRhXzE9YV97MTF9XGFscGhhXzErYV97MTJ9XGFscGhhXzIrXGNkb3RzK2FfezFzfVxhbHBoYV9zIFxcCgkJCVxiZXRhXzI9YV97MjF9XGFscGhhXzErYV97MjJ9XGFscGhhXzIrXGNkb3RzK2FfezJzfVxhbHBoYV9zIFxcCgkJCVx2ZG90cyBcXAoJCQlcYmV0YV9yPWFfe3IxfVxhbHBoYV8xK2Ffe3IyfVxhbHBoYV8yK1xjZG90cythX3tyc31cYWxwaGFfcwoJCVxlbmR7Y2FzZXN9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\begin{cases}
+\beta_1=a_{11}\alpha_1+a_{12}\alpha_2+\cdots+a_{1s}\alpha_s \\
+\beta_2=a_{21}\alpha_1+a_{22}\alpha_2+\cdots+a_{2s}\alpha_s \\
+\vdots \\
+\beta_r=a_{r1}\alpha_1+a_{r2}\alpha_2+\cdots+a_{rs}\alpha_s
+\end{cases}
+\end{equation*}\]</span></p>
+<p>则有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlrXzFcYmV0YV8xK2tfMlxiZXRhXzIrXGNkb3RzK2tfclxiZXRhX3IKCQkmPWtfMShhX3sxMX1cYWxwaGFfMSthX3sxMn1cYWxwaGFfMitcY2RvdHMrYV97MXN9XGFscGhhX3MpIFxcCgkJJlxxdWFkK2tfMihhX3syMX1cYWxwaGFfMSthX3syMn1cYWxwaGFfMitcY2RvdHMrYV97MnN9XGFscGhhX3MpK1xjZG90cyBcXAoJCSZccXVhZCtrX3IoYV97cjF9XGFscGhhXzErYV97cjJ9XGFscGhhXzIrXGNkb3RzK2Ffe3JzfVxhbHBoYV9zKSBcXAoJCSY9KGtfMWFfezExfStrXzJhX3syMX0rXGNkb3RzK2tfcmFfe3IxfSlcYWxwaGFfMSBcXAoJCSZccXVhZCsoa18xYV97MTJ9K2tfMmFfezIyfStcY2RvdHMra19yYV97cjJ9KVxhbHBoYV8yK1xjZG90cyBcXAoJCSZccXVhZCsoa18xYV97MXN9K2tfMmFfezJzfStcY2RvdHMra19yYV97cnN9KVxhbHBoYV9zIFxcCgkJJj1cbWF0aGJmezB9ClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+k_1\beta_1+k_2\beta_2+\cdots+k_r\beta_r
+&amp;=k_1(a_{11}\alpha_1+a_{12}\alpha_2+\cdots+a_{1s}\alpha_s) \\
+&amp;\quad+k_2(a_{21}\alpha_1+a_{22}\alpha_2+\cdots+a_{2s}\alpha_s)+\cdots \\
+&amp;\quad+k_r(a_{r1}\alpha_1+a_{r2}\alpha_2+\cdots+a_{rs}\alpha_s) \\
+&amp;=(k_1a_{11}+k_2a_{21}+\cdots+k_ra_{r1})\alpha_1 \\
+&amp;\quad+(k_1a_{12}+k_2a_{22}+\cdots+k_ra_{r2})\alpha_2+\cdots \\
+&amp;\quad+(k_1a_{1s}+k_2a_{2s}+\cdots+k_ra_{rs})\alpha_s \\
+&amp;=\mathbf{0}
+\end{align*}\]</span></p>
+<p>将上式看作<span class="math inline">\(k_1, k_2, \dots, k_{r}\)</span>的线性方程，考虑如下齐次线性方程组： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmVnaW57cG1hdHJpeH0KCQkJYV97MTF9ICYgYV97MjF9ICYgXGNkb3RzICYgYV97cjF9IFxcCgkJCWFfezEyfSAmIGFfezIyfSAmIFxjZG90cyAmIGFfe3IyfSBcXAoJCQlcdmRvdHMgJiBcdmRvdHMgJiBcZGRvdHMgJiBcdmRvdHMgXFwKCQkJYV97MXN9ICYgYV97MnMgfSAmIFxjZG90cyAmIGFfe3JzfQoJCVxlbmR7cG1hdHJpeH0KCQlcYmVnaW57cG1hdHJpeH0KCQkJa18xIFxcCgkJCWtfMiBcXAoJCQlcdmRvdHMgXFwKCQkJa19yCgkJXGVuZHtwbWF0cml4fQoJCT0KCQlcYmVnaW57cG1hdHJpeH0KCQkJMCBcXAoJCQkwIFxcCgkJCVx2ZG90cyBcXAoJCQkwCgkJXGVuZHtwbWF0cml4fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\begin{pmatrix}
+a_{11} &amp; a_{21} &amp; \cdots &amp; a_{r1} \\
+a_{12} &amp; a_{22} &amp; \cdots &amp; a_{r2} \\
+\vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+a_{1s} &amp; a_{2s } &amp; \cdots &amp; a_{rs}
+\end{pmatrix}
+\begin{pmatrix}
+k_1 \\
+k_2 \\
+\vdots \\
+k_r
+\end{pmatrix}
+=
+\begin{pmatrix}
+0 \\
+0 \\
+\vdots \\
+0
+\end{pmatrix}
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(s&lt;r\)</span>，由<a href="matrix--id--c106a40c.html#theo-SolutionOfSLE1-b82e55b5" class="textbook-cross-reference" data-reference-key="theo:SolutionOfSLE1" data-reference-kind="ref+label" data-reference-title="定理 2.3">定理 2.3</a>可知上述齐次线性方程组必有非零解。取它的一个非零解<span class="math inline">\((k_1, k_2, \dots, k_{r})\)</span>，由<a href="#prop-LinearSpace-60f16f8a" class="textbook-cross-reference" data-reference-key="prop:LinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 1.1.1(3)</a>和线性空间运算法则(3)即可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzFcYmV0YV8xK2tfMlxiZXRhXzIrXGNkb3RzK2tfclxiZXRhX3I9MFxhbHBoYV8xKzBcYWxwaGFfMitcY2RvdHMrMFxhbHBoYV9zPVxtYXRoYmZ7MH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1\beta_1+k_2\beta_2+\cdots+k_r\beta_r=0\alpha_1+0\alpha_2+\cdots+0\alpha_s=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>于是向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>线性相关。</p>
+<p>(8)由(7)立即可得。</p>
+<p>(9)可由(8)直接得到。</p>
+<p>(10)设<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>是一个向量组，任取它的一个极大线性无关组<span class="math inline">\(\alpha_{i_1},\alpha_{i_2},\dots,\alpha_{i_n}\)</span>。显然<span class="math inline">\(\alpha_{i_1},\alpha_{i_2},\dots,\alpha_{i_n}\)</span>可以由<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>线性表出。由极大线性无关组的定义与(5)的充分性可直接得到<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>可以由<span class="math inline">\(\alpha_{i_1},\alpha_{i_2},\dots,\alpha_{i_n}\)</span>线性表出。</p>
+<p>(11)由(10)(6)可直接推出。</p>
+<p>(12)由(9)直接得到。&nbsp;◻</p>
+</div>
+<div id="definition-1-10" class="definition theorem-block env-definition">
+<p><strong>Definition 1.10</strong>. 向量组的极大线性无关组所含向量的个数称为这个向量组的<a href="../chapters/glossary-r.html#term-Rank" class="term" title="rank">秩<span class="term-english">（rank）</span></a>。把向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>的秩记作<span class="math inline">\(\operatorname{rank}\{\alpha_1, \alpha_2, \dots, \alpha_{s}\}\)</span>。由零向量组成的向量组的秩规定为<span class="math inline">\(0\)</span>。</p>
+</div>
+<div id="prop-Rank-99b0b0fd" class="property theorem-block env-property">
+<p><strong>Property 1.1.3</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，则：</p>
+<ol type="1">
+<li><p>向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>线性无关的充分必要条件是它的秩等于它所含向量的个数。</p></li>
+<li><p>若向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>可以由向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>线性表出，那么： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXG9wZXJhdG9ybmFtZXtyYW5rfVx7XGFscGhhXzEsIFxhbHBoYV8yLCBcZG90cywgXGFscGhhX3tzfVx9XGxlcXNsYW50XG9wZXJhdG9ybmFtZXtyYW5rfVx7XGJldGFfMSwgXGJldGFfMiwgXGRvdHMsIFxiZXRhX3tyfVx9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \operatorname{rank}\{\alpha_1, \alpha_2, \dots, \alpha_{s}\}\leqslant\operatorname{rank}\{\beta_1, \beta_2, \dots, \beta_{r}\}
+    \end{equation*}\]</span></p></li>
+<li><p>等价的向量组具有相等的秩；</p></li>
+<li><p>若向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>的秩为<span class="math inline">\(r\)</span>，则其中任意<span class="math inline">\(r+1\)</span>个向量线性相关；</p></li>
+<li><p>若向量组<span class="math inline">\(A\)</span>的部分组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性无关，则它是<span class="math inline">\(A\)</span>的极大线性无关组的充要条件为<span class="math inline">\(\operatorname{rank}(A)=n\)</span>。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)<span class="math inline">\(\;\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>线性无关<span class="math inline">\(\iff\)</span>极大线性无关组就是自身<span class="math inline">\(\iff\)</span>秩等于所含向量的个数。</p>
+<p>(2)任取向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>的一个极大线性无关组<span class="math inline">\(\alpha_{i_1},\alpha_{i_2},\dots,\alpha_{i_n}\)</span>，再取向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>的一个极大线性无关组<span class="math inline">\(\beta_{j_1},\beta_{j_2},\dots,\beta_{j_m}\)</span>。因为向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{s}\)</span>可以由向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{r}\)</span>线性表出，根据<a href="#prop-LinearlyDependent-0205c98a" class="textbook-cross-reference" data-reference-key="prop:LinearlyDependent" data-reference-kind="ref+label" data-reference-title="性质 1.1.2" data-reference-items="10" data-reference-hint="请查看第 10 项">性质 1.1.2(10)</a>可知<span class="math inline">\(\alpha_{i_1},\alpha_{i_2},\dots,\alpha_{i_n}\)</span>可以由<span class="math inline">\(\beta_{j_1},\beta_{j_2},\dots,\beta_{j_m}\)</span>线性表出，因为<span class="math inline">\(\alpha_{i_1},\alpha_{i_2},\dots,\alpha_{i_n}\)</span>线性无关，由<a href="#prop-LinearlyDependent-0205c98a" class="textbook-cross-reference" data-reference-key="prop:LinearlyDependent" data-reference-kind="ref+label" data-reference-title="性质 1.1.2" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 1.1.2(8)</a>可得，<span class="math inline">\(n\leqslant m\)</span>，即<span class="math inline">\(\operatorname{rank}\{\alpha_1, \alpha_2, \dots, \alpha_{s}\}\leqslant\operatorname{rank}\{\beta_1, \beta_2, \dots, \beta_{r}\}\)</span>。</p>
+<p>(3)由(2)可直接推得。</p>
+<p>(4)由<a href="#prop-LinearlyDependent-0205c98a" class="textbook-cross-reference" data-reference-key="prop:LinearlyDependent" data-reference-kind="ref+label" data-reference-title="性质 1.1.2" data-reference-items="10|7" data-reference-hint="请查看第 10、7 项">性质 1.1.2(10)(7)</a>可直接推得。</p>
+<p>(5)<strong>必要性：</strong>由向量组秩的定义立即可得。</p>
+<p><strong>充分性：</strong>由(4)和极大线性无关组的定义即可得到。&nbsp;◻</p>
+</div>
+<section id="id--e54b5689" class="level4">
+<h4 class="anchored" data-anchor-id="id--e54b5689"><span class="header-section-number">1.1.2.1</span> 基与维数</h4>
+<div id="definition-1-11" class="definition theorem-block env-definition">
+<p><strong>Definition 1.11</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间。<span class="math inline">\(X\)</span>中的向量集<span class="math inline">\(S\)</span>若满足下述条件：</p>
+<ol type="1">
+<li><p>本身线性无关；</p></li>
+<li><p><span class="math inline">\(X\)</span>中的每一个向量都可以由<span class="math inline">\(S\)</span>中有限多个向量线性表出。</p></li>
+</ol>
+<p>则称<span class="math inline">\(S\)</span>是向量组的一个<a href="../chapters/glossary-b.html#term-Basis" class="term" title="basis">基<span class="term-english">（basis）</span></a>。</p>
+</div>
+<div id="theo-ExistenceOfBasis-368cfcc3" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 1.1</strong>. 任一域<span class="math inline">\(F\)</span>上的任一线性空间<span class="math inline">\(X\)</span>都有一组基。</p>
+</div>
+<p>该定理的证明不提供，涉及Zorn引理。</p>
+<div id="definition-1-12" class="definition theorem-block env-definition">
+<p><strong>Definition 1.12</strong>. <span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间。如果<span class="math inline">\(X\)</span>有一组基是由有限多个向量组成的，那么称<span class="math inline">\(X\)</span>是<a href="../chapters/glossary-f.html#term-FiniteDimensional" class="term" title="finite-dimensional">有限维的<span class="term-english">（finite-dimensional）</span></a>；如果<span class="math inline">\(X\)</span>有一组基含有无穷多个向量，则称<span class="math inline">\(X\)</span>是<a href="../chapters/glossary-i.html#term-InfiniteDimensional" class="term" title="infinite-dimensional">无限维的<span class="term-english">（infinite-dimensional）</span></a>。</p>
+</div>
+<div id="theo-NOfBasisVector-89dbf137" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 1.2</strong>. 如果域<span class="math inline">\(F\)</span>上的线性空间<span class="math inline">\(X\)</span>是有限维的，那么<span class="math inline">\(X\)</span>的任意两个基所含向量的个数相同。如果域<span class="math inline">\(F\)</span>上的线性空间<span class="math inline">\(X\)</span>是无限维的，那么<span class="math inline">\(X\)</span>的任意一组基都含有无穷多个向量。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span><strong>有限维：</strong>此时<span class="math inline">\(X\)</span>存在一组基只有有限多个向量，记为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>。再取<span class="math inline">\(X\)</span>的一组基<span class="math inline">\(S\)</span>，从中取出<span class="math inline">\(n+1\)</span>个向量<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n+1}\)</span>（考虑<span class="math inline">\(S\)</span>可能含有无数个向量的情况）。因为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的基，所以<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n+1}\)</span>可以由<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性表出，由<a href="#prop-LinearlyDependent-0205c98a" class="textbook-cross-reference" data-reference-key="prop:LinearlyDependent" data-reference-kind="ref+label" data-reference-title="性质 1.1.2" data-reference-items="7" data-reference-hint="请查看第 7 项">性质 1.1.2(7)</a>可知<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n+1}\)</span>线性相关，而此时<span class="math inline">\(S\)</span>也应线性相关，矛盾，所以<span class="math inline">\(S\)</span>中的元素小于<span class="math inline">\(n+1\)</span>个。设<span class="math inline">\(S=\{\beta_1, \beta_2, \dots, \beta_{m}\}\)</span>，则<span class="math inline">\(S\)</span>与<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>都线性无关且二者等价，由<a href="#prop-LinearlyDependent-0205c98a" class="textbook-cross-reference" data-reference-key="prop:LinearlyDependent" data-reference-kind="ref+label" data-reference-title="性质 1.1.2" data-reference-items="9" data-reference-hint="请查看第 9 项">性质 1.1.2(9)</a>，它们具有相同的秩，即所含向量个数相同。由<span class="math inline">\(S\)</span>的任意性，<span class="math inline">\(X\)</span>的任意两个基所含向量的个数相同。</p>
+<p><strong>无限维：</strong>如果<span class="math inline">\(X\)</span>有一组基由有限多个向量组成，那么<span class="math inline">\(X\)</span>也是一个有限维线性空间，而有限维线性空间所有基所含向量的个数都相同，那么<span class="math inline">\(X\)</span>就不可能有一组基含有无穷多个向量，与无穷维线性空间的定义矛盾。&nbsp;◻</p>
+</div>
+<div id="definition-1-13" class="definition theorem-block env-definition">
+<p><strong>Definition 1.13</strong>. <span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间。如果<span class="math inline">\(X\)</span>是有限维的，那么把<span class="math inline">\(X\)</span>的基所含向量的个数称为<span class="math inline">\(X\)</span>的<a href="../chapters/glossary-d.html#term-Dimension" class="term" title="dimension">维数<span class="term-english">（dimension）</span></a>，记作<span class="math inline">\(\operatorname{dim}V\)</span>；如果<span class="math inline">\(X\)</span>是无限维的，那么记<span class="math inline">\(\dim V=+\infty\)</span>。</p>
+</div>
+<div id="prop-nDimensionalLinearSpace-2bfb8ddd" class="property theorem-block env-property">
+<p><strong>Property 1.1.4</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的<span class="math inline">\(n\)</span>维线性空间，则：</p>
+<ol type="1">
+<li><p><span class="math inline">\(X\)</span>中任意<span class="math inline">\(n+1\)</span>个向量都线性相关。</p></li>
+<li><p>任意<span class="math inline">\(n\)</span>个线性无关的向量都是<span class="math inline">\(X\)</span>的一组基；</p></li>
+<li><p><span class="math inline">\(X\)</span>的基不唯一；</p></li>
+<li><p>如果<span class="math inline">\(X\)</span>中任一向量都可以由<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性表出，则<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基；</p></li>
+<li><p><span class="math inline">\(X\)</span>中任意一个线性无关的向量组都可以扩充成<span class="math inline">\(X\)</span>的一组基。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)根据基的定义，任意<span class="math inline">\(n+1\)</span>个向量都可以由一组基线性表出，由<a href="#theo-NOfBasisVector-89dbf137" class="textbook-cross-reference" data-reference-key="theo:NOfBasisVector" data-reference-kind="ref+label" data-reference-title="定理 1.2">定理 1.2</a>可知每一组基所含向量个数都是<span class="math inline">\(n\)</span>，由<a href="#prop-LinearlyDependent-0205c98a" class="textbook-cross-reference" data-reference-key="prop:LinearlyDependent" data-reference-kind="ref+label" data-reference-title="性质 1.1.2" data-reference-items="7" data-reference-hint="请查看第 7 项">性质 1.1.2(7)</a>，这<span class="math inline">\(n+1\)</span>个向量线性相关。</p>
+<p>(2)任取<span class="math inline">\(X\)</span>中<span class="math inline">\(n\)</span>个线性无关的向量<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>，对任意的<span class="math inline">\(\beta\in X\)</span>，由(1)可知向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n},\beta\)</span>线性相关。由<a href="#prop-LinearlyDependent-0205c98a" class="textbook-cross-reference" data-reference-key="prop:LinearlyDependent" data-reference-kind="ref+label" data-reference-title="性质 1.1.2" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 1.1.2(5)</a>，<span class="math inline">\(\beta\)</span>可以由<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性表出。由基的定义，<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基。由<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>的任意性，命题成立。</p>
+<p>(3)将<span class="math inline">\(X\)</span>的一组基中的一个元素乘<span class="math inline">\(F\)</span>中任意非零元素，这组基仍线性无关，由(2)可知这是一组基，于是<span class="math inline">\(X\)</span>的基不唯一。</p>
+<p>(4)根据<a href="#theo-NOfBasisVector-89dbf137" class="textbook-cross-reference" data-reference-key="theo:NOfBasisVector" data-reference-kind="ref+label" data-reference-title="定理 1.2">定理 1.2</a>，取<span class="math inline">\(X\)</span>的一组基<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n}\)</span>，则向量组<span class="math inline">\(\{\beta_1, \beta_2, \dots, \beta_{n}\}\)</span>和向量组<span class="math inline">\(\{\alpha_1, \alpha_2, \dots, \alpha_{n}\}\)</span>等价。由<a href="#prop-Rank-99b0b0fd" class="textbook-cross-reference" data-reference-key="prop:Rank" data-reference-kind="ref+label" data-reference-title="性质 1.1.3" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 1.1.3(3)</a>，<span class="math inline">\(n=\operatorname{rank}\{\beta_1, \beta_2, \dots, \beta_{n}\}=\operatorname{rank}\{\alpha_1, \alpha_2, \dots, \alpha_{n}\}\)</span>，所以<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性无关。由(2)，<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基。</p>
+<p>(5)任取<span class="math inline">\(X\)</span>中一个线性无关的向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{r}\)</span>，若<span class="math inline">\(r=n\)</span>，由(2)可知，<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{r}\)</span>是<span class="math inline">\(X\)</span>的一组基；若<span class="math inline">\(r&lt;n\)</span>，由<a href="#theo-NOfBasisVector-89dbf137" class="textbook-cross-reference" data-reference-key="theo:NOfBasisVector" data-reference-kind="ref+label" data-reference-title="定理 1.2">定理 1.2</a>可知<span class="math inline">\(X\)</span>中必定存在一个元素不能由<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{r}\)</span>线性表出，将其记为<span class="math inline">\(\alpha_{r+1}\)</span>。不断重复上述过程即可得到一个向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>，由选取过程可知它们线性无关，根据(2)可知这就是<span class="math inline">\(X\)</span>的一组基。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--c2de509a" class="level4">
+<h4 class="anchored" data-anchor-id="id--c2de509a"><span class="header-section-number">1.1.2.2</span> 坐标与坐标变换</h4>
+<div id="definition-1-14" class="definition theorem-block env-definition">
+<p><strong>Definition 1.14</strong>. <span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的<span class="math inline">\(n\)</span>维线性空间，<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基，由<a href="#prop-LinearlyDependent-0205c98a" class="textbook-cross-reference" data-reference-key="prop:LinearlyDependent" data-reference-kind="ref+label" data-reference-title="性质 1.1.2" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 1.1.2(4)</a>可知<span class="math inline">\(X\)</span>中任一向量<span class="math inline">\(\alpha\)</span>由<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性表出的方式唯一： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGE9YV8xXGFscGhhXzErYV8yXGFscGhhXzIrXGNkb3RzK2FfblxhbHBoYV9uClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha=a_1\alpha_1+a_2\alpha_2+\cdots+a_n\alpha_n
+\end{equation*}\]</span></p>
+<p>把系数构成的<span class="math inline">\(n\)</span>元有序数组写成列向量的形式，得到<span class="math inline">\((a_1, a_2, \dots, a_{n})^{\top}\)</span>，该列向量被称为<span class="math inline">\(\alpha\)</span>在基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>下的<a href="../chapters/glossary-c.html#term-Coordinate" class="term" title="coordinate">坐标<span class="term-english">（coordinate）</span></a>。</p>
+</div>
+<div id="definition-1-15" class="definition theorem-block env-definition">
+<p><strong>Definition 1.15</strong>. <span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的<span class="math inline">\(n\)</span>维线性空间。根据<a href="#prop-nDimensionalLinearSpace-2bfb8ddd" class="textbook-cross-reference" data-reference-key="prop:nDimensionalLinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.4" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 1.1.4(3)</a>和<a href="#theo-NOfBasisVector-89dbf137" class="textbook-cross-reference" data-reference-key="theo:NOfBasisVector" data-reference-kind="ref+label" data-reference-title="定理 1.2">定理 1.2</a>，给定<span class="math inline">\(V\)</span>的两个基： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGFfMSwgXGFscGhhXzIsIFxkb3RzLCBcYWxwaGFfe259XHF1YWRcYmV0YV8xLCBcYmV0YV8yLCBcZG90cywgXGJldGFfe259ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha_1, \alpha_2, \dots, \alpha_{n}\quad\beta_1, \beta_2, \dots, \beta_{n}
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(V\)</span>的一组基，所以有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmVnaW57Y2FzZXN9CgkJCVxiZXRhXzE9YV97MTF9XGFscGhhXzErYV97MTJ9XGFscGhhXzIrXGNkb3RzK2FfezFufVxhbHBoYV9uIFxcCgkJCVxiZXRhXzI9YV97MjF9XGFscGhhXzErYV97MjJ9XGFscGhhXzIrXGNkb3RzK2FfezJufVxhbHBoYV9uIFxcCgkJCVxjZG90c1xjZG90c1xjZG90cyBcXAoJCQlcYmV0YV9uPWFfe24xfVxhbHBoYV8xK2Ffe24yfVxhbHBoYV8yK1xjZG90cythX3tubn1cYWxwaGFfbgoJCVxlbmR7Y2FzZXN9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\begin{cases}
+\beta_1=a_{11}\alpha_1+a_{12}\alpha_2+\cdots+a_{1n}\alpha_n \\
+\beta_2=a_{21}\alpha_1+a_{22}\alpha_2+\cdots+a_{2n}\alpha_n \\
+\cdots\cdots\cdots \\
+\beta_n=a_{n1}\alpha_1+a_{n2}\alpha_2+\cdots+a_{nn}\alpha_n
+\end{cases}
+\end{equation*}\]</span></p>
+<p>模仿矩阵乘法的定义将上式写作： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoXGJldGFfMSwgXGJldGFfMiwgXGRvdHMsIFxiZXRhX3tufSk9KFxhbHBoYV8xLCBcYWxwaGFfMiwgXGRvdHMsIFxhbHBoYV97bn0pCgkJXGJlZ2lue3BtYXRyaXh9CgkJCWFfezExfSAmIGFfezIxfSAmIFxjZG90cyAmIGFfe24xfSBcXAoJCQlhX3sxMn0gJiBhX3syMn0gJiBcY2RvdHMgJiBhX3tuMn0gXFwKCQkJXHZkb3RzICYgXHZkb3RzICYgXGRkb3RzICYgXHZkb3RzIFxcCgkJCWFfezFufSAmIGFfezJufSAmIFxjZG90cyAmIGFfe25ufQoJCVxlbmR7cG1hdHJpeH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+(\beta_1, \beta_2, \dots, \beta_{n})=(\alpha_1, \alpha_2, \dots, \alpha_{n})
+\begin{pmatrix}
+a_{11} &amp; a_{21} &amp; \cdots &amp; a_{n1} \\
+a_{12} &amp; a_{22} &amp; \cdots &amp; a_{n2} \\
+\vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+a_{1n} &amp; a_{2n} &amp; \cdots &amp; a_{nn}
+\end{pmatrix}
+\end{equation*}\]</span></p>
+<p>将上式右端的矩阵记作<span class="math inline">\(A\)</span>，称它是基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>到基<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n}\)</span>的<a href="../chapters/glossary-t.html#term-TransitionMatrix" class="term" title="transition matrix">过渡矩阵<span class="term-english">（transition matrix）</span></a>。于是上式可以写作： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoXGJldGFfMSwgXGJldGFfMiwgXGRvdHMsIFxiZXRhX3tufSk9KFxhbHBoYV8xLCBcYWxwaGFfMiwgXGRvdHMsIFxhbHBoYV97bn0pQQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(\beta_1, \beta_2, \dots, \beta_{n})=(\alpha_1, \alpha_2, \dots, \alpha_{n})A
+\end{equation*}\]</span></p>
+<p>由于这种写法是模仿矩阵乘法的定义，所以矩阵乘法所满足的运算法则对于这种写法也成立。</p>
+</div>
+<div id="theo-BasisTransInvertibleMat-4697959b" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 1.3</strong>. <span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的<span class="math inline">\(n\)</span>维线性空间，<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基，且向量组<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n}\)</span>满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoXGJldGFfMSwgXGJldGFfMiwgXGRvdHMsIFxiZXRhX3tufSk9KFxhbHBoYV8xLCBcYWxwaGFfMiwgXGRvdHMsIFxhbHBoYV97bn0pQQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(\beta_1, \beta_2, \dots, \beta_{n})=(\alpha_1, \alpha_2, \dots, \alpha_{n})A
+\end{equation*}\]</span></p>
+<p>则<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基当且仅当<span class="math inline">\(A\)</span>是可逆矩阵。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="#prop-nDimensionalLinearSpace-2bfb8ddd" class="textbook-cross-reference" data-reference-key="prop:nDimensionalLinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.4" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 1.1.4(2)</a>、<a href="matrix--id--c106a40c.html#theo-SolutionOfSLE2-e572bbac" class="textbook-cross-reference" data-reference-key="theo:SolutionOfSLE2" data-reference-kind="ref+label" data-reference-title="定理 2.4">定理 2.4</a>和<a href="matrix--id--a203004a.html#prop-InvertibleMatrix-8a0b4e00" class="textbook-cross-reference" data-reference-key="prop:InvertibleMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.10" data-reference-items="3.b" data-reference-hint="请查看第 3.b 项">性质 2.1.10(3.b)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXHFxdWFkXGJldGFfMSwgXGJldGFfMiwgXGRvdHMsIFxiZXRhX3tufVx0ZXh0e+aYryRYJOeahOS4gOe7hOWfun0gIFxcCgkJJlxpZmZcdGV4dHvnlLF9XHN1bV97aT0xfV57bn1rX2lcYmV0YV9pPVxtYXRoYmZ7MH0KCQlcdGV4dHvlj6/mjqjlh7p9a18xPWtfMj1cY2RvdHM9a19uPTAgXFwKCQkmXGlmZlx0ZXh0e+eUsX0oXGFscGhhXzEsIFxhbHBoYV8yLCBcZG90cywgXGFscGhhX3tufSlBCgkJXGJlZ2lue3BtYXRyaXh9CgkJCWtfMSBcXAoJCQlrXzIgXFwKCQkJXHZkb3RzIFxcCgkJCWtfbgoJCVxlbmR7cG1hdHJpeH09XG1hdGhiZnswfQoJCVx0ZXh0e+WPr+aOqOWHun1rXzE9a18yPVxjZG90cz1rX249MCBcXAoJCSZcaWZmXHRleHR755SxfUEKCQlcYmVnaW57cG1hdHJpeH0KCQkJa18xIFxcCgkJCWtfMiBcXAoJCQlcdmRvdHMgXFwKCQkJa19uCgkJXGVuZHtwbWF0cml4fT1cbWF0aGJmezB9CgkJXHRleHR75Y+v5o6o5Ye6fWtfMT1rXzI9XGNkb3RzPWtfbj0wIFxcCgkJJlxpZmZcdGV4dHvpvZDmrKHnur/mgKfmlrnnqIvnu4R9QXg9XG1hdGhiZnswfVx0ZXh0e+WPquaciembtuino30gXFwKCQkmXGlmZiBBXHRleHR75Y+v6YCGfQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\qquad\beta_1, \beta_2, \dots, \beta_{n}\text{是$X$的一组基}  \\
+&amp;\iff\text{由}\sum_{i=1}^{n}k_i\beta_i=\mathbf{0}
+\text{可推出}k_1=k_2=\cdots=k_n=0 \\
+&amp;\iff\text{由}(\alpha_1, \alpha_2, \dots, \alpha_{n})A
+\begin{pmatrix}
+k_1 \\
+k_2 \\
+\vdots \\
+k_n
+\end{pmatrix}=\mathbf{0}
+\text{可推出}k_1=k_2=\cdots=k_n=0 \\
+&amp;\iff\text{由}A
+\begin{pmatrix}
+k_1 \\
+k_2 \\
+\vdots \\
+k_n
+\end{pmatrix}=\mathbf{0}
+\text{可推出}k_1=k_2=\cdots=k_n=0 \\
+&amp;\iff\text{齐次线性方程组}Ax=\mathbf{0}\text{只有零解} \\
+&amp;\iff A\text{可逆}
+\end{align*}\]</span></p>
+<p>◻</p>
+</div>
+<div id="theorem-1-4" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 1.4</strong>. <span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的<span class="math inline">\(n\)</span>维线性空间，<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>和<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n}\)</span>是<span class="math inline">\(X\)</span>上的两个基，<span class="math inline">\(A\)</span>是由基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>到基<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n}\)</span>的过渡矩阵。若<span class="math inline">\(X\)</span>中向量<span class="math inline">\(\alpha\)</span>在这两个基下的坐标分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4PSh4XzEsIHhfMiwgXGRvdHMsIHhfe259KV57XHRvcH0sXDt5PSh5XzEsIHlfMiwgXGRvdHMsIHlfe259KV57XHRvcH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x=(x_1, x_2, \dots, x_{n})^{\top},\;y=(y_1, y_2, \dots, y_{n})^{\top}
+\end{equation*}\]</span></p>
+<p>则有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5PUFeey0xfXgKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=A^{-1}x
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>因为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcYWxwaGEKCQkmPShcYWxwaGFfMSwgXGFscGhhXzIsIFxkb3RzLCBcYWxwaGFfe259KSh4XzEsIHhfMiwgXGRvdHMsIHhfe259KV57XHRvcH0gXFwKCQkmPShcYmV0YV8xLCBcYmV0YV8yLCBcZG90cywgXGJldGFfe259KSh5XzEsIHlfMiwgXGRvdHMsIHlfe259KV57XHRvcH0gXFwKCQkmPShcYWxwaGFfMSwgXGFscGhhXzIsIFxkb3RzLCBcYWxwaGFfe259KUEoeV8xLCB5XzIsIFxkb3RzLCB5X3tufSlee1x0b3B9ClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+\alpha
+&amp;=(\alpha_1, \alpha_2, \dots, \alpha_{n})(x_1, x_2, \dots, x_{n})^{\top} \\
+&amp;=(\beta_1, \beta_2, \dots, \beta_{n})(y_1, y_2, \dots, y_{n})^{\top} \\
+&amp;=(\alpha_1, \alpha_2, \dots, \alpha_{n})A(y_1, y_2, \dots, y_{n})^{\top}
+\end{align*}\]</span></p>
+<p>所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoeF8xLCB4XzIsIFxkb3RzLCB4X3tufSlee1x0b3B9PUEoeV8xLCB5XzIsIFxkb3RzLCB5X3tufSlee1x0b3B9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(x_1, x_2, \dots, x_{n})^{\top}=A(y_1, y_2, \dots, y_{n})^{\top}
+\end{equation*}\]</span></p>
+<p>即<span class="math inline">\(x=Ay\)</span>。由<a href="#theo-BasisTransInvertibleMat-4697959b" class="textbook-cross-reference" data-reference-key="theo:BasisTransInvertibleMat" data-reference-kind="ref+label" data-reference-title="定理 1.3">定理 1.3</a>可知<span class="math inline">\(A\)</span>可逆，于是<span class="math inline">\(y=A^{-1}x\)</span>。&nbsp;◻</p>
+</div>
+</section>
+</section>
+<section id="id--eaee4c77" class="level3">
+<h3 class="anchored" data-anchor-id="id--eaee4c77"><span class="header-section-number">1.1.3</span> 子空间</h3>
+<section id="id--bcb255cf" class="level4">
+<h4 class="anchored" data-anchor-id="id--bcb255cf"><span class="header-section-number">1.1.3.1</span> 子空间的定义及其判别</h4>
+<div id="definition-1-16" class="definition theorem-block env-definition">
+<p><strong>Definition 1.16</strong>. <span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的一个非空子集。若<span class="math inline">\(E\)</span>对于<span class="math inline">\(X\)</span>上的加法和纯量乘法也构成域<span class="math inline">\(F\)</span>上的一个线性空间，则称<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的一个<a href="../chapters/glossary-l.html#term-LinearSubspace" class="term" title="linear subspace">线性子空间<span class="term-english">（linear subspace）</span></a>，简称为<a href="../chapters/glossary-s.html#term-Subspace" class="term" title="subspace">子空间<span class="term-english">（subspace）</span></a>。</p>
+</div>
+<div id="theo-Subspace-e4ba2d14" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 1.5</strong>. <span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的一个非空子集。<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的一个子空间的充分必要条件是<span class="math inline">\(E\)</span>对<span class="math inline">\(X\)</span>中的加法和纯量乘法封闭，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGFscGhhLFxiZXRhXGluIEVcUmlnaHRhcnJvd1xhbHBoYStcYmV0YVxpbiBFIFxcCgkJa1xpbiBGLFxhbHBoYVxpbiBFXFJpZ2h0YXJyb3cga1xhbHBoYVxpbiBFClxlbmR7Z2F0aGVyKn0="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\alpha,\beta\in E\Rightarrow\alpha+\beta\in E \\
+k\in F,\alpha\in E\Rightarrow k\alpha\in E
+\end{gather*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span><strong>(1)必要性：</strong>因为<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的子空间，由子空间的定义，<span class="math inline">\(E\)</span>中的加法和纯量乘法就是<span class="math inline">\(X\)</span>中的加法和纯量乘法，由加法和纯量乘法的定义，<span class="math inline">\(E\)</span>对<span class="math inline">\(X\)</span>中的加法和纯量乘法封闭。</p>
+<p><strong>(2)充分性：</strong>由条件可知此时<span class="math inline">\(X\)</span>中的加法和纯量乘法可以成为<span class="math inline">\(E\)</span>中的加法和纯量乘法，只需证明<span class="math inline">\(E\)</span>中存在零元和负元。</p>
+<p>因为<span class="math inline">\(E\)</span>不是空集，所以存在<span class="math inline">\(\delta\in E\)</span>。因为<span class="math inline">\(\delta\in X\)</span>，所以由<a href="#prop-LinearSpace-60f16f8a" class="textbook-cross-reference" data-reference-key="prop:LinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 1.1.1(3)</a>可得<span class="math inline">\(0\delta=\mathbf{0}_X\in E\)</span>。对任意的<span class="math inline">\(\alpha\in E\)</span>，有<span class="math inline">\(\alpha\in X\)</span>，根据<span class="math inline">\(X\)</span>中的加法有<span class="math inline">\(\alpha+\mathbf{0}_X=\alpha\)</span>，因为<span class="math inline">\(X\)</span>上的加法限制在<span class="math inline">\(E\)</span>上就是<span class="math inline">\(E\)</span>的加法，于是<span class="math inline">\(\mathbf{0}_X\)</span>是<span class="math inline">\(E\)</span>中的零元，即<span class="math inline">\(E\)</span>中存在零元且就等于<span class="math inline">\(X\)</span>中的零元。</p>
+<p>任取<span class="math inline">\(\alpha\in E\)</span>。因为<span class="math inline">\(E\)</span>对纯量乘法封闭，所以<span class="math inline">\((-1)\alpha\in E\)</span>。由线性空间运算法则(5)(7)和<a href="#prop-LinearSpace-60f16f8a" class="textbook-cross-reference" data-reference-key="prop:LinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 1.1.1(3)</a>可得<span class="math inline">\(\alpha+(-1)\alpha=[1+(-1)]\alpha=0\alpha=\mathbf{0}_X=\mathbf{0}_E\)</span>，所以<span class="math inline">\((-1)\alpha\)</span>是<span class="math inline">\(\alpha\)</span>的负元。根据<a href="#prop-LinearSpace-60f16f8a" class="textbook-cross-reference" data-reference-key="prop:LinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.1" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 1.1.1(6)</a>进一步可知<span class="math inline">\(E\)</span>中元素的负元就是其在<span class="math inline">\(X\)</span>中的负元。&nbsp;◻</p>
+</div>
+<div id="definition-1-17" class="definition theorem-block env-definition">
+<p><strong>Definition 1.17</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(X_1, X_2, \dots, X_{n}\)</span>是<span class="math inline">\(X\)</span>的子空间。定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tpPTF9XntufVhfaT1cbGVmdFx7XHN1bV97aT0xfV57bn1cYWxwaGFfaTpcYWxwaGFfaVxpbiBYX2lccmlnaHRcfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{i=1}^{n}X_i=\left\{\sum_{i=1}^{n}\alpha_i:\alpha_i\in X_i\right\}
+\end{equation*}\]</span></p>
+</div>
+</section>
+<section id="id--f959aa7d" class="level4">
+<h4 class="anchored" data-anchor-id="id--f959aa7d"><span class="header-section-number">1.1.3.2</span> 张成的子空间</h4>
+<div id="definition-1-18" class="definition theorem-block env-definition">
+<p><strong>Definition 1.18</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\in X\)</span>，称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlXPVxsZWZ0XHtcc3VtX3tpPTF9XntufWtfaVxhbHBoYV9pOmtfaVxpbiBGXHJpZ2h0XH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+W=\left\{\sum_{i=1}^{n}k_i\alpha_i:k_i\in F\right\}
+\end{equation*}\]</span></p>
+<p>为向量组<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span><strong>张成的线性子空间</strong>，记作<span class="math inline">\(&lt;\alpha_1, \alpha_2, \dots, \alpha_{n}&gt;\)</span>。</p>
+</div>
+<div id="prop-SpanSubspace-5b082085" class="property theorem-block env-property">
+<p><strong>Property 1.1.5</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m},\beta_1, \beta_2, \dots, \beta_{n}\in X\)</span>，则：</p>
+<ol type="1">
+<li><p><span class="math inline">\(&lt;\alpha_1, \alpha_2, \dots, \alpha_{n}&gt;\)</span>是<span class="math inline">\(X\)</span>中包含<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>的最小的子空间；</p></li>
+<li><p><span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>的极大线性无关组是<span class="math inline">\(&lt;\alpha_1, \alpha_2, \dots, \alpha_{n}&gt;\)</span>的基；</p></li>
+<li><p><span class="math inline">\(\operatorname{dim}&lt;\alpha_1, \alpha_2, \dots, \alpha_{n}&gt;=\operatorname{rank}\{\alpha_1, \alpha_2, \dots, \alpha_{n}\}\)</span>；</p></li>
+<li><p>若<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基，则<span class="math inline">\(X=&lt;\alpha_1, \alpha_2, \dots, \alpha_{n}&gt;\)</span>；</p></li>
+<li><p><span class="math inline">\(&lt;\alpha_1, \alpha_2, \dots, \alpha_{n}&gt;=&lt;\beta_1, \beta_2, \dots, \beta_{m}&gt;\iff\{\alpha_1, \alpha_2, \dots, \alpha_{n}\}\cong\{\beta_1, \beta_2, \dots, \beta_{m}\}\)</span>；</p></li>
+<li><p><span class="math inline">\(&lt;\alpha_1, \alpha_2, \dots, \alpha_{m}&gt;+&lt;\beta_1, \beta_2, \dots, \beta_{n}&gt;=&lt;\alpha_1, \alpha_2, \dots, \alpha_{m},\beta_1, \beta_2, \dots, \beta_{n}&gt;\)</span>；</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由<a href="#theo-Subspace-e4ba2d14" class="textbook-cross-reference" data-reference-key="theo:Subspace" data-reference-kind="ref+label" data-reference-title="定理 1.5">定理 1.5</a>立即可得。</p>
+<p>(2)由定义即可得到。</p>
+<p>(3)由(2)直接得到。</p>
+<p>(4)由基的定义即可得到。</p>
+<p>(5)由(2)和定义即可得到。</p>
+<p>(6)由定义即可得到。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--238ef635" class="level4">
+<h4 class="anchored" data-anchor-id="id--238ef635"><span class="header-section-number">1.1.3.3</span> 子空间的性质</h4>
+<div id="prop-Subspace-fcfc4744" class="property theorem-block env-property">
+<p><strong>Property 1.1.6</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的任意一个子空间，则：</p>
+<ol type="1">
+<li><p><span class="math inline">\(E\)</span>中的零元是<span class="math inline">\(X\)</span>中的零元，<span class="math inline">\(E\)</span>中元素的负元是其在<span class="math inline">\(X\)</span>中的负元；</p></li>
+<li><p>若<span class="math inline">\(I\)</span>是一个指标集，对任意的<span class="math inline">\(i\in I\)</span>有<span class="math inline">\(X_i\)</span>是<span class="math inline">\(X\)</span>的子空间，则 <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXHVuZGVyc2V0e2lcaW4gSX17XG92ZXJzZXR7fXtcY2FwfX1YX2k9XHtcYWxwaGE6XGFscGhhXGluIFhfaSxcO1xmb3JhbGxcO2lcaW4gSVx9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \underset{i\in I}{\overset{}{\cap}}X_i=\{\alpha:\alpha\in X_i,\;\forall\;i\in I\}
+    \end{equation*}\]</span></p>
+<p>也是<span class="math inline">\(X\)</span>的子空间；</p></li>
+<li><p>若<span class="math inline">\(X_1, X_2, \dots, X_{n}\)</span>是<span class="math inline">\(X\)</span>的子空间，<span class="math inline">\(n\in\mathbb{N}^+\)</span>，则<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>也是<span class="math inline">\(X\)</span>的子空间；</p></li>
+<li><p>若<span class="math inline">\(X\)</span>是有限维的，则<span class="math inline">\(\dim(E)\leqslant\dim(X)\)</span>，等号成立当且仅当<span class="math inline">\(E=X\)</span>；</p></li>
+<li><p>若<span class="math inline">\(X_1,X_2\)</span>为<span class="math inline">\(X\)</span>的有限维子空间，则<span class="math inline">\(X_1\cap X_2,\;X_1+X_2\)</span>也是有限维的，并且有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGRpbShYXzEpK1xkaW0oWF8yKT1cZGltKFhfMStYXzIpK1xkaW0oWF8xXGNhcCBYXzIpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \dim(X_1)+\dim(X_2)=\dim(X_1+X_2)+\dim(X_1\cap X_2)
+    \end{equation*}\]</span></p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由<a href="#theo-Subspace-e4ba2d14" class="textbook-cross-reference" data-reference-key="theo:Subspace" data-reference-kind="ref+label" data-reference-title="定理 1.5">定理 1.5</a>的充分性证明即可得到。</p>
+<p>(2)任取<span class="math inline">\(\alpha,\beta\in\underset{i\in I}{\overset{}{\cap}}X_i\)</span>和<span class="math inline">\(k_1,k_2\in F\)</span>。对任意的<span class="math inline">\(i\in I\)</span>，因为<span class="math inline">\(X_i\)</span>是<span class="math inline">\(X\)</span>的子空间，<span class="math inline">\(\alpha,\beta\in X_i\)</span>，所以<span class="math inline">\(k_1\alpha+k_2\beta\in X_i\)</span>，于是<span class="math inline">\(k_1\alpha+k_2\beta\in\underset{i\in I}{\overset{}{\cap}}X_i\)</span>。由<a href="#theo-Subspace-e4ba2d14" class="textbook-cross-reference" data-reference-key="theo:Subspace" data-reference-kind="ref+label" data-reference-title="定理 1.5">定理 1.5</a>可知<span class="math inline">\(\underset{i\in I}{\overset{}{\cap}}X_i\)</span>是<span class="math inline">\(X\)</span>的子空间。</p>
+<p>(3)任取<span class="math inline">\(\alpha,\beta\in X_1+X_2+\cdots+X_n\)</span>和<span class="math inline">\(k_1,k_2\in F\)</span>，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGE9XGdhbW1hXzErXGdhbW1hXzIrXGNkb3RzK1xnYW1tYV9uLFxxdWFkCgkJXGJldGE9XGRlbHRhXzErXGRlbHRhXzIrXGNkb3RzK1xkZWx0YV9uClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha=\gamma_1+\gamma_2+\cdots+\gamma_n,\quad
+\beta=\delta_1+\delta_2+\cdots+\delta_n
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\gamma_i,\delta_i\in X_i,\;i=1,2,\dots,n\)</span>，于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzFcYWxwaGEra18yXGJldGE9XHN1bV97aT0xfV57bn0oa19pXGdhbW1hX2kra18yXGRlbHRhX2kpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1\alpha+k_2\beta=\sum_{i=1}^{n}(k_i\gamma_i+k_2\delta_i)
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(X_i\)</span>是<span class="math inline">\(X\)</span>的子空间，所以<span class="math inline">\(k_i\gamma_i+k_2\delta_i\in X_i,\;i=1,2,\dots,n\)</span>，于是<span class="math inline">\(k_1\alpha+k_2\beta\in X_1+X_2+\cdots+X_n\)</span>。由<a href="#theo-Subspace-e4ba2d14" class="textbook-cross-reference" data-reference-key="theo:Subspace" data-reference-kind="ref+label" data-reference-title="定理 1.5">定理 1.5</a>可得<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>是<span class="math inline">\(X\)</span>的子空间。</p>
+<p>(4)由<a href="#prop-nDimensionalLinearSpace-2bfb8ddd" class="textbook-cross-reference" data-reference-key="prop:nDimensionalLinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.4" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 1.1.4(5)</a>可得，<span class="math inline">\(E\)</span>的一组基可以扩充成<span class="math inline">\(X\)</span>的一组基，所以<span class="math inline">\(\dim(E)\leqslant\dim(X)\)</span>。当<span class="math inline">\(E=X\)</span>时，显然<span class="math inline">\(\dim(E)=\dim(X)\)</span>。当<span class="math inline">\(\dim(E)=\dim(X)\)</span>时，由<a href="#prop-nDimensionalLinearSpace-2bfb8ddd" class="textbook-cross-reference" data-reference-key="prop:nDimensionalLinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.4" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 1.1.4(2)</a>可知<span class="math inline">\(E\)</span>的一组基就是<span class="math inline">\(X\)</span>的一组基，所以<span class="math inline">\(X\)</span>中的任一向量可以由<span class="math inline">\(E\)</span>的基线性表出，于是<span class="math inline">\(X\subseteq E\)</span>，从而<span class="math inline">\(E=X\)</span>。</p>
+<p>(5)由(2)(4)可知<span class="math inline">\(X_1\cap X_2\)</span>是<span class="math inline">\(X\)</span>的有限维子空间（<span class="math inline">\(X_1\cap X_2\subseteq X_1\)</span>）。设<span class="math inline">\(X_1,X_2,X_1\cap X_2\)</span>的维数分别为<span class="math inline">\(n_1,n_2,m\)</span>。取<span class="math inline">\(X_1\cap X_2\)</span>的一组基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m}\)</span>，由(4)和<a href="#prop-nDimensionalLinearSpace-2bfb8ddd" class="textbook-cross-reference" data-reference-key="prop:nDimensionalLinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.4" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 1.1.4(5)</a>把它分别扩充为<span class="math inline">\(X_1\)</span>和<span class="math inline">\(X_2\)</span>的一组基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m},\beta_1, \beta_2, \dots, \beta_{n_1-m}\)</span>与<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m},\gamma_1, \gamma_2, \dots, \gamma_{n_2-m}\)</span>。由<a href="#prop-SpanSubspace-5b082085" class="textbook-cross-reference" data-reference-key="prop:SpanSubspace" data-reference-kind="ref+label" data-reference-title="性质 1.1.5" data-reference-items="4|6" data-reference-hint="请查看第 4、6 项">性质 1.1.5(4)(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlYXzErWF8yCgkJJj08XGFscGhhXzEsIFxhbHBoYV8yLCBcZG90cywgXGFscGhhX3ttfSxcYmV0YV8xLCBcYmV0YV8yLCBcZG90cywgXGJldGFfe25fMS1tfT4rPFxhbHBoYV8xLCBcYWxwaGFfMiwgXGRvdHMsIFxhbHBoYV97bX0sXGdhbW1hXzEsIFxnYW1tYV8yLCBcZG90cywgXGdhbW1hX3tuXzItbX0+IFxcCgkJJj08XGFscGhhXzEsIFxhbHBoYV8yLCBcZG90cywgXGFscGhhX3ttfSxcYmV0YV8xLCBcYmV0YV8yLCBcZG90cywgXGJldGFfe25fMS1tfSxcZ2FtbWFfMSwgXGdhbW1hXzIsIFxkb3RzLCBcZ2FtbWFfe25fMi1tfT4KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+X_1+X_2
+&amp;=&lt;\alpha_1, \alpha_2, \dots, \alpha_{m},\beta_1, \beta_2, \dots, \beta_{n_1-m}&gt;+&lt;\alpha_1, \alpha_2, \dots, \alpha_{m},\gamma_1, \gamma_2, \dots, \gamma_{n_2-m}&gt; \\
+&amp;=&lt;\alpha_1, \alpha_2, \dots, \alpha_{m},\beta_1, \beta_2, \dots, \beta_{n_1-m},\gamma_1, \gamma_2, \dots, \gamma_{n_2-m}&gt;
+\end{align*}\]</span></p>
+<p>根据<a href="#prop-SpanSubspace-5b082085" class="textbook-cross-reference" data-reference-key="prop:SpanSubspace" data-reference-kind="ref+label" data-reference-title="性质 1.1.5" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 1.1.5(3)</a>可得<span class="math inline">\(\operatorname{dim}(X_1+X_2)\leqslant n_1+n_2-m\)</span>，即<span class="math inline">\(X_1+X_2\)</span>是有限维的。</p>
+<p>设： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzFcYWxwaGFfMStcY2RvdHMra19tXGFscGhhX20rbF8xXGJldGFfMStcY2RvdHMrbF97bl8xLW19XGJldGFfe25fMS1tfStxXzFcZ2FtbWFfMStcY2RvdHMrcV97bl8yLW19XGdhbW1hX3tuXzItbX09XG1hdGhiZnswfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1\alpha_1+\cdots+k_m\alpha_m+l_1\beta_1+\cdots+l_{n_1-m}\beta_{n_1-m}+q_1\gamma_1+\cdots+q_{n_2-m}\gamma_{n_2-m}=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzFcYWxwaGFfMStcY2RvdHMra19tXGFscGhhX20rbF8xXGJldGFfMStcY2RvdHMrbF97bl8xLW19XGJldGFfe25fMS1tfT0tKHFfMVxnYW1tYV8xK1xjZG90cytxX3tuXzItbX1cZ2FtbWFfe25fMi1tfSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1\alpha_1+\cdots+k_m\alpha_m+l_1\beta_1+\cdots+l_{n_1-m}\beta_{n_1-m}=-(q_1\gamma_1+\cdots+q_{n_2-m}\gamma_{n_2-m})
+\end{equation*}\]</span></p>
+<p>左边属于<span class="math inline">\(X_1\)</span>，右边属于<span class="math inline">\(X_2\)</span>，所以它们属于<span class="math inline">\(X_1\cap X_2\)</span>。于是右边的向量也可以由<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m}\)</span>线性表出，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkocV8xXGdhbW1hXzErXGNkb3RzK3Ffe25fMi1tfVxnYW1tYV97bl8yLW19KT1wXzFcYWxwaGFfMStcY2RvdHMrcF9tXGFscGhhX20KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+(q_1\gamma_1+\cdots+q_{n_2-m}\gamma_{n_2-m})=p_1\alpha_1+\cdots+p_m\alpha_m
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m},\gamma_1, \gamma_2, \dots, \gamma_{n_2-m}\)</span>是<span class="math inline">\(X_2\)</span>的一组基，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlxXzE9cV8yPVxjZG90cz1xX3tuXzItbX09cF8xPXBfMj1cY2RvdHM9cF9tPTAKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+q_1=q_2=\cdots=q_{n_2-m}=p_1=p_2=\cdots=p_m=0
+\end{equation*}\]</span></p>
+<p>又因为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m},\beta_1, \beta_2, \dots, \beta_{n_1-m}\)</span>是<span class="math inline">\(X_1\)</span>的一组基，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlrXzE9a18yPVxjZG90cz1rX209bF8xPWxfMj1cY2RvdHM9bF97bl8xLW19PTAKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+k_1=k_2=\cdots=k_m=l_1=l_2=\cdots=l_{n_1-m}=0
+\end{equation*}\]</span></p>
+<p>于是<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m},\beta_1, \beta_2, \dots, \beta_{n_1-m},\gamma_1, \gamma_2, \dots, \gamma_{n_2-m}\)</span>线性无关。由基的定义，它们是<span class="math inline">\(X_1+X_2\)</span>的一组基，于是有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGRpbShYXzErWF8yKQoJCT1tK25fMS1tK25fMi1tIFxcCgkJPSZcZGltKFhfMVxjYXAgWF8yKStcZGltKFhfMSktXGRpbShYXzFcY2FwIFhfMikrXGRpbShYXzIpLVxkaW0oWF8xXGNhcCBYXzIpIFxcCgkJPSZcZGltKFhfMSkrXGRpbShYXzIpLVxkaW0oWF8xXGNhcCBYXzIpClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\dim(X_1+X_2)
+=m+n_1-m+n_2-m \\
+=&amp;\dim(X_1\cap X_2)+\dim(X_1)-\dim(X_1\cap X_2)+\dim(X_2)-\dim(X_1\cap X_2) \\
+=&amp;\dim(X_1)+\dim(X_2)-\dim(X_1\cap X_2)
+\end{align*}\]</span></p>
+<p>即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZGltKFhfMSkrXGRpbShYXzIpPVxkaW0oWF8xK1hfMikrXGRpbShYXzFcY2FwIFhfMikKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\dim(X_1)+\dim(X_2)=\dim(X_1+X_2)+\dim(X_1\cap X_2)
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+</section>
+<section id="id--93b87f1b" class="level4">
+<h4 class="anchored" data-anchor-id="id--93b87f1b"><span class="header-section-number">1.1.3.4</span> 子空间的直和</h4>
+<div id="definition-1-19" class="definition theorem-block env-definition">
+<p><strong>Definition 1.19</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间，<span class="math inline">\(X_1, X_2, \dots, X_{n}\)</span>是<span class="math inline">\(X\)</span>的子空间。如果<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>中的每个向量<span class="math inline">\(\alpha\)</span>都能唯一地表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGE9XHN1bV97aT0xfV57bn1cYWxwaGFfaSxcO1xhbHBoYV9pXGluIFhfaQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha=\sum_{i=1}^{n}\alpha_i,\;\alpha_i\in X_i
+\end{equation*}\]</span></p>
+<p>则称和<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>为<a href="../chapters/glossary-d.html#term-DirectSum" class="term" title="direct sum">直和<span class="term-english">（direct sum）</span></a>，记为<span class="math inline">\(X_1\oplus X_2\oplus\cdots\oplus X_n\)</span>，也可以写作<span class="math inline">\(\oplus_{i=1}^nX_i\)</span>。若<span class="math inline">\(X=X_1\oplus X_2\)</span>，则称<span class="math inline">\(X_2\)</span>为<span class="math inline">\(X_1\)</span>的<a href="../chapters/glossary-c.html#term-webscope-0a95227ff8-Complement" class="term" title="complement">补空间<span class="term-english">（complement）</span></a>。</p>
+</div>
+<div id="theo-DirectSum-61fb3a25" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 1.6</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间，<span class="math inline">\(X_1, X_2, \dots, X_{n}\)</span>是<span class="math inline">\(X\)</span>的有限维子空间，则下列命题等价：</p>
+<ol type="1">
+<li><p>和<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>是直和；</p></li>
+<li><p>和<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>中零向量的表示方法唯一；</p></li>
+<li><p><span class="math inline">\(X_i\cap\left(\sum\limits_{j\ne i}X_j\right)=\mathbf{0},\;i,j=1,2,\dots,n\)</span>；</p></li>
+<li><p><span class="math inline">\(\dim(X_1+X_2+\cdots+X_n)=\dim(X_1)+\dim(X_2)+\cdots+\dim(X_n)\)</span>；</p></li>
+<li><p><span class="math inline">\(X_i,\;i=1,2,\dots,n\)</span>的基合起来是和<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>的一组基。</p></li>
+</ol>
+<p>前三条在<span class="math inline">\(X_1, X_2, \dots, X_{n}\)</span>是无限维子空间时也成立。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span><span class="math inline">\(1\Rightarrow2\)</span>：由直和的定义是显然的。</p>
+<p><span class="math inline">\(2\Rightarrow3\)</span>：任取<span class="math inline">\(\alpha\in X_i\cap\left(\sum\limits_{j\ne i}X_j\right)\)</span>。因为<span class="math inline">\(\alpha\in X_i\)</span>，<span class="math inline">\(X_i\)</span>是一个子空间，所以<span class="math inline">\(-\alpha\in X_i\)</span>。因为<span class="math inline">\(\alpha\in\left(\sum\limits_{j\ne i}X_j\right)\)</span>，所以<span class="math inline">\(\alpha\)</span>可表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGE9XHN1bV97alxuZSBpfVxhbHBoYV9qLFw7aj0xLDIsXGRvdHMsaS0xLGkrMSxcZG90cyBuClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha=\sum_{j\ne i}\alpha_j,\;j=1,2,\dots,i-1,i+1,\dots n
+\end{equation*}\]</span></p>
+<p>于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbWF0aGJmezB9PVxhbHBoYSsoLVxhbHBoYSk9LVxhbHBoYStcc3VtX3tqXG5lIGl9XGFscGhhX2oKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathbf{0}=\alpha+(-\alpha)=-\alpha+\sum_{j\ne i}\alpha_j
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(\mathbf{0}=\mathbf{0}+\mathbf{0}+\cdots+\mathbf{0}\)</span>，所以<span class="math inline">\(-\alpha=\mathbf{0}\)</span>，<span class="math inline">\(\alpha=\mathbf{0}\)</span>。由<span class="math inline">\(\alpha\)</span>的任意性，<span class="math inline">\(X_i\cap\left(\sum\limits_{j\ne i}X_j\right)=\mathbf{0},\;i,j=1,2,\dots,n\)</span>。</p>
+<p><span class="math inline">\(3\Rightarrow1\)</span>：假设和<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>不是直和，则存在<span class="math inline">\(\alpha\in X_1+X_2+\cdots+X_n\)</span>有两种表示方式，设： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGE9XHN1bV97aT0xfV57bn1cYWxwaGFfaT1cc3VtX3tpPTF9XntufVxiZXRhX2ksXHF1YWQKCQlcYWxwaGFfaSxcYmV0YV9pXGluIFhfaSxcO1xhbHBoYV9pXG5lXGJldGFfaQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha=\sum_{i=1}^{n}\alpha_i=\sum_{i=1}^{n}\beta_i,\quad
+\alpha_i,\beta_i\in X_i,\;\alpha_i\ne\beta_i
+\end{equation*}\]</span></p>
+<p>则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGFfaS1cYmV0YV9pPVxzdW1fe2pcbmUgaX0oXGJldGFfai1cYWxwaGFfaiksXHF1YWQgaSxqPTEsMixcZG90cyxuClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha_i-\beta_i=\sum_{j\ne i}(\beta_j-\alpha_j),\quad i,j=1,2,\dots,n
+\end{equation*}\]</span></p>
+<p>注意到左边属于<span class="math inline">\(X_i\)</span>，右边属于<span class="math inline">\(\sum\limits_{j\ne i}X_j\)</span>，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGFfaS1cYmV0YV9pXGluIFhfaVxjYXBcbGVmdChcc3VtXGxpbWl0c197alxuZSBpfVhfalxyaWdodCk9XG1hdGhiZnswfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha_i-\beta_i\in X_i\cap\left(\sum\limits_{j\ne i}X_j\right)=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>于是<span class="math inline">\(\alpha_i=\beta_i\)</span>，矛盾，因此和<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>是直和。</p>
+<p><span class="math inline">\(1\Rightarrow4\)</span>：因为和<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>是直和，由(3)可得<span class="math inline">\(X_i\cap\left(\sum\limits_{j\ne i}X_j\right)=\mathbf{0},\;i,j=1,2,\dots,n\)</span>。由<a href="#prop-Subspace-fcfc4744" class="textbook-cross-reference" data-reference-key="prop:Subspace" data-reference-kind="ref+label" data-reference-title="性质 1.1.6" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 1.1.6(5)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcZGltXGxlZnQoXHN1bV97aT0xfV57bn1YX2lccmlnaHQpCgkJJj1cZGltXGxlZnQoWF8xK1xzdW1fe2k9Mn1ee259WF9pXHJpZ2h0KQoJCT1cZGltKFhfMSkrXGRpbVxsZWZ0KFxzdW1fe2k9Mn1ee259WF9pXHJpZ2h0KS1cZGltXGxlZnQoWF8xXGNhcFxzdW1fe2k9Mn1ee259WF9pXHJpZ2h0KSBcXAoJCSY9XGRpbShYXzEpK1xkaW1cbGVmdChcc3VtX3tpPTJ9XntufVhfaVxyaWdodCkKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+\dim\left(\sum_{i=1}^{n}X_i\right)
+&amp;=\dim\left(X_1+\sum_{i=2}^{n}X_i\right)
+=\dim(X_1)+\dim\left(\sum_{i=2}^{n}X_i\right)-\dim\left(X_1\cap\sum_{i=2}^{n}X_i\right) \\
+&amp;=\dim(X_1)+\dim\left(\sum_{i=2}^{n}X_i\right)
+\end{align*}\]</span></p>
+<p>注意到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlYXzJcY2FwXHN1bV97aT0zfV57bn1YX2lcc3Vic2V0ZXEgWF8yXGNhcFxsZWZ0KFhfMStcc3VtX3tpPTN9XntufVhfaVxyaWdodCk9XG1hdGhiZnswfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+X_2\cap\sum_{i=3}^{n}X_i\subseteq X_2\cap\left(X_1+\sum_{i=3}^{n}X_i\right)=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZGltXGxlZnQoXHN1bV97aT0yfV57bn1YX2lccmlnaHQpCgkJPVxkaW0oWF8yKStcZGltXGxlZnQoXHN1bV97aT0zfV57bn1YX2lccmlnaHQpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\dim\left(\sum_{i=2}^{n}X_i\right)
+=\dim(X_2)+\dim\left(\sum_{i=3}^{n}X_i\right)
+\end{equation*}\]</span></p>
+<p>递推可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZGltKFhfMStYXzIrXGNkb3RzK1hfbik9XGRpbShYXzEpK1xkaW0oWF8yKStcY2RvdHMrXGRpbShYX24pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\dim(X_1+X_2+\cdots+X_n)=\dim(X_1)+\dim(X_2)+\cdots+\dim(X_n)
+\end{equation*}\]</span></p>
+<p><span class="math inline">\(4\Rightarrow5\)</span>：在<span class="math inline">\(X_i\)</span>中取一组基<span class="math inline">\(\alpha_{i1},\alpha_{i2},\dots,\alpha_{ir_i},\;i=1,2,\dots,n\)</span>，由<a href="#prop-SpanSubspace-5b082085" class="textbook-cross-reference" data-reference-key="prop:SpanSubspace" data-reference-kind="ref+label" data-reference-title="性质 1.1.5" data-reference-items="4|6" data-reference-hint="请查看第 4、6 项">性质 1.1.5(4)(6)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcc3VtX3tpPTF9XntufVhfaQoJCSY9PFxhbHBoYV97MTF9LFxhbHBoYV97MTJ9LFxkb3RzLFxhbHBoYV97MXJfMX0+KzxcYWxwaGFfezIxfSxcYWxwaGFfezIyfSxcZG90cyxcYWxwaGFfezJyXzJ9PitcY2RvdHMrPFxhbHBoYV97bjF9LFxhbHBoYV97bjJ9LFxkb3RzLFxhbHBoYV97bnJfbn0+IFxcCgkJJj08XGFscGhhX3sxMX0sXGFscGhhX3sxMn0sXGRvdHMsXGFscGhhX3sxcl8xfSxcYWxwaGFfezIxfSxcYWxwaGFfezIyfSxcZG90cyxcYWxwaGFfezJyXzJ9LFxkb3RzLFxhbHBoYV97bjF9LFxhbHBoYV97bjJ9LFxkb3RzLFxhbHBoYV97bnJfbn0+ClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+\sum_{i=1}^{n}X_i
+&amp;=&lt;\alpha_{11},\alpha_{12},\dots,\alpha_{1r_1}&gt;+&lt;\alpha_{21},\alpha_{22},\dots,\alpha_{2r_2}&gt;+\cdots+&lt;\alpha_{n1},\alpha_{n2},\dots,\alpha_{nr_n}&gt; \\
+&amp;=&lt;\alpha_{11},\alpha_{12},\dots,\alpha_{1r_1},\alpha_{21},\alpha_{22},\dots,\alpha_{2r_2},\dots,\alpha_{n1},\alpha_{n2},\dots,\alpha_{nr_n}&gt;
+\end{align*}\]</span></p>
+<p>因为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZGltKFhfMStYXzIrXGNkb3RzK1hfbik9XGRpbShYXzEpK1xkaW0oWF8yKStcY2RvdHMrXGRpbShYX24pPVxzdW1fe2k9MX1ee259cl9pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\dim(X_1+X_2+\cdots+X_n)=\dim(X_1)+\dim(X_2)+\cdots+\dim(X_n)=\sum_{i=1}^{n}r_i
+\end{equation*}\]</span></p>
+<p>由<a href="#prop-nDimensionalLinearSpace-2bfb8ddd" class="textbook-cross-reference" data-reference-key="prop:nDimensionalLinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.4" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 1.1.4(4)</a>可知<span class="math inline">\(\alpha_{ij},\;i=1,2,\dots,n,\;j=1,2,\dots,r_i\)</span>是<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>的一组基，即<span class="math inline">\(X_i,\;i=1,2,\dots,n\)</span>的基合起来是和<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>的一组基。</p>
+<p><span class="math inline">\(5\Rightarrow1\)</span>：在<span class="math inline">\(X_i\)</span>中取一组基<span class="math inline">\(\alpha_{i1},\alpha_{i2},\dots,\alpha_{ir_i},\;i=1,2,\dots,n\)</span>，则<span class="math inline">\(\alpha_{ij},\;i=1,2,\dots,n,\;j=1,2,\dots,r_i\)</span>是<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>的一组基。设: <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbWF0aGJmezB9PVxhbHBoYV8xK1xhbHBoYV8yK1xjZG90cytcYWxwaGFfbixcO1xhbHBoYV9pXGluIFhfaQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathbf{0}=\alpha_1+\alpha_2+\cdots+\alpha_n,\;\alpha_i\in X_i
+\end{equation*}\]</span></p>
+<p>则有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGFfMStcYWxwaGFfMitcY2RvdHMrXGFscGhhX249XHN1bV97aT0xfV57bn1cc3VtX3tqPTF9XntyX2l9a197aWp9XGFscGhhX3tpan09XG1hdGhiZnswfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha_1+\alpha_2+\cdots+\alpha_n=\sum_{i=1}^{n}\sum_{j=1}^{r_i}k_{ij}\alpha_{ij}=\mathbf{0}
+\end{equation*}\]</span></p>
+<p><span class="math inline">\(k_{ij}\in F\)</span>。因为<span class="math inline">\(\alpha_{ij},\;i=1,2,\dots,n,\;j=1,2,\dots,r_i\)</span>是<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>的一组基，所以<span class="math inline">\(k_{ij}=0,\;i=1,2,\dots,n,\;j=1,2,\dots,r_i\)</span>，于是<span class="math inline">\(\alpha_i=\mathbf{0}\)</span>，即和<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>中零向量的表示方法唯一，由(2)可得和<span class="math inline">\(X_1+X_2+\cdots+X_n\)</span>是直和。&nbsp;◻</p>
+</div>
+<div id="theo-ExistenceOfComplement-b10276a8" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 1.7</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的线性空间，则<span class="math inline">\(X\)</span>的任一子空间<span class="math inline">\(E\)</span>都有补空间。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span><strong>(1)<span class="math inline">\(\;\dim(X)=n&lt;+\infty\)</span>：</strong>根据<a href="#prop-Subspace-fcfc4744" class="textbook-cross-reference" data-reference-key="prop:Subspace" data-reference-kind="ref+label" data-reference-title="性质 1.1.6" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 1.1.6(4)</a>，取<span class="math inline">\(E\)</span>的一组基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m}\)</span>，把它扩充为<span class="math inline">\(X\)</span>的一组基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m},\beta_1, \beta_2, \dots, \beta_{n-m}\)</span>，由<a href="#prop-SpanSubspace-5b082085" class="textbook-cross-reference" data-reference-key="prop:SpanSubspace" data-reference-kind="ref+label" data-reference-title="性质 1.1.5" data-reference-items="4|6" data-reference-hint="请查看第 4、6 项">性质 1.1.5(4)(6)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlYCgkJJj08XGFscGhhXzEsIFxhbHBoYV8yLCBcZG90cywgXGFscGhhX3ttfSxcYmV0YV8xLCBcYmV0YV8yLCBcZG90cywgXGJldGFfe24tbX0+IFxcCgkJJj08XGFscGhhXzEsIFxhbHBoYV8yLCBcZG90cywgXGFscGhhX3ttfT4rPFxiZXRhXzEsIFxiZXRhXzIsIFxkb3RzLCBcYmV0YV97bi1tfT49RStXClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+X
+&amp;=&lt;\alpha_1, \alpha_2, \dots, \alpha_{m},\beta_1, \beta_2, \dots, \beta_{n-m}&gt; \\
+&amp;=&lt;\alpha_1, \alpha_2, \dots, \alpha_{m}&gt;+&lt;\beta_1, \beta_2, \dots, \beta_{n-m}&gt;=E+W
+\end{align*}\]</span></p>
+<p>其中<span class="math inline">\(W=&lt;\beta_1, \beta_2, \dots, \beta_{n-m}&gt;\)</span>。因为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m},\beta_1, \beta_2, \dots, \beta_{n-m}\)</span>线性无关，由<a href="#prop-LinearlyDependent-0205c98a" class="textbook-cross-reference" data-reference-key="prop:LinearlyDependent" data-reference-kind="ref+label" data-reference-title="性质 1.1.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 1.1.2(1)</a>可知<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n-m}\)</span>线性无关，所以<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n-m}\)</span>是<span class="math inline">\(W\)</span>的一组基。于是<span class="math inline">\(E\)</span>的一组基和<span class="math inline">\(W\)</span>的一组基合起来就是<span class="math inline">\(X\)</span>的一组基。由<a href="#theo-DirectSum-61fb3a25" class="textbook-cross-reference" data-reference-key="theo:DirectSum" data-reference-kind="ref+label" data-reference-title="定理 1.6" data-reference-items="5" data-reference-hint="请查看第 5 项">定理 1.6(5)</a>可知<span class="math inline">\(X=E\oplus W\)</span>，于是<span class="math inline">\(W\)</span>是<span class="math inline">\(E\)</span>的补空间。</p>
+<p><strong>(2)<span class="math inline">\(\;\dim(X)=+\infty\)</span>：</strong> 考虑商空间<span class="math inline">\(X/E\)</span>，根据<a href="#theo-ExistenceOfBasis-368cfcc3" class="textbook-cross-reference" data-reference-key="theo:ExistenceOfBasis" data-reference-kind="ref+label" data-reference-title="定理 1.1">定理 1.1</a>，设其一组基为<span class="math inline">\(\alpha_i+E,\;i\in I\)</span>，其中<span class="math inline">\(I\)</span>是一个指标集。由<a href="#prop-CanonicalMap-8de949dc" class="textbook-cross-reference" data-reference-key="prop:CanonicalMap" data-reference-kind="ref+label" data-reference-title="性质 1.1.8" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 1.1.8(4)</a>可知<span class="math inline">\(\alpha_i,\;i\in I\)</span>线性无关。令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlXPVxsZWZ0XHtcc3VtX3tpPTF9XntufWtfaVxhbHBoYV97aX06a19pXGluIEYsXDtuXGluXG1hdGhiYntOfV4rXHJpZ2h0XH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+W=\left\{\sum_{i=1}^{n}k_i\alpha_{i}:k_i\in F,\;n\in\mathbb{N}^+\right\}
+\end{equation*}\]</span></p>
+<p>显然<span class="math inline">\(\alpha_i,\;i\in I\)</span>是<span class="math inline">\(W\)</span>的一组基。下面证明<span class="math inline">\(W\)</span>是<span class="math inline">\(E\)</span>的一个补空间。</p>
+<p>任取<span class="math inline">\(\alpha\in X\)</span>，因为<span class="math inline">\(\alpha_i+E,\;i\in I\)</span>是<span class="math inline">\(X/E\)</span>的一组基，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGErRT1cc3VtX3tpPTF9XnttfWxfaVxhbHBoYV97aX0rRSxcO2xfalxpbiBGClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha+E=\sum_{i=1}^{m}l_i\alpha_{i}+E,\;l_j\in F
+\end{equation*}\]</span></p>
+<p>即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGEtXHN1bV97aT0xfV57bX1sX2lcYWxwaGFfe2l9XGluIEUKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha-\sum_{i=1}^{m}l_i\alpha_{i}\in E
+\end{equation*}\]</span></p>
+<p>于是<span class="math inline">\(\alpha\)</span>可以表示为<span class="math inline">\(E\)</span>和<span class="math inline">\(W\)</span>中两个元素的和。由<span class="math inline">\(\alpha\)</span>的任意性，<span class="math inline">\(X=E+W\)</span>。</p>
+<p>任取<span class="math inline">\(\beta\in W\cap E\)</span>，因为<span class="math inline">\(\beta\in W\)</span>，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmV0YT1cc3VtX3tpPTF9Xnt0fXBfaWFfe2l9LFw7cF9pXGluIEYKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\beta=\sum_{i=1}^{t}p_ia_{i},\;p_i\in F
+\end{equation*}\]</span></p>
+<p>又因为<span class="math inline">\(\beta\in E\)</span>，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlFPVxiZXRhK0U9XHN1bV97aT0xfV57dH1wX2lhX3tyX2l9K0U9XHN1bV97aT0xfV57dH1wX2koYV97aX0rRSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+E=\beta+E=\sum_{i=1}^{t}p_ia_{r_i}+E=\sum_{i=1}^{t}p_i(a_{i}+E)
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(\alpha_i+E,\;i\in I\)</span>线性无关，所以<span class="math inline">\(p_i=0,\;i=1,2,\dots,t\)</span>（<span class="math inline">\(E\)</span>是<span class="math inline">\(X/E\)</span>的零元），于是<span class="math inline">\(\beta=\mathbf{0}\)</span>。由<a href="#theo-DirectSum-61fb3a25" class="textbook-cross-reference" data-reference-key="theo:DirectSum" data-reference-kind="ref+label" data-reference-title="定理 1.6" data-reference-items="3" data-reference-hint="请查看第 3 项">定理 1.6(3)</a>可知<span class="math inline">\(X=E\oplus W\)</span>，<span class="math inline">\(W\)</span>是<span class="math inline">\(E\)</span>的补空间。</p>
+<p>综上，<span class="math inline">\(X\)</span>的任一子空间<span class="math inline">\(E\)</span>都有补空间。&nbsp;◻</p>
+</div>
+</section>
+</section>
+<section id="id--b1f5692b" class="level3">
+<h3 class="anchored" data-anchor-id="id--b1f5692b"><span class="header-section-number">1.1.4</span> 线性空间的同构</h3>
+<div id="definition-1-20" class="definition theorem-block env-definition">
+<p><strong>Definition 1.20</strong>. 设<span class="math inline">\(X,Y\)</span>为域<span class="math inline">\(F\)</span>上的线性空间。如果存在<span class="math inline">\(X\)</span>到<span class="math inline">\(Y\)</span>的一个双射<span class="math inline">\(\sigma\)</span>，使得对于任意的<span class="math inline">\(\alpha,\beta\in X,\;k_1,k_2\in F\)</span>，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc2lnbWEoa18xXGFscGhhK2tfMlxiZXRhKT1rXzFcc2lnbWEoXGFscGhhKStrXzJcc2lnbWEoXGJldGEpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sigma(k_1\alpha+k_2\beta)=k_1\sigma(\alpha)+k_2\sigma(\beta)
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(\sigma\)</span>是<span class="math inline">\(X\)</span>到<span class="math inline">\(Y\)</span>的一个<a href="../chapters/glossary-i.html#term-Isomorphism" class="term" title="isomorphism">同构映射<span class="term-english">（isomorphism）</span></a>，此时称<span class="math inline">\(X\)</span>与<span class="math inline">\(Y\)</span><a href="../chapters/glossary-i.html#term-Isomorphic" class="term" title="isomorphic">同构<span class="term-english">（isomorphic）</span></a>，记作<span class="math inline">\(X\cong Y\)</span>。</p>
+</div>
+<div id="prop-IsomorphicOfLinearSpace-86b98faf" class="property theorem-block env-property">
+<p><strong>Property 1.1.7</strong>. 设<span class="math inline">\(X,Y\)</span>为域<span class="math inline">\(F\)</span>上的线性空间，且<span class="math inline">\(X,Y\)</span>同构，<span class="math inline">\(\sigma\)</span>是<span class="math inline">\(X\)</span>到<span class="math inline">\(Y\)</span>的同构映射，则：</p>
+<ol type="1">
+<li><p><span class="math inline">\(\sigma(\mathbf{0}_X)=\mathbf{0}_Y\)</span>；</p></li>
+<li><p>对于任意的<span class="math inline">\(\alpha\in X\)</span>，有<span class="math inline">\(\sigma(-\alpha)=-\sigma(\alpha)\)</span>；</p></li>
+<li><p><span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\in X\)</span>线性相关当且仅当<span class="math inline">\(\sigma(\alpha_1),\sigma(\alpha_2),\dots,\sigma(\alpha_n)\)</span>线性相关；</p></li>
+<li><p>如果<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基，则<span class="math inline">\(\sigma(\alpha_1),\sigma(\alpha_2),\dots,\sigma(\alpha_n)\)</span>是<span class="math inline">\(Y\)</span>的一组基；</p></li>
+<li><p>若<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基，则<span class="math inline">\(\alpha\in X\)</span>在基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>下的坐标和<span class="math inline">\(\sigma(\alpha)\in Y\)</span>在基<span class="math inline">\(\sigma(\alpha_1),\sigma(\alpha_2),\dots,\sigma(\alpha_n)\)</span>下的坐标相同。</p></li>
+<li><p>若<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的一个子空间，则<span class="math inline">\(\sigma(E)\)</span>是<span class="math inline">\(Y\)</span>的一个子空间。若<span class="math inline">\(\dim(E)=n&lt;+\infty\)</span>，则<span class="math inline">\(\dim \sigma(E)=n\)</span>；</p></li>
+<li><p>线性空间的同构是一个等价关系，其等价类被称为同构类。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)任取<span class="math inline">\(\alpha\in X\)</span>，由<a href="#prop-LinearSpace-60f16f8a" class="textbook-cross-reference" data-reference-key="prop:LinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 1.1.1(3)</a>和同构映射的定义可得<span class="math inline">\(\sigma(\mathbf{0}_X)=\sigma(0\alpha)=0\sigma(\alpha)=\mathbf{0}_Y\)</span>。</p>
+<p>(2)由<a href="#prop-LinearSpace-60f16f8a" class="textbook-cross-reference" data-reference-key="prop:LinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.1" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 1.1.1(6)</a>可知<span class="math inline">\(\sigma(-\alpha)=\sigma[(-1)\alpha]=(-1)\sigma(\alpha)=-\sigma(\alpha)\)</span>。</p>
+<p>(3)设： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tpPTF9XntufWtfaVxhbHBoYV9pPVxtYXRoYmZ7MH1fWCxcO2tfaVxpbiBGClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{i=1}^{n}k_i\alpha_i=\mathbf{0}_X,\;k_i\in F
+\end{equation*}\]</span></p>
+<p>由(1)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tpPTF9XntufWtfaVxzaWdtYShcYWxwaGFfaSk9XHNpZ21hKFxtYXRoYmZ7MH1fWCk9XG1hdGhiZnswfV9ZClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{i=1}^{n}k_i\sigma(\alpha_i)=\sigma(\mathbf{0}_X)=\mathbf{0}_Y
+\end{equation*}\]</span></p>
+<p>若<span class="math inline">\(k_i\)</span>不全为<span class="math inline">\(0\)</span>，即<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>或<span class="math inline">\(\sigma(\alpha_1),\sigma(\alpha_2),\dots,\sigma(\alpha_n)\)</span>线性相关，此时另一个也线性相关。</p>
+<p>(4)由(3)可得<span class="math inline">\(\sigma(\alpha_1),\sigma(\alpha_2),\dots,\sigma(\alpha_n)\)</span>线性无关。任取<span class="math inline">\(\beta\in Y\)</span>，因为<span class="math inline">\(\sigma\)</span>是一个满射，则存在<span class="math inline">\(\alpha\in X\)</span>使得<span class="math inline">\(\sigma(\alpha)=\beta\)</span>。因为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基，所以存在<span class="math inline">\(k_1, k_2, \dots, k_{n}\in F\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYWxwaGE9XHN1bV97aT0xfV57bn1rX2lcYWxwaGFfaQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\alpha=\sum_{i=1}^{n}k_i\alpha_i
+\end{equation*}\]</span></p>
+<p>由(3)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmV0YT1cc2lnbWEoXGFscGhhKT1cc2lnbWFcbGVmdChcc3VtX3tpPTF9XntufWtfaVxhbHBoYV9pXHJpZ2h0KT1cc3VtX3tpPTF9XntufWtfaVxzaWdtYShcYWxwaGFfaSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\beta=\sigma(\alpha)=\sigma\left(\sum_{i=1}^{n}k_i\alpha_i\right)=\sum_{i=1}^{n}k_i\sigma(\alpha_i)
+\end{equation*}\]</span></p>
+<p>于是<span class="math inline">\(\beta\)</span>可由<span class="math inline">\(\sigma(\alpha_i),\;i=1,2,\dots,n\)</span>线性表出。由<span class="math inline">\(\beta\)</span>的任意性，<span class="math inline">\(\sigma(\alpha_i),\;i=1,2,\dots,n\)</span>是<span class="math inline">\(Y\)</span>的一组基。</p>
+<p>(5)由定义和(4)直接得到。</p>
+<p>(6)任取<span class="math inline">\(\alpha,\beta\in\sigma(E),\;k_1,k_2\in F\)</span>，考虑<span class="math inline">\(k_1\alpha+k_2\beta\)</span>。因为<span class="math inline">\(\sigma\)</span>是<span class="math inline">\(X\)</span>到<span class="math inline">\(Y\)</span>的一个双射，所以对于<span class="math inline">\(\alpha,\beta\)</span>，存在<span class="math inline">\(a,b\in X\)</span>满足<span class="math inline">\(\sigma(a)=\alpha,\;\sigma(b)=\beta\)</span>。因为<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的一个子空间，所以<span class="math inline">\(k_1a+k_2b\in E\)</span>，于是<span class="math inline">\(\sigma(k_1a+k_2b)=k_1\alpha+k_2\beta\in\sigma(E)\)</span>，由<a href="#theo-Subspace-e4ba2d14" class="textbook-cross-reference" data-reference-key="theo:Subspace" data-reference-kind="ref+label" data-reference-title="定理 1.5">定理 1.5</a>可知<span class="math inline">\(\sigma(E)\)</span>是<span class="math inline">\(Y\)</span>的一个子空间。由(4)可直接得到有限维情况下<span class="math inline">\(E\)</span>与<span class="math inline">\(\sigma(E)\)</span>之间的维数关系。</p>
+<p>(7)反身性由恒等映射保证，对称性由双射保证，传递性由复合映射可直接得到。&nbsp;◻</p>
+</div>
+<div id="theo-IsomorphicDim-0dccb800" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 1.8</strong>. 设<span class="math inline">\(X,Y\)</span>为域<span class="math inline">\(F\)</span>上的有限维线性空间，则<span class="math inline">\(X\)</span>与<span class="math inline">\(Y\)</span>同构的充分必要条件为它们的维数相同，于是维数是有限维线性空间同构类的完全不变量。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span><strong>(1)必要性：</strong>由<a href="#prop-IsomorphicOfLinearSpace-86b98faf" class="textbook-cross-reference" data-reference-key="prop:IsomorphicOfLinearSpace" data-reference-kind="ref+label" data-reference-title="性质 1.1.7" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 1.1.7(4)</a>直接得到。</p>
+<p><strong>(2)充分性：</strong>设二者维数都是<span class="math inline">\(n\)</span>，取<span class="math inline">\(X\)</span>的一组基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>和<span class="math inline">\(Y\)</span>的一组基<span class="math inline">\(\beta_1, \beta_2, \dots, \beta_{n}\)</span>。令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc2lnbWE6XHN1bV97aT0xfV57bn1rX2lcYWxwaGFfaVxsb25ncmlnaHRhcnJvd1xzdW1fe2k9MX1ee259a19pXGJldGFfaQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sigma:\sum_{i=1}^{n}k_i\alpha_i\longrightarrow\sum_{i=1}^{n}k_i\beta_i
+\end{equation*}\]</span></p>
+<p>显然它是一个线性映射，由<a href="#prop-LinearlyDependent-0205c98a" class="textbook-cross-reference" data-reference-key="prop:LinearlyDependent" data-reference-kind="ref+label" data-reference-title="性质 1.1.2" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 1.1.2(4)</a>和基的定义可知它是一个双射，于是<span class="math inline">\(X\)</span>与<span class="math inline">\(Y\)</span>同构。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--4c07bfa9" class="level3">
+<h3 class="anchored" data-anchor-id="id--4c07bfa9"><span class="header-section-number">1.1.5</span> 商空间</h3>
+<section id="id--53d96eae" class="level4">
+<h4 class="anchored" data-anchor-id="id--53d96eae"><span class="header-section-number">1.1.5.1</span> 商空间的定义</h4>
+<div id="theo-QuotientRelationship-2c972b12" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 1.9</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(L\)</span>是<span class="math inline">\(E\)</span>的子空间。对于<span class="math inline">\(\forall\;x,y\in X\)</span>，若<span class="math inline">\(x-y\in L\)</span>，则称<span class="math inline">\(x,y\)</span>是等价的，记为<span class="math inline">\(x\sim y\)</span>。该关系是一个等价关系。对于该关系的任意等价类<span class="math inline">\(\alpha\)</span>，任取<span class="math inline">\(x\in\alpha\)</span>，<span class="math inline">\(\alpha\)</span>可由<span class="math inline">\(\{x+y:y\in L\}\)</span>来表示，简记为<span class="math inline">\(x+L\)</span>。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>任取<span class="math inline">\(x,y,z\in X\)</span>。</p>
+<p>(1)因为<span class="math inline">\(x-x=\mathbf{0}\in L\)</span>，所以该关系满足自反性。</p>
+<p>(2)若<span class="math inline">\(x\sim y\)</span>，即<span class="math inline">\(x-y\in L\)</span>，因为<span class="math inline">\(L\)</span>是一个子空间，所以<span class="math inline">\(y-x=(-1)(x-y)\in L\)</span>，于是<span class="math inline">\(y\sim x\)</span>，该关系满足对称性。</p>
+<p>(3)若<span class="math inline">\(x\sim y,\;y\sim z\)</span>，则有<span class="math inline">\(x-y\in L,\;y-z\in L\)</span>，因为<span class="math inline">\(L\)</span>是一个线性空间，所以<span class="math inline">\(x-z=(x-y)+(y-z)\in L\)</span>，即<span class="math inline">\(x\sim z\)</span>。该关系满足传递性。</p>
+<p>综上，该关系是一个等价关系。</p>
+<p>下证明表示方法的正确性。</p>
+<p>对任意的<span class="math inline">\(a\in\alpha\)</span>，因为<span class="math inline">\(x\in\alpha\)</span>，所以<span class="math inline">\(x-a\in L\)</span>，于是存在<span class="math inline">\(z\in L\)</span>使得<span class="math inline">\(x-a=-z\)</span>，即<span class="math inline">\(a=x+z\)</span>，<span class="math inline">\(\alpha\subseteq\{x+y:y\in L\}\)</span>。</p>
+<p>对任意的<span class="math inline">\(z\in L\)</span>，<span class="math inline">\(x+z\in X\)</span>且<span class="math inline">\(x+z-x\in L\)</span>，所以<span class="math inline">\(x+z\in\alpha\)</span>，即<span class="math inline">\(\{x+y:y\in L\}\subseteq\alpha\)</span>。</p>
+<p>综上，<span class="math inline">\(\alpha=\{x+y:y\in L\}\)</span>。&nbsp;◻</p>
+</div>
+<div id="definition-1-21" class="definition theorem-block env-definition">
+<p><strong>Definition 1.21</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(L\)</span>是<span class="math inline">\(X\)</span>的子空间，<span class="math inline">\(\hat{X}\)</span>为<span class="math inline">\(X\)</span>中所有等价类构成的集合，确定等价类的关系为<a href="#theo-QuotientRelationship-2c972b12" class="textbook-cross-reference" data-reference-key="theo:QuotientRelationship" data-reference-kind="ref+label" data-reference-title="定理 1.9">定理 1.9</a>中的关系。对任意的<span class="math inline">\(\alpha,\beta\in\hat{X},\;k\in F\)</span>，在<span class="math inline">\(\hat{X}\)</span>中定义线性运算如下： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGFscGhhK1xiZXRhPXgreStMLFw7eFxpblxhbHBoYSxcO3lcaW5cYmV0YSBcXAoJCWtcYWxwaGE9a3grTCxcO3hcaW5cYWxwaGEKXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\alpha+\beta=x+y+L,\;x\in\alpha,\;y\in\beta \\
+k\alpha=kx+L,\;x\in\alpha
+\end{gather*}\]</span></p>
+<p>则<span class="math inline">\(\hat{X}\)</span>成为一个线性空间，称其为<span class="math inline">\(X\)</span>关于<span class="math inline">\(L\)</span>的<a href="../chapters/glossary-q.html#term-QuotientSpace" class="term" title="quotient space">商空间<span class="term-english">（quotient space）</span></a>，记作<span class="math inline">\(X/L\)</span>。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>先证明上述线性运算与<span class="math inline">\(x,y\)</span>的选择无关。</p>
+<p>(1)任取<span class="math inline">\(x'\in\alpha,\;y'\in\beta\)</span>，满足<span class="math inline">\(x\ne x',\;y\ne y'\)</span>。于是有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4Jyt5JytMPXgreSsoeCcteCkrKHknLXkpK0wKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x'+y'+L=x+y+(x'-x)+(y'-y)+L
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(x,x'\in\alpha,\;y,y'\in\beta\)</span>，所以<span class="math inline">\(x'-x,y'-y\in L\)</span>，于是<span class="math inline">\(x'+y'+L=x+y+L\)</span>。</p>
+<p>(2)任取<span class="math inline">\(x'\in\alpha\)</span>，满足<span class="math inline">\(x\ne x'\)</span>。于是有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlreCcrTD1reCtrKHgnLXgpK0wKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+kx'+L=kx+k(x'-x)+L
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(x,x'\in\alpha\)</span>，所以<span class="math inline">\(x'-x\in L\)</span>。因为<span class="math inline">\(L\)</span>是线性空间，所以<span class="math inline">\(k(x'-x)\in L\)</span>，于是<span class="math inline">\(kx'+L=kx+L\)</span>。</p>
+<p>下证明<span class="math inline">\(\hat{X}\)</span>是一个线性空间。</p>
+<ol type="1">
+<li><p>任取<span class="math inline">\(\hat{X}\)</span>中的两个元素<span class="math inline">\(\alpha=x+L,\;\beta=y+L\)</span>。因为<span class="math inline">\(x,y\in X\)</span>，<span class="math inline">\(X\)</span>是一个线性空间，所以<span class="math inline">\(x+y=y+x\)</span>，于是<span class="math inline">\(\alpha+\beta=x+y+L=y+x+L=\beta+\alpha\)</span>。由<span class="math inline">\(\alpha,\beta\)</span>的任意性，<span class="math inline">\(\hat{X}\)</span>上的加法满足线性空间运算法则(1)；</p></li>
+<li><p>任取<span class="math inline">\(\hat{X}\)</span>中的三个元素<span class="math inline">\(\alpha=x+L,\;\beta=y+L,\;\gamma=z+L\)</span>。因为<span class="math inline">\(x,y,z\in X\)</span>，<span class="math inline">\(X\)</span>是一个线性空间，所以<span class="math inline">\((x+y)+z=x+(y+z)\)</span>，于是<span class="math inline">\((\alpha+\beta)+\gamma=(x+y)+z+L=x+(y+z)+L=\alpha+(\beta+\gamma)\)</span>。由<span class="math inline">\(\alpha,\beta,\gamma\)</span>的任意性，<span class="math inline">\(\hat{X}\)</span>上的加法满足线性空间运算法则(2)；</p></li>
+<li><p>任取<span class="math inline">\(\alpha=x+L\in\hat{X}\)</span>，则<span class="math inline">\(\alpha+\mathbf{0}+L=x+\mathbf{0}+L=x+L=\alpha\)</span>，于是<span class="math inline">\(\mathbf{0}+L\)</span>是<span class="math inline">\(\hat{X}\)</span>中的零元。<span class="math inline">\(\hat{X}\)</span>上的加法满足线性空间运算法则(3)；</p></li>
+<li><p>任取<span class="math inline">\(\alpha=x+L\in\hat{X}\)</span>，则<span class="math inline">\(\alpha+-x+L=x+(-x)+L=\mathbf{0}+L\)</span>，于是<span class="math inline">\(-x+L\)</span>是<span class="math inline">\(\alpha\)</span>的负元。由<span class="math inline">\(\alpha\)</span>的任意性，<span class="math inline">\(\hat{X}\)</span>上的加法满足线性空间运算法则(4)；</p></li>
+<li><p>任取<span class="math inline">\(\alpha=x+L\in\hat{X}\)</span>。因为<span class="math inline">\(x\in X\)</span>，<span class="math inline">\(X\)</span>是一个线性空间，所以<span class="math inline">\(1x=x\)</span>，于是<span class="math inline">\(1\alpha=1x+L=x+L=\alpha\)</span>。由<span class="math inline">\(\alpha\)</span>的任意性，<span class="math inline">\(\hat{X}\)</span>上的纯量乘法满足线性空间运算法则(5)；</p></li>
+<li><p>任取<span class="math inline">\(\alpha=x+L\in\hat{X},\;k,l\in F\)</span>。因为<span class="math inline">\(x\in X\)</span>，<span class="math inline">\(X\)</span>是一个线性空间，所以<span class="math inline">\((kl)x=k(lx)\)</span>，于是<span class="math inline">\((kl)\alpha=(kl)x+L=k(lx)+L=k(l\alpha)\)</span>。由<span class="math inline">\(\alpha,k,l\)</span>的任意性，<span class="math inline">\(\hat{X}\)</span>上的纯量乘法满足线性空间运算法则(6)；</p></li>
+<li><p>任取<span class="math inline">\(\alpha=x+L\in\hat{X},\;k,l\in F\)</span>。因为<span class="math inline">\(x\in X\)</span>，<span class="math inline">\(X\)</span>是一个线性空间，所以<span class="math inline">\((k+l)x=kx+lx\)</span>，于是<span class="math inline">\((k+l)\alpha=(k+l)x+L=kx+lx+L=k\alpha+l\alpha\)</span>。由<span class="math inline">\(\alpha,k,l\)</span>的任意性，<span class="math inline">\(\hat{X}\)</span>上的纯量乘法满足线性空间运算法则(7)；</p></li>
+<li><p>任取<span class="math inline">\(\hat{X}\)</span>中的两个元素<span class="math inline">\(\alpha=x+L,\;\beta=y+L\)</span>。因为<span class="math inline">\(x,y\in X\)</span>，<span class="math inline">\(X\)</span>是一个线性空间，所以<span class="math inline">\(k(x+y)=ky+kx\)</span>，于是<span class="math inline">\(k(\alpha+\beta)=k(x+y)+L=kx+ky+L=k\beta+k\alpha\)</span>。由<span class="math inline">\(\alpha,\beta,k\)</span>的任意性，<span class="math inline">\(\hat{X}\)</span>上的加法满足线性空间运算法则(8)。</p></li>
+</ol>
+<p>综上，<span class="math inline">\(\hat{X}\)</span>是一个线性空间。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--1e67a76a" class="level4">
+<h4 class="anchored" data-anchor-id="id--1e67a76a"><span class="header-section-number">1.1.5.2</span> 商空间的性质</h4>
+<div id="theo-QuotientDim-bc8c951b" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 1.10</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的<span class="math inline">\(n\)</span>维线性空间，<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的<span class="math inline">\(m\)</span>维子空间，<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m}\)</span>是<span class="math inline">\(E\)</span>的一组基，<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>是<span class="math inline">\(X\)</span>的一组基，则<span class="math inline">\(\alpha_{m+1}+E,\alpha_{m+2}+E,\dots,\alpha_{n}+E\)</span>是<span class="math inline">\(X/E\)</span>的一组基且： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZGltKFgvRSk9XGRpbShYKS1cZGltKEUpPW4tbQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\dim(X/E)=\dim(X)-\dim(E)=n-m
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>设<span class="math inline">\(\dim(X)=n,\;\dim(E)=m\)</span>，根据<a href="#prop-Subspace-fcfc4744" class="textbook-cross-reference" data-reference-key="prop:Subspace" data-reference-kind="ref+label" data-reference-title="性质 1.1.6" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 1.1.6(4)</a>，取<span class="math inline">\(E\)</span>的一组基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{m}\)</span>，把它扩充为<span class="math inline">\(X\)</span>的一组基<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>。任取<span class="math inline">\(\beta+E\in X/E\)</span>，因为<span class="math inline">\(\beta\in X\)</span>，于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmV0YStFPVxzdW1fe2k9MX1ee259a19pXGFscGhhX2krRT1cc3VtX3tpPTF9XnttfWtfaVxhbHBoYV9pK1xzdW1fe2k9bSsxfV57bn1rX2lcYWxwaGFfaStFPVxzdW1fe2k9bSsxfV57bn1rX2lcYWxwaGFfaStFClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\beta+E=\sum_{i=1}^{n}k_i\alpha_i+E=\sum_{i=1}^{m}k_i\alpha_i+\sum_{i=m+1}^{n}k_i\alpha_i+E=\sum_{i=m+1}^{n}k_i\alpha_i+E
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(k_i\in F,\;i=1,2,\dots,n\)</span>。上式表明，对任意的<span class="math inline">\(\beta+E\in X/E\)</span>，都可以用<span class="math inline">\(\alpha_i+E,\;i=m+1,m+2,\dots,n\)</span>的线性组合表示。下证明它们线性无关。</p>
+<p>设： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tpPW0rMX1ee259a19pXGFscGhhX2krRT1FClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{i=m+1}^{n}k_i\alpha_i+E=E
+\end{equation*}\]</span></p>
+<p>则<span class="math inline">\(\sum\limits_{i=m+1}^{n}k_i\alpha_i\in E\)</span>，于是存在<span class="math inline">\(l_j\in F,\;j=1,2,\dots,m\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tqPTF9XnttfWxfalxhbHBoYV9qPVxzdW1fe2k9bSsxfV57bn1rX2lcYWxwaGFfaQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{j=1}^{m}l_j\alpha_j=\sum_{i=m+1}^{n}k_i\alpha_i
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性无关，所以<span class="math inline">\(k_i=l_j=0,\;i=m+1,m+2,\dots,n,\;j=1,2,\dots,m\)</span>，因此<span class="math inline">\(\alpha_i+E,\;i=m+1,m+2,\dots,n\)</span>线性无关，即它们是<span class="math inline">\(X/E\)</span>的一组基，<span class="math inline">\(\dim(X/E)=n-m=\dim(X)-\dim(E)\)</span>。&nbsp;◻</p>
+</div>
+<div id="definition-1-22" class="definition theorem-block env-definition">
+<p><strong>Definition 1.22</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的一个子空间。若<span class="math inline">\(X/E\)</span>是有限维的，则称<span class="math inline">\(\dim(X/E)\)</span>是<span class="math inline">\(E\)</span>在<span class="math inline">\(X\)</span>中的<a href="../chapters/glossary-c.html#term-Codimension" class="term" title="codimension">余维数<span class="term-english">（codimension）</span></a>，记作<span class="math inline">\(\operatorname{codim}E\)</span>。</p>
+</div>
+</section>
+<section id="id--3e590617" class="level4">
+<h4 class="anchored" data-anchor-id="id--3e590617"><span class="header-section-number">1.1.5.3</span> 标准映射</h4>
+<div id="definition-1-23" class="definition theorem-block env-definition">
+<p><strong>Definition 1.23</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的一个子空间，定义映射： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlccGk6XGFscGhhXGxvbmdyaWdodGFycm93XGFscGhhK0UsXDtcZm9yYWxsXDtcYWxwaGFcaW4gWApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\pi:\alpha\longrightarrow\alpha+E,\;\forall\;\alpha\in X
+\end{equation*}\]</span></p>
+<p>称之为<a href="../chapters/glossary-c.html#term-CanonicalMapping" class="term" title="canonical mapping">标准映射<span class="term-english">（canonical mapping）</span></a>。</p>
+</div>
+<div id="prop-CanonicalMap-8de949dc" class="property theorem-block env-property">
+<p><strong>Property 1.1.8</strong>. 设<span class="math inline">\(X\)</span>是域<span class="math inline">\(F\)</span>上的一个线性空间，<span class="math inline">\(E\)</span>是<span class="math inline">\(X\)</span>的一个子空间，<span class="math inline">\(\pi\)</span>是<span class="math inline">\(X\)</span>到<span class="math inline">\(X/E\)</span>的标准映射，则<span class="math inline">\(\pi\)</span>具有如下性质：</p>
+<ol type="1">
+<li><p><span class="math inline">\(X/E\)</span>中的一个元素<span class="math inline">\(\alpha+E\)</span>在<span class="math inline">\(\pi\)</span>下的原像是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXHtcYWxwaGErXGJldGE6XGJldGFcaW4gRVx9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \{\alpha+\beta:\beta\in E\}
+    \end{equation*}\]</span></p></li>
+<li><p><span class="math inline">\(\pi\)</span>是一个满射。当且仅当<span class="math inline">\(E\)</span>是零空间时，<span class="math inline">\(\pi\)</span>是一个双射；</p></li>
+<li><p><span class="math inline">\(\pi\)</span>是一个线性映射；</p></li>
+<li><p>若<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\in X\)</span>线性相关，则<span class="math inline">\(\pi(\alpha_1),\pi(\alpha_2),\dots,\pi(\alpha_n)\)</span>线性相关。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由<a href="#theo-QuotientRelationship-2c972b12" class="textbook-cross-reference" data-reference-key="theo:QuotientRelationship" data-reference-kind="ref+label" data-reference-title="定理 1.9">定理 1.9</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcZ2FtbWFcaW5ccGleey0xfShcYWxwaGErRSkKCQkmXGlmZgoJCVxnYW1tYStFPVxhbHBoYStFCgkJXGlmZgoJCVxnYW1tYS1cYWxwaGFcaW4gRSBcXAoJCSZcaWZmCgkJXGV4aXN0c1w7XGJldGFcaW4gRSxcO1xnYW1tYT1cYWxwaGErXGJldGEKCQlcaWZmCgkJXGdhbW1hXGluXHtcYWxwaGErXGJldGE6XGJldGFcaW4gRVx9ClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+\gamma\in\pi^{-1}(\alpha+E)
+&amp;\iff
+\gamma+E=\alpha+E
+\iff
+\gamma-\alpha\in E \\
+&amp;\iff
+\exists\;\beta\in E,\;\gamma=\alpha+\beta
+\iff
+\gamma\in\{\alpha+\beta:\beta\in E\}
+\end{align*}\]</span></p>
+<p>(2)满射是显然的结论。当<span class="math inline">\(E\)</span>是零空间时，<span class="math inline">\(\pi\)</span>是<span class="math inline">\(X\)</span>上的恒等变换，恒等变换显然是双射。当<span class="math inline">\(\pi\)</span>是双射时，<span class="math inline">\(\pi\)</span>是一个单射，即对任何的<span class="math inline">\(\alpha+E\in X/E\)</span>，有且仅有<span class="math inline">\(\alpha\in X\)</span>使得<span class="math inline">\(\pi(\alpha)=\alpha+E\)</span>，也即不存在<span class="math inline">\(\beta\in X,\;\beta\ne\alpha\)</span>，使得<span class="math inline">\(\beta-\alpha\in E\)</span>，此时<span class="math inline">\(E\)</span>只能为零空间。</p>
+<p>(3)<span class="math inline">\(\;\forall\;\alpha,\beta\in X,\;k_1,k_2\in F\)</span>，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlccGkoa18xXGFscGhhK2tfMlxiZXRhKT1rXzFcYWxwaGEra18yXGJldGErRT1rXzFcYWxwaGErRStrXzJcYWxwaGErRT1rXzFccGkoXGFscGhhKStrXzJccGkoXGJldGEpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\pi(k_1\alpha+k_2\beta)=k_1\alpha+k_2\beta+E=k_1\alpha+E+k_2\alpha+E=k_1\pi(\alpha)+k_2\pi(\beta)
+\end{equation*}\]</span></p>
+<p>于是<span class="math inline">\(\pi\)</span>是一个线性映射。</p>
+<p>(4)因为<span class="math inline">\(\alpha_1, \alpha_2, \dots, \alpha_{n}\)</span>线性相关，所以存在不全为零的<span class="math inline">\(k_1, k_2, \dots, k_{n}\in F\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tpPTF9XntufWtfaVxhbHBoYV9pPVxtYXRoYmZ7MH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{i=1}^{n}k_i\alpha_i=\mathbf{0}
+\end{equation*}\]</span></p>
+<p>由(3)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlccGlcbGVmdChcc3VtX3tpPTF9XntufWtfaVxhbHBoYV9pXHJpZ2h0KT1cc3VtX3tpPTF9XntufWtfaVxwaShcYWxwaGFfaSk9XHN1bV97aT0xfV57bn1rX2lcYWxwaGFfaStFPUUKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\pi\left(\sum_{i=1}^{n}k_i\alpha_i\right)=\sum_{i=1}^{n}k_i\pi(\alpha_i)=\sum_{i=1}^{n}k_i\alpha_i+E=E
+\end{equation*}\]</span></p>
+<p>于是<span class="math inline">\(\pi(\alpha_i),\;i=1,2,\dots,n\)</span>线性相关。&nbsp;◻</p>
+</div>
+</section>
+</section>
+</section><section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes"><hr><ol><li value="1" id="fn1"><p>略去域的概念，可自行搜索。实际上类比为数域就可以了，统计学不会有什么抽象代数的内容。<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li></ol></section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="linear-space.html"><span class="section-turn-label"><span aria-hidden="true">←</span>返回</span><span class="section-turn-title">章首页</span></a><a rel="next" href="linear-space--id--26d1bc48.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">1.2 多项式</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

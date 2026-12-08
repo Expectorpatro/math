@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>6.8 Markov链</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/asymptotic-theory.html" rel="next">
+<link href="../chapters/probability-measure.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 6 章 概率初步 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:title" content="第 6 章 概率初步 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:card" content="summary">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="probability-basics.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/probability-measure.html">第 3 部分 概率论</a></li><li class="breadcrumb-item"><a href="../chapters/probability-basics.html"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-id--8e05ea14" href="#id--8e05ea14" data-scroll-target="#id--8e05ea14">6.8.1 分布的演化</a></li><li><a class="nav-link" id="toc-id--e56bd13d" href="#id--e56bd13d" data-scroll-target="#id--e56bd13d">6.8.2 齐次链的分布演化</a><ul><li><a class="nav-link" id="toc-id--87eabcfc" href="#id--87eabcfc" data-scroll-target="#id--87eabcfc">6.8.2.1 不变分布</a></li><li><a class="nav-link" id="toc-id--23de3f6f" href="#id--23de3f6f" data-scroll-target="#id--23de3f6f">6.8.2.2 细致平衡</a></li><li><a class="nav-link" id="toc-id--ff27daa3" href="#id--ff27daa3" data-scroll-target="#id--ff27daa3">6.8.2.3 不可约性</a></li><li><a class="nav-link" id="toc-id--c1ba19a0" href="#id--c1ba19a0" data-scroll-target="#id--c1ba19a0">6.8.2.4 常返性</a></li><li><a class="nav-link" id="toc-id--9bfaaa0a" href="#id--9bfaaa0a" data-scroll-target="#id--9bfaaa0a">6.8.2.5 周期性</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="probability-basics.html">返回章首页</a></p><section id="markov-2944391b" class="level2">
+<h2 class="anchored" data-anchor-id="markov-2944391b"><span class="header-section-number">6.8</span> Markov链</h2>
+<div id="definition-6-54" class="definition theorem-block env-definition">
+<p><strong>Definition 6.54</strong>. 设<span class="math inline">\(\{f_n\}_{n=0}^{+\infty}\)</span>是概率空间<span class="math inline">\((X,\mathscr{F},P)\)</span>上取值于可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>的离散时间随机过程。若对任意的<span class="math inline">\(n=0,1,2,\dots\)</span>和<span class="math inline">\(A\in\mathscr{A}\)</span>都有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQKGZfe24rMX1caW4gQVxtaWQgZl8wLGZfMSxcZG90cyxmX24pPVAoZl97bisxfVxpbiBBXG1pZCBmX24pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P(f_{n+1}\in A\mid f_0,f_1,\dots,f_n)=P(f_{n+1}\in A\mid f_n)
+\end{equation*}\]</span></p>
+<p>a.e.于<span class="math inline">\((X,\sigma(f_0,f_1,\dots,f_n),P)\)</span>，则称该过程具有<a href="../chapters/glossary-m.html#term-MarkovProperty" class="term" title="Markov property">Markov性<span class="term-english">（Markov property）</span></a>，称<span class="math inline">\(\{f_n\}_{n=0}^{+\infty}\)</span>为取值于<span class="math inline">\((Y,\mathscr{A})\)</span>的<a href="../chapters/glossary-d.html#term-DiscreteTimeMarkovChain" class="term" title="discrete-time Markov chain">离散时间Markov链<span class="term-english">（discrete-time Markov chain）</span></a>，称<span class="math inline">\(f_0\)</span>的概率分布<span class="math inline">\(Pf_0^{-1}\)</span>为该链的<a href="../chapters/glossary-i.html#term-InitialDistribution" class="term" title="initial distribution">初始分布<span class="term-english">（initial distribution）</span></a>。</p>
+</div>
+<p>Markov性表示的是：给定当前状态后，更早的历史不再为下一步提供额外信息。</p>
+<div id="note-6-11" class="note theorem-block env-note">
+<p><strong>note 6.11</strong>. 上述定义考虑了一般的可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>，因此通过可测集<span class="math inline">\(A\in\mathscr{A}\)</span>来描述条件概率（非离散型随机变量）。若<span class="math inline">\(Y=\{1,2,\dots,K\}\)</span>且<span class="math inline">\(\mathscr{A}=2^Y\)</span>，则可以直接对任意的<span class="math inline">\(i,j\in Y\)</span>定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlwX3tpan1eeyhuKX09UChmX3tuKzF9PWpcbWlkIGZfbj1pKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+p_{ij}^{(n)}=P(f_{n+1}=j\mid f_n=i)
+\end{equation*}\]</span></p>
+<p>由此可以构造<strong>转移概率矩阵</strong>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQXnsobil9PShwX3tpan1eeyhuKX0pXGluIE1fe0tcdGltZXMgS30oXG1hdGhiYntSfSksXHF1YWQgcF97aWp9Xnsobil9XGdlcXNsYW50MCxccXVhZFxzdW1fe2o9MX1ee0t9cF97aWp9Xnsobil9PTEKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+P^{(n)}=(p_{ij}^{(n)})\in M_{K\times K}(\mathbb{R}),\quad p_{ij}^{(n)}\geqslant0,\quad\sum_{j=1}^{K}p_{ij}^{(n)}=1
+\end{equation*}\]</span></p>
+</div>
+<section id="id--8e05ea14" class="level3">
+<h3 class="anchored" data-anchor-id="id--8e05ea14"><span class="header-section-number">6.8.1</span> 分布的演化</h3>
+<div id="definition-6-55" class="definition theorem-block env-definition">
+<p><strong>Definition 6.55</strong>. 设<span class="math inline">\(\{f_n\}_{n=0}^{+\infty}\)</span>是概率空间<span class="math inline">\((X,\mathscr{F},P)\)</span>上取值于可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>的离散时间Markov链。对固定的<span class="math inline">\(n=0,1,2,\dots\)</span>，若存在<span class="math inline">\(f_{n+1}\)</span>关于<span class="math inline">\(f_n\)</span>的条件概率核<span class="math inline">\(K_n\)</span>，则称<span class="math inline">\(K_n\)</span>为该链从时刻<span class="math inline">\(n\)</span>到时刻<span class="math inline">\(n+1\)</span>的<a href="../chapters/glossary-t.html#term-TransitionProbabilityKernel" class="term" title="transition probability kernel">转移概率核<span class="term-english">（transition probability kernel）</span></a>。</p>
+</div>
+<p>根据<a href="probability-basics--id--f96676cb.html#prop-ConditionalProbabilityKernel-63c50880" class="textbook-cross-reference" data-reference-key="prop:ConditionalProbabilityKernel" data-reference-kind="ref+label" data-reference-title="性质 6.3.4">性质 6.3.4</a>可知转移概率核刻画了在给定当前时刻状态<span class="math inline">\(f_n\)</span>的条件下，下一时刻状态<span class="math inline">\(f_{n+1}\)</span>的条件概率分布，即描述了Markov链如何从当前状态随机转移到下一状态。为了进一步研究Markov链的状态分布随时间的演化，下面统一引入相应的记号。</p>
+<p>设<span class="math inline">\(\{f_n\}_{n=0}^{+\infty}\)</span>是从概率空间<span class="math inline">\((X,\mathscr{F},P)\)</span>到可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>上的离散时间Markov链，每个时刻均存在转移概率核<span class="math inline">\(K_n\)</span>。记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxtdV9uPVBmX25eey0xfSxccXVhZFxtYXRoc2Nye0Z9X249XHNpZ21hKGZfMCxmXzEsXGRvdHMsZl9uKSxccXVhZCBuPTAsMSwyLFxkb3RzClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mu_n=Pf_n^{-1},\quad\mathscr{F}_n=\sigma(f_0,f_1,\dots,f_n),\quad n=0,1,2,\dots
+\end{equation*}\]</span></p>
+<div id="lem-ProbabilityKernelIntegration-c44820ad" class="lemma theorem-block env-lemma theorem">
+<p><span class="theorem-title"><strong>引理 7.2</strong></span> <strong>Lemma 6.2</strong>. 设<span class="math inline">\(Q,R\)</span>是从<span class="math inline">\((Y,\mathscr{A})\)</span>到自身的概率核，<span class="math inline">\(h\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的非负可测函数，则：</p>
+<ol type="1">
+<li><p>函数<span class="math inline">\(f:y\to\int_{Y}h(z)\mathop{}\!\mathrm{d}Q(y,\cdot)\)</span>关于<span class="math inline">\(\mathscr{A}\)</span>可测<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a>；</p></li>
+<li><p>映射： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJKFFSKSh5LEEpPVxpbnRfe1l9Uih6LEEpXG1hdGhvcHt9XCFcbWF0aHJte2R9USh5LFxjZG90KSxccXVhZCB5XGluIFksXDtBXGluXG1hdGhzY3J7QX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                (QR)(y,A)=\int_{Y}R(z,A)\mathop{}\!\mathrm{d}Q(y,\cdot),\quad y\in Y,\;A\in\mathscr{A}
+    \end{equation*}\]</span></p>
+<p>是从<span class="math inline">\((Y,\mathscr{A})\)</span>到自身的概率核，且： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGludF97WX1oKHcpXG1hdGhvcHt9XCFcbWF0aHJte2R9KFFSKSh5LFxjZG90KT1caW50X3tZfVxsZWZ0W1xpbnRfe1l9aCh3KVxtYXRob3B7fVwhXG1hdGhybXtkfVIoeixcY2RvdClccmlnaHRdXG1hdGhvcHt9XCFcbWF0aHJte2R9USh5LFxjZG90KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \int_{Y}h(w)\mathop{}\!\mathrm{d}(QR)(y,\cdot)=\int_{Y}\left[\int_{Y}h(w)\mathop{}\!\mathrm{d}R(z,\cdot)\right]\mathop{}\!\mathrm{d}Q(y,\cdot)
+    \end{equation*}\]</span></p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)对任意的<span class="math inline">\(y\in Y\)</span>，当<span class="math inline">\(h=I(z\in A)\)</span>且<span class="math inline">\(A\in\mathscr{A}\)</span>时，由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tZfWgoeilcbWF0aG9we31cIVxtYXRocm17ZH1RKHksXGNkb3QpPVxpbnRfe0F9MVxtYXRob3B7fVwhXG1hdGhybXtkfVEoeSxcY2RvdCk9USh5LEEpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{Y}h(z)\mathop{}\!\mathrm{d}Q(y,\cdot)=\int_{A}1\mathop{}\!\mathrm{d}Q(y,\cdot)=Q(y,A)
+\end{equation*}\]</span></p>
+<p><span class="math inline">\(f\)</span>的可测性由概率核的定义得到。</p>
+<p>当<span class="math inline">\(h\)</span>为非负简单函数时，由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 5.4.1(5)</a>、指示函数时的结论和<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="5.a" data-reference-hint="请查看第 5.a 项">性质 5.3.3(5.a)</a>可知结论成立。</p>
+<p>当<span class="math inline">\(h\)</span>为非负可测函数时，根据<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.3.3(8)</a>，取非负简单函数列<span class="math inline">\(\{h_n\}\)</span>使<span class="math inline">\(h_n\uparrow h\)</span>，由<a href="probability-measure--id--f67844cc.html#theo-LeviTheorem-396d0522" class="textbook-cross-reference" data-reference-key="theo:LeviTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.23">定理 5.23</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tZfWgoeilcbWF0aG9we31cIVxtYXRocm17ZH1RKHksXGNkb3QpPVxsaW1fe25cdG8rXGluZnR5fVxpbnRfe1l9aF9uKHopXG1hdGhvcHt9XCFcbWF0aHJte2R9USh5LFxjZG90KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{Y}h(z)\mathop{}\!\mathrm{d}Q(y,\cdot)=\lim_{n\to+\infty}\int_{Y}h_n(z)\mathop{}\!\mathrm{d}Q(y,\cdot)
+\end{equation*}\]</span></p>
+<p>根据非负简单函数时的结论和<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.3.3(6)</a>可知结论成立。</p>
+<p>(2)固定<span class="math inline">\(A\in\mathscr{A}\)</span>时，由(1)可知<span class="math inline">\((QR)(\cdot,A)\)</span>可测。</p>
+<p>固定<span class="math inline">\(y\in Y\)</span>时，有<span class="math inline">\((QR)(y,\varnothing)=0\)</span>、<span class="math inline">\((QR)(y,Y)=1\)</span>。对于两两不交的<span class="math inline">\(\{A_n\}\subseteq\mathscr{A}\)</span>，由<a href="probability-measure--id--f67844cc.html#theo-MeasurableCountableIntegral-112b1a70" class="textbook-cross-reference" data-reference-key="theo:MeasurableCountableIntegral" data-reference-kind="ref+label" data-reference-title="定理 5.27">定理 5.27</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkoUVIpXGxlZnQoeSxcdW5kZXJzZXR7bj0xfXtcb3ZlcnNldHsrXGluZnR5fXtcY3VwfX1BX25ccmlnaHQpJj1caW50X3tZfVJcbGVmdFt6LFx1bmRlcnNldHtuPTF9e1xvdmVyc2V0eytcaW5mdHl9e1xjdXB9fUFfblxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1RKHksXGNkb3QpPVxpbnRfe1l9XHN1bV97bj0xfV57K1xpbmZ0eX1SKHosQV9uKVxtYXRob3B7fVwhXG1hdGhybXtkfVEoeSxcY2RvdCkgXFwKCQkmPVxzdW1fe249MX1eeytcaW5mdHl9XGludF97WX1SKHosQV9uKVxtYXRob3B7fVwhXG1hdGhybXtkfVEoeSxcY2RvdCk9XHN1bV97bj0xfV57K1xpbmZ0eX0oUVIpKHksQV9uKQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+(QR)\left(y,\underset{n=1}{\overset{+\infty}{\cup}}A_n\right)&amp;=\int_{Y}R\left[z,\underset{n=1}{\overset{+\infty}{\cup}}A_n\right]\mathop{}\!\mathrm{d}Q(y,\cdot)=\int_{Y}\sum_{n=1}^{+\infty}R(z,A_n)\mathop{}\!\mathrm{d}Q(y,\cdot) \\
+&amp;=\sum_{n=1}^{+\infty}\int_{Y}R(z,A_n)\mathop{}\!\mathrm{d}Q(y,\cdot)=\sum_{n=1}^{+\infty}(QR)(y,A_n)
+\end{align*}\]</span></p>
+<p>所以<span class="math inline">\((QR)(y,\cdot)\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率测度。</p>
+<p>综上，<span class="math inline">\(QR\)</span>是从<span class="math inline">\((Y,\mathscr{A})\)</span>到自身的概率核。</p>
+<p>当<span class="math inline">\(h=I(w\in A)\)</span>且<span class="math inline">\(A\in\mathscr{A}\)</span>时，由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>和<span class="math inline">\(QR\)</span>的定义可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGludF97WX1oKHcpXG1hdGhvcHt9XCFcbWF0aHJte2R9KFFSKSh5LFxjZG90KT1caW50X3tBfTFcbWF0aG9we31cIVxtYXRocm17ZH0oUVIpKHksXGNkb3QpPShRUikoeSxBKSBcXAoJCT0mXGludF97WX1SKHosQSlcbWF0aG9we31cIVxtYXRocm17ZH1RKHksXGNkb3QpPVxpbnRfe1l9XGxlZnRbXGludF97WX1oKHcpXG1hdGhvcHt9XCFcbWF0aHJte2R9Uih6LFxjZG90KVxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1RKHksXGNkb3QpClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\int_{Y}h(w)\mathop{}\!\mathrm{d}(QR)(y,\cdot)=\int_{A}1\mathop{}\!\mathrm{d}(QR)(y,\cdot)=(QR)(y,A) \\
+=&amp;\int_{Y}R(z,A)\mathop{}\!\mathrm{d}Q(y,\cdot)=\int_{Y}\left[\int_{Y}h(w)\mathop{}\!\mathrm{d}R(z,\cdot)\right]\mathop{}\!\mathrm{d}Q(y,\cdot)
+\end{align*}\]</span></p>
+<p>当<span class="math inline">\(h\)</span>为非负简单函数时，由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="10" data-reference-hint="请查看第 10 项">性质 5.4.2(10)</a>、指示函数时的结论、<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.4.1(2)</a>和(1)可知结论成立。</p>
+<p>当<span class="math inline">\(h\)</span>为非负可测函数时，根据<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.3.3(8)</a>，取非负简单函数列<span class="math inline">\(\{h_n\}\)</span>使<span class="math inline">\(h_n\uparrow h\)</span>。对任意的<span class="math inline">\(z\in Y\)</span>，由<a href="probability-measure--id--f67844cc.html#theo-LeviTheorem-396d0522" class="textbook-cross-reference" data-reference-key="theo:LeviTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.23">定理 5.23</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tZfWhfbih3KVxtYXRob3B7fVwhXG1hdGhybXtkfVIoeixcY2RvdClcdXBhcnJvd1xpbnRfe1l9aCh3KVxtYXRob3B7fVwhXG1hdGhybXtkfVIoeixcY2RvdCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{Y}h_n(w)\mathop{}\!\mathrm{d}R(z,\cdot)\uparrow\int_{Y}h(w)\mathop{}\!\mathrm{d}R(z,\cdot)
+\end{equation*}\]</span></p>
+<p>由(1)和<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.4.2(2)</a>可知上式两侧作为<span class="math inline">\(z\)</span>的函数均为<span class="math inline">\((Y,\mathscr{A})\)</span>上的非负可测函数。根据<a href="probability-measure--id--f67844cc.html#theo-LeviTheorem-396d0522" class="textbook-cross-reference" data-reference-key="theo:LeviTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.23">定理 5.23</a>和非负简单函数时的结论可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGludF97WX1oKHcpXG1hdGhvcHt9XCFcbWF0aHJte2R9KFFSKSh5LFxjZG90KT1cbGltX3tuXHRvK1xpbmZ0eX1caW50X3tZfWhfbih3KVxtYXRob3B7fVwhXG1hdGhybXtkfShRUikoeSxcY2RvdCkgXFwKCQk9JlxsaW1fe25cdG8rXGluZnR5fVxpbnRfe1l9XGxlZnRbXGludF97WX1oX24odylcbWF0aG9we31cIVxtYXRocm17ZH1SKHosXGNkb3QpXHJpZ2h0XVxtYXRob3B7fVwhXG1hdGhybXtkfVEoeSxcY2RvdCk9XGludF97WX1cbGVmdFtcaW50X3tZfWgodylcbWF0aG9we31cIVxtYXRocm17ZH1SKHosXGNkb3QpXHJpZ2h0XVxtYXRob3B7fVwhXG1hdGhybXtkfVEoeSxcY2RvdCkKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\int_{Y}h(w)\mathop{}\!\mathrm{d}(QR)(y,\cdot)=\lim_{n\to+\infty}\int_{Y}h_n(w)\mathop{}\!\mathrm{d}(QR)(y,\cdot) \\
+=&amp;\lim_{n\to+\infty}\int_{Y}\left[\int_{Y}h_n(w)\mathop{}\!\mathrm{d}R(z,\cdot)\right]\mathop{}\!\mathrm{d}Q(y,\cdot)=\int_{Y}\left[\int_{Y}h(w)\mathop{}\!\mathrm{d}R(z,\cdot)\right]\mathop{}\!\mathrm{d}Q(y,\cdot)
+\end{align*}\]</span></p>
+<p>◻</p>
+</div>
+<div id="definition-6-56" class="definition theorem-block env-definition">
+<p><strong>Definition 6.56</strong>. 设<span class="math inline">\(\mu\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率测度，<span class="math inline">\(Q\)</span>是从<span class="math inline">\((Y,\mathscr{A})\)</span>到自身的概率核。对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>，定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoXG11IFEpKEEpXGNvbG9uZXFcaW50X3tZfVEoeSxBKVxtYXRob3B7fVwhXG1hdGhybXtkfVxtdQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(\mu Q)(A)\coloneq\int_{Y}Q(y,A)\mathop{}\!\mathrm{d}\mu
+\end{equation*}\]</span></p>
+<p>与<a href="#lem-ProbabilityKernelIntegration-c44820ad" class="textbook-cross-reference" data-reference-key="lem:ProbabilityKernelIntegration" data-reference-kind="ref+label" data-reference-title="引理 6.2" data-reference-items="2" data-reference-hint="请查看第 2 项">引理 6.2(2)</a>中验证测度的过程相同可知<span class="math inline">\(\mu Q\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率测度。</p>
+</div>
+<p>在研究Markov链的演化时，我们不仅关心相邻两个时刻之间的一步转移，也希望直接刻画系统从时刻<span class="math inline">\(m\)</span>出发经过若干步后到达时刻<span class="math inline">\(n\)</span>的转移规律。当<span class="math inline">\(n=m\)</span>时系统尚未发生任何转移，因此从状态<span class="math inline">\(y\)</span>出发仍落在集合<span class="math inline">\(A\)</span>中的概率自然应为<span class="math inline">\(I(y\in A)\)</span>；当<span class="math inline">\(n&gt;m\)</span>时，为了得到从时刻<span class="math inline">\(m\)</span>到时刻<span class="math inline">\(n\)</span>的转移规律，可以对中间时刻可能出现的状态进行积分。由此自然得到如下递归定义。</p>
+<div id="definition-6-57" class="definition theorem-block env-definition">
+<p><strong>Definition 6.57</strong>. 对任意满足<span class="math inline">\(m\leqslant n\)</span>的<span class="math inline">\(m,n\in\mathbb{N}\)</span>，递归定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlLX3ttLG19KHksQSlcY29sb25lcSBJKHlcaW4gQSksXHF1YWQgS197bSxuKzF9KHksQSlcY29sb25lcVxpbnRfe1l9S19uKHosQSlcbWF0aG9we31cIVxtYXRocm17ZH1LX3ttLG59KHksXGNkb3QpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+K_{m,m}(y,A)\coloneq I(y\in A),\quad K_{m,n+1}(y,A)\coloneq\int_{Y}K_n(z,A)\mathop{}\!\mathrm{d}K_{m,n}(y,\cdot)
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(y\in Y,\;A\in\mathscr{A}\)</span>。可以验证指示函数也是概率核，根据<a href="#lem-ProbabilityKernelIntegration-c44820ad" class="textbook-cross-reference" data-reference-key="lem:ProbabilityKernelIntegration" data-reference-kind="ref+label" data-reference-title="引理 6.2" data-reference-items="2" data-reference-hint="请查看第 2 项">引理 6.2(2)</a>，称<span class="math inline">\(K_{m,n}\)</span>为该链从时刻<span class="math inline">\(m\)</span>到时刻<span class="math inline">\(n\)</span>的<a href="../chapters/glossary-m.html#term-MultiStepTransitionProbabilityKernel" class="term" title="multi-step transition probability kernel">多步转移概率核<span class="term-english">（multi-step transition probability kernel）</span></a>。</p>
+</div>
+<div id="prop-MarkovMultiStepEvolution-df57995d" class="property theorem-block env-property">
+<p><strong>Property 6.8.1</strong>. 对任意满足<span class="math inline">\(m\leqslant n\)</span>的<span class="math inline">\(m,n\in\mathbb{N}\)</span>，有：</p>
+<ol type="1">
+<li><p>对任意<span class="math inline">\((Y,\mathscr{A})\)</span>上的非负可测函数<span class="math inline">\(h\)</span>，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXG9wZXJhdG9ybmFtZXtFfShoXGNpcmMgZl9uXG1pZFxtYXRoc2Nye0Z9X20pKHgpPVxpbnRfe1l9aCh6KVxtYXRob3B7fVwhXG1hdGhybXtkfUtfe20sbn1bZl9tKHgpLFxjZG90XVw7XHRleHR7YS5lLuS6jiQoWCxcbWF0aHNjcntGfV9tLFApJH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \operatorname{E}(h\circ f_n\mid\mathscr{F}_m)(x)=\int_{Y}h(z)\mathop{}\!\mathrm{d}K_{m,n}[f_m(x),\cdot]\;\text{a.e.于$(X,\mathscr{F}_m,P)$}
+    \end{equation*}\]</span></p>
+<p>特别地，对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJUChmX25caW4gQVxtaWRcbWF0aHNjcntGfV9tKSh4KT1LX3ttLG59W2ZfbSh4KSxBXVw7XHRleHR7YS5lLuS6jiQoWCxcbWF0aHNjcntGfV9tLFApJH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                P(f_n\in A\mid\mathscr{F}_m)(x)=K_{m,n}[f_m(x),A]\;\text{a.e.于$(X,\mathscr{F}_m,P)$}
+    \end{equation*}\]</span></p>
+<p>且<span class="math inline">\(K_{m,n}\)</span>是<span class="math inline">\(f_n\)</span>关于<span class="math inline">\(f_m\)</span>的条件概率核；</p></li>
+<li><p><span class="math inline">\(\mu_n=\mu_mK_{m,n}\)</span>，即对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXG11X24oQSk9XGludF97WX1LX3ttLG59KHksQSlcbWF0aG9we31cIVxtYXRocm17ZH1cbXVfbQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \mu_n(A)=\int_{Y}K_{m,n}(y,A)\mathop{}\!\mathrm{d}\mu_m
+    \end{equation*}\]</span></p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由<a href="probability-measure--id--5b972f7f.html#prop-MeasurableMapping-34bb2891" class="textbook-cross-reference" data-reference-key="prop:MeasurableMapping" data-reference-kind="ref+label" data-reference-title="性质 5.3.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.3.1(2)</a>可得下面涉及到的所有复合函数的可测性。</p>
+<p>当<span class="math inline">\(n=m\)</span>时，<span class="math inline">\(I(f_m\in A)\)</span>关于<span class="math inline">\(\mathscr{F}_m\)</span>可测，由<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.3.2(1)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQKGZfbVxpbiBBXG1pZFxtYXRoc2Nye0Z9X20pKHgpPUlbZl9tKHgpXGluIEFdPUtfe20sbX1bZl9tKHgpLEFdXDtcdGV4dHthLmUu5LqOJChYLFxtYXRoc2Nye0Z9X20sUCkkfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P(f_m\in A\mid\mathscr{F}_m)(x)=I[f_m(x)\in A]=K_{m,m}[f_m(x),A]\;\text{a.e.于$(X,\mathscr{F}_m,P)$}
+\end{equation*}\]</span></p>
+<p>假设对于某个<span class="math inline">\(n\geqslant m\)</span>，对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQKGZfblxpbiBBXG1pZFxtYXRoc2Nye0Z9X20pKHgpPUtfe20sbn1bZl9tKHgpLEFdXDtcdGV4dHthLmUu5LqOJChYLFxtYXRoc2Nye0Z9X20sUCkkfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P(f_n\in A\mid\mathscr{F}_m)(x)=K_{m,n}[f_m(x),A]\;\text{a.e.于$(X,\mathscr{F}_m,P)$}
+\end{equation*}\]</span></p>
+<p>当<span class="math inline">\(h(y)=\sum\limits_{i=1}^{l}a_iI(y\in A_i)\)</span>是非负简单函数时，其中<span class="math inline">\(a_i\geqslant0\)</span>、<span class="math inline">\(A_i\in\mathscr{A}\)</span>。由<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 6.3.2(5)</a>、<a href="probability-measure--id--d74dd7cf.html#prop-SigmaField-4168a9ce" class="textbook-cross-reference" data-reference-key="prop:SigmaField" data-reference-kind="ref+label" data-reference-title="性质 5.1.6" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.1.6(3)</a>、和<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（次有限可加性）可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtFfShoXGNpcmMgZl9uXG1pZFxtYXRoc2Nye0Z9X20pKHgpPVxzdW1fe2k9MX1ee2x9YV9pUChmX25caW4gQV9pXG1pZFxtYXRoc2Nye0Z9X20pKHgpIFxcCgkJPSZcc3VtX3tpPTF9XntsfWFfaUtfe20sbn1bZl9tKHgpLEFfaV09XGludF97WX1oKHopXG1hdGhvcHt9XCFcbWF0aHJte2R9S197bSxufVtmX20oeCksXGNkb3RdClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{E}(h\circ f_n\mid\mathscr{F}_m)(x)=\sum_{i=1}^{l}a_iP(f_n\in A_i\mid\mathscr{F}_m)(x) \\
+=&amp;\sum_{i=1}^{l}a_iK_{m,n}[f_m(x),A_i]=\int_{Y}h(z)\mathop{}\!\mathrm{d}K_{m,n}[f_m(x),\cdot]
+\end{align*}\]</span></p>
+<p>a.e.于<span class="math inline">\((X,\mathscr{F}_m,P)\)</span>。</p>
+<p>当<span class="math inline">\(h\)</span>是非负可测函数时，根据<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.3.3(8)</a>，取非负简单函数列<span class="math inline">\(\{h_j\}\)</span>使<span class="math inline">\(h_j\uparrow h\)</span>，于是<span class="math inline">\(h_j\circ f_n\uparrow h\circ f_n\)</span>。由<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 6.3.2(6)</a>、非负简单函数时的结论和<a href="probability-measure--id--f67844cc.html#theo-LeviTheorem-396d0522" class="textbook-cross-reference" data-reference-key="theo:LeviTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.23">定理 5.23</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtFfShoXGNpcmMgZl9uXG1pZFxtYXRoc2Nye0Z9X20pKHgpPVxsaW1fe2pcdG8rXGluZnR5fVxvcGVyYXRvcm5hbWV7RX0oaF9qXGNpcmMgZl9uXG1pZFxtYXRoc2Nye0Z9X20pKHgpIFxcCgkJPSZcbGltX3tqXHRvK1xpbmZ0eX1caW50X3tZfWhfaih6KVxtYXRob3B7fVwhXG1hdGhybXtkfUtfe20sbn1bZl9tKHgpLFxjZG90XT1caW50X3tZfWgoeilcbWF0aG9we31cIVxtYXRocm17ZH1LX3ttLG59W2ZfbSh4KSxcY2RvdF0KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{E}(h\circ f_n\mid\mathscr{F}_m)(x)=\lim_{j\to+\infty}\operatorname{E}(h_j\circ f_n\mid\mathscr{F}_m)(x) \\
+=&amp;\lim_{j\to+\infty}\int_{Y}h_j(z)\mathop{}\!\mathrm{d}K_{m,n}[f_m(x),\cdot]=\int_{Y}h(z)\mathop{}\!\mathrm{d}K_{m,n}[f_m(x),\cdot]
+\end{align*}\]</span></p>
+<p>a.e.于<span class="math inline">\((X,\mathscr{F}_m,P)\)</span>。</p>
+<p>根据Markov性、<a href="probability-basics--id--f96676cb.html#prop-ConditionalProbabilityKernel-63c50880" class="textbook-cross-reference" data-reference-key="prop:ConditionalProbabilityKernel" data-reference-kind="ref+label" data-reference-title="性质 6.3.4">性质 6.3.4</a>、<a href="probability-measure--id--d74dd7cf.html#prop-SigmaField-4168a9ce" class="textbook-cross-reference" data-reference-key="prop:SigmaField" data-reference-kind="ref+label" data-reference-title="性质 5.1.6" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.1.6(3)</a>和<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（次有限可加性）可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQKGZfe24rMX1caW4gQVxtaWRcbWF0aHNjcntGfV9uKSh4KT1QKGZfe24rMX1caW4gQVxtaWQgZl9uKSh4KT1LX25bZl9uKHgpLEFdXDtcdGV4dHthLmUu5LqOJChYLFxtYXRoc2Nye0Z9X24sUCkkfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P(f_{n+1}\in A\mid\mathscr{F}_n)(x)=P(f_{n+1}\in A\mid f_n)(x)=K_n[f_n(x),A]\;\text{a.e.于$(X,\mathscr{F}_n,P)$}
+\end{equation*}\]</span></p>
+<p>因为<span class="math inline">\(\mathscr{F}_m\subseteq\mathscr{F}_n\)</span>，由<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.3.2(3)</a>、<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.4.3(8)</a>和条件期望的定义，取<span class="math inline">\(h=K_n\)</span>并根据<a href="probability-measure--id--d74dd7cf.html#prop-SigmaField-4168a9ce" class="textbook-cross-reference" data-reference-key="prop:SigmaField" data-reference-kind="ref+label" data-reference-title="性质 5.1.6" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.1.6(3)</a>和<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（次有限可加性）可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmUChmX3tuKzF9XGluIEFcbWlkXG1hdGhzY3J7Rn1fbSkoeCk9XG9wZXJhdG9ybmFtZXtFfVtQKGZfe24rMX1caW4gQVxtaWRcbWF0aHNjcntGfV9uKVxtaWRcbWF0aHNjcntGfV9tXSh4KT1cb3BlcmF0b3JuYW1le0V9W0tfbihmX24sQSlcbWlkXG1hdGhzY3J7Rn1fbV0oeCkgXFwKCQk9JlxpbnRfe1l9S19uKHosQSlcbWF0aG9we31cIVxtYXRocm17ZH1LX3ttLG59W2ZfbSh4KSxcY2RvdF09S197bSxuKzF9W2ZfbSh4KSxBXVw7XHRleHR7YS5lLuS6jiQoWCxcbWF0aHNjcntGfV9tLFApJH0KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;P(f_{n+1}\in A\mid\mathscr{F}_m)(x)=\operatorname{E}[P(f_{n+1}\in A\mid\mathscr{F}_n)\mid\mathscr{F}_m](x)=\operatorname{E}[K_n(f_n,A)\mid\mathscr{F}_m](x) \\
+=&amp;\int_{Y}K_n(z,A)\mathop{}\!\mathrm{d}K_{m,n}[f_m(x),\cdot]=K_{m,n+1}[f_m(x),A]\;\text{a.e.于$(X,\mathscr{F}_m,P)$}
+\end{align*}\]</span></p>
+<p>根据数学归纳法可知对任意的<span class="math inline">\(n\geqslant m\)</span>和任意的<span class="math inline">\(A\in\mathscr{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQKGZfblxpbiBBXG1pZFxtYXRoc2Nye0Z9X20pKHgpPUtfe20sbn1bZl9tKHgpLEFdXDtcdGV4dHthLmUu5LqOJChYLFxtYXRoc2Nye0Z9X20sUCkkfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P(f_n\in A\mid\mathscr{F}_m)(x)=K_{m,n}[f_m(x),A]\;\text{a.e.于$(X,\mathscr{F}_m,P)$}
+\end{equation*}\]</span></p>
+<p>于是对任意的<span class="math inline">\(n\geqslant m\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KGhcY2lyYyBmX25cbWlkXG1hdGhzY3J7Rn1fbSkoeCk9XGludF97WX1oKHopXG1hdGhvcHt9XCFcbWF0aHJte2R9S197bSxufVtmX20oeCksXGNkb3RdXDtcdGV4dHthLmUu5LqOJChYLFxtYXRoc2Nye0Z9X20sUCkkfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(h\circ f_n\mid\mathscr{F}_m)(x)=\int_{Y}h(z)\mathop{}\!\mathrm{d}K_{m,n}[f_m(x),\cdot]\;\text{a.e.于$(X,\mathscr{F}_m,P)$}
+\end{equation*}\]</span></p>
+<p>固定<span class="math inline">\(A\in\mathscr{A}\)</span>，由<a href="#lem-ProbabilityKernelIntegration-c44820ad" class="textbook-cross-reference" data-reference-key="lem:ProbabilityKernelIntegration" data-reference-kind="ref+label" data-reference-title="引理 6.2" data-reference-items="2" data-reference-hint="请查看第 2 项">引理 6.2(2)</a>和<a href="probability-measure--id--5b972f7f.html#prop-MeasurableMapping-34bb2891" class="textbook-cross-reference" data-reference-key="prop:MeasurableMapping" data-reference-kind="ref+label" data-reference-title="性质 5.3.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.3.1(2)</a>可知<span class="math inline">\(K_{m,n}[f_m(x),A]\)</span>关于<span class="math inline">\(\sigma(f_m)\)</span>可测。由于<span class="math inline">\(\sigma(f_m)\subseteq\mathscr{F}_m\)</span>，由<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.3.2(3)</a>、<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.4.3(8)</a>、条件期望的定义、<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.3.2(1)</a>、<a href="probability-measure--id--d74dd7cf.html#prop-SigmaField-4168a9ce" class="textbook-cross-reference" data-reference-key="prop:SigmaField" data-reference-kind="ref+label" data-reference-title="性质 5.1.6" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.1.6(3)</a>和<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（次有限可加性）可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmUChmX25caW4gQVxtaWQgZl9tKT1cb3BlcmF0b3JuYW1le0V9W1AoZl9uXGluIEFcbWlkXG1hdGhzY3J7Rn1fbSlcbWlkIGZfbV0gXFwKCQk9JlxvcGVyYXRvcm5hbWV7RX1ce0tfe20sbn1bZl9tKHgpLEFdXG1pZCBmX21cfT1LX3ttLG59W2ZfbSh4KSxBXQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;P(f_n\in A\mid f_m)=\operatorname{E}[P(f_n\in A\mid\mathscr{F}_m)\mid f_m] \\
+=&amp;\operatorname{E}\{K_{m,n}[f_m(x),A]\mid f_m\}=K_{m,n}[f_m(x),A]
+\end{align*}\]</span></p>
+<p>a.e.于<span class="math inline">\((X,\sigma(f_m),P)\)</span>。根据<a href="#lem-ProbabilityKernelIntegration-c44820ad" class="textbook-cross-reference" data-reference-key="lem:ProbabilityKernelIntegration" data-reference-kind="ref+label" data-reference-title="引理 6.2" data-reference-items="2" data-reference-hint="请查看第 2 项">引理 6.2(2)</a>和<a href="probability-basics--id--f96676cb.html#prop-ConditionalProbabilityKernel-63c50880" class="textbook-cross-reference" data-reference-key="prop:ConditionalProbabilityKernel" data-reference-kind="ref+label" data-reference-title="性质 6.3.4">性质 6.3.4</a>可知<span class="math inline">\(K_{m,n}\)</span>是<span class="math inline">\(f_n\)</span>关于<span class="math inline">\(f_m\)</span>的条件概率核。</p>
+<p>(2)任取<span class="math inline">\(A\in\mathscr{A}\)</span>，由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>、<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.3.2(3)</a>、<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.4.3(8)</a>和<a href="probability-measure--id--f67844cc.html#theo-IntBySubstitution-82ac9a3f" class="textbook-cross-reference" data-reference-key="theo:IntBySubstitution" data-reference-kind="ref+label" data-reference-title="定理 5.28">定理 5.28</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG11X24oQSk9UChmX25caW4gQSk9XG9wZXJhdG9ybmFtZXtFfVtJKGZfblxpbiBBKV09XG9wZXJhdG9ybmFtZXtFfVx7XG9wZXJhdG9ybmFtZXtFfVtJKGZfblxpbiBBKVxtaWRcbWF0aHNjcntGfV9tXVx9PVxvcGVyYXRvcm5hbWV7RX1bUChmX25caW4gQVxtaWRcbWF0aHNjcntGfV9tKV0gXFwKCQk9JlxpbnRfe1h9S197bSxufVtmX20oeCksQV1cbWF0aG9we31cIVxtYXRocm17ZH1QPVxpbnRfe1l9S197bSxufSh5LEEpXG1hdGhvcHt9XCFcbWF0aHJte2R9UGZfbV57LTF9PVxpbnRfe1l9S197bSxufSh5LEEpXG1hdGhvcHt9XCFcbWF0aHJte2R9XG11X209KFxtdV9tS197bSxufSkoQSkKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\mu_n(A)=P(f_n\in A)=\operatorname{E}[I(f_n\in A)]=\operatorname{E}\{\operatorname{E}[I(f_n\in A)\mid\mathscr{F}_m]\}=\operatorname{E}[P(f_n\in A\mid\mathscr{F}_m)] \\
+=&amp;\int_{X}K_{m,n}[f_m(x),A]\mathop{}\!\mathrm{d}P=\int_{Y}K_{m,n}(y,A)\mathop{}\!\mathrm{d}Pf_m^{-1}=\int_{Y}K_{m,n}(y,A)\mathop{}\!\mathrm{d}\mu_m=(\mu_mK_{m,n})(A)
+\end{align*}\]</span></p>
+<p>根据<span class="math inline">\(A\)</span>的任意性可得<span class="math inline">\(\mu_n=\mu_mK_{m,n}\)</span>。&nbsp;◻</p>
+</div>
+<div id="note-6-12" class="note theorem-block env-note">
+<p><strong>note 6.12</strong>. 上述两条性质说明了多步转移概率核<span class="math inline">\(K_{m,n}\)</span>确实完整描述了Markov链从时刻<span class="math inline">\(m\)</span>到时刻<span class="math inline">\(n\)</span>状态分布的演化。第一条表明，在已知时刻<span class="math inline">\(m\)</span>的信息后，时刻<span class="math inline">\(n\)</span>的条件分布由<span class="math inline">\(K_{m,n}[f_m(x),\cdot]\)</span>给出。第二条则进一步说明，若时刻<span class="math inline">\(m\)</span>的状态分布为<span class="math inline">\(\mu_m\)</span>，那么经过<span class="math inline">\(K_{m,n}\)</span>作用后就得到时刻<span class="math inline">\(n\)</span>的状态分布<span class="math inline">\(\mu_n\)</span>。</p>
+</div>
+<div id="theo-ChapmanKolmogorov-04df6961" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 6.12</strong>. <strong>（Chapman–Kolmogorov Equation）</strong></p>
+<p>对任意满足<span class="math inline">\(m\leqslant r\leqslant n\)</span>的<span class="math inline">\(m,r,n\in\mathbb{N}\)</span>以及任意的<span class="math inline">\(y\in Y\)</span>和<span class="math inline">\(A\in\mathscr{A}\)</span>，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlLX3ttLG59KHksQSk9XGludF97WX1LX3tyLG59KHosQSlcbWF0aG9we31cIVxtYXRocm17ZH1LX3ttLHJ9KHksXGNkb3QpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+K_{m,n}(y,A)=\int_{Y}K_{r,n}(z,A)\mathop{}\!\mathrm{d}K_{m,r}(y,\cdot)
+\end{equation*}\]</span></p>
+<p>即<span class="math inline">\(K_{m,n}=K_{m,r}K_{r,n}\)</span>。该方程被称为<a href="../chapters/glossary-c.html#term-ChapmanKolmogorovEquation" class="term" title="Chapman--Kolmogorov equation">Chapman--Kolmogorov方程<span class="term-english">（Chapman--Kolmogorov equation）</span></a>，简称为CK方程。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>固定<span class="math inline">\(m,r\)</span>，对<span class="math inline">\(n\geqslant r\)</span>作数学归纳。由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tZfUtfe3Iscn0oeixBKVxtYXRob3B7fVwhXG1hdGhybXtkfUtfe20scn0oeSxcY2RvdCk9XGludF97WX1JKHpcaW4gQSlcbWF0aG9we31cIVxtYXRocm17ZH1LX3ttLHJ9KHksXGNkb3QpPVxpbnRfe0F9MVxtYXRob3B7fVwhXG1hdGhybXtkfUtfe20scn0oeSxcY2RvdCk9S197bSxyfSh5LEEpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{Y}K_{r,r}(z,A)\mathop{}\!\mathrm{d}K_{m,r}(y,\cdot)=\int_{Y}I(z\in A)\mathop{}\!\mathrm{d}K_{m,r}(y,\cdot)=\int_{A}1\mathop{}\!\mathrm{d}K_{m,r}(y,\cdot)=K_{m,r}(y,A)
+\end{equation*}\]</span></p>
+<p>于是当<span class="math inline">\(n=r\)</span>时结论成立。</p>
+<p>假设结论对<span class="math inline">\(n\)</span>成立，则由递归定义、归纳假设和<a href="#lem-ProbabilityKernelIntegration-c44820ad" class="textbook-cross-reference" data-reference-key="lem:ProbabilityKernelIntegration" data-reference-kind="ref+label" data-reference-title="引理 6.2" data-reference-items="2" data-reference-hint="请查看第 2 项">引理 6.2(2)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmS197bSxuKzF9KHksQSk9XGludF97WX1LX24odyxBKVxtYXRob3B7fVwhXG1hdGhybXtkfUtfe20sbn0oeSxcY2RvdCkgXFwKCQk9JlxpbnRfe1l9XGxlZnRbXGludF97WX1LX24odyxBKVxtYXRob3B7fVwhXG1hdGhybXtkfUtfe3Isbn0oeixcY2RvdClccmlnaHRdXG1hdGhvcHt9XCFcbWF0aHJte2R9S197bSxyfSh5LFxjZG90KSBcXAoJCT0mXGludF97WX1LX3tyLG4rMX0oeixBKVxtYXRob3B7fVwhXG1hdGhybXtkfUtfe20scn0oeSxcY2RvdCkKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;K_{m,n+1}(y,A)=\int_{Y}K_n(w,A)\mathop{}\!\mathrm{d}K_{m,n}(y,\cdot) \\
+=&amp;\int_{Y}\left[\int_{Y}K_n(w,A)\mathop{}\!\mathrm{d}K_{r,n}(z,\cdot)\right]\mathop{}\!\mathrm{d}K_{m,r}(y,\cdot) \\
+=&amp;\int_{Y}K_{r,n+1}(z,A)\mathop{}\!\mathrm{d}K_{m,r}(y,\cdot)
+\end{align*}\]</span></p>
+<p>所以结论对<span class="math inline">\(n+1\)</span>成立。由数学归纳法可知结论成立。&nbsp;◻</p>
+</div>
+<p>Chapman–Kolmogorov方程说明多步转移具有自然的复合一致性：从时刻<span class="math inline">\(m\)</span>到时刻<span class="math inline">\(n\)</span>的转移，可以在任意中间时刻<span class="math inline">\(r\)</span>处将演化过程分成两段，先由<span class="math inline">\(K_{m,r}\)</span>描述从<span class="math inline">\(m\)</span>到<span class="math inline">\(r\)</span>的转移，再由<span class="math inline">\(K_{r,n}\)</span>描述从<span class="math inline">\(r\)</span>到<span class="math inline">\(n\)</span>的转移，并对时刻<span class="math inline">\(r\)</span>所有可能的中间状态进行积分。无论选择哪个中间时刻<span class="math inline">\(r\)</span>进行分解，最终得到的从<span class="math inline">\(m\)</span>到<span class="math inline">\(n\)</span>的转移规律都是相同的。</p>
+</section>
+<section id="id--e56bd13d" class="level3">
+<h3 class="anchored" data-anchor-id="id--e56bd13d"><span class="header-section-number">6.8.2</span> 齐次链的分布演化</h3>
+<div id="definition-6-58" class="definition theorem-block env-definition">
+<p><strong>Definition 6.58</strong>. 设<span class="math inline">\(\{f_n\}_{n=0}^{+\infty}\)</span>是概率空间<span class="math inline">\((X,\mathscr{F},P)\)</span>上取值于可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>的离散时间Markov链。若存在从<span class="math inline">\((Y,\mathscr{A})\)</span>到自身的概率核<span class="math inline">\(K\)</span>，使得对任意的<span class="math inline">\(n=0,1,2,\dots\)</span>，均可选取<span class="math inline">\(K_n=K\)</span>作为该链从时刻<span class="math inline">\(n\)</span>到时刻<span class="math inline">\(n+1\)</span>的转移概率核，则称该链为<a href="../chapters/glossary-t.html#term-TimeHomogeneousDiscreteTimeMarkovChain" class="term" title="time-homogeneous discrete-time Markov chain">齐次离散时间Markov链<span class="term-english">（time-homogeneous discrete-time Markov chain）</span></a>，称<span class="math inline">\(K\)</span>为该链的转移概率核。</p>
+</div>
+<div id="definition-6-59" class="definition theorem-block env-definition">
+<p><strong>Definition 6.59</strong>. 设<span class="math inline">\(\{f_n\}_{n=0}^{+\infty}\)</span>为以<span class="math inline">\(K\)</span>为转移概率核的齐次离散时间Markov链，递归定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJS14wKHksQSlcY29sb25lcSBJKHlcaW4gQSksXHF1YWQgS157bSsxfSh5LEEpXGNvbG9uZXFcaW50X3tZfUsoeixBKVxtYXRob3B7fVwhXG1hdGhybXtkfUtebSh5LFxjZG90KQpcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+K^0(y,A)\coloneq I(y\in A),\quad K^{m+1}(y,A)\coloneq\int_{Y}K(z,A)\mathop{}\!\mathrm{d}K^m(y,\cdot)
+\end{gather*}\]</span></p>
+<p>称<span class="math inline">\(K^m\)</span>为该链的<span class="math inline">\(m\)</span>步转移概率核。</p>
+</div>
+<div id="prop-HomogeneousMarkovEvolution-31dba6d0" class="property theorem-block env-property">
+<p><strong>Property 6.8.2</strong>. 对于以<span class="math inline">\(K\)</span>为转移概率核的齐次离散时间Markov链，有：</p>
+<ol type="1">
+<li><p><span class="math inline">\(K_{m,n}=K^{n-m}\)</span>，其中<span class="math inline">\(0\leqslant m\leqslant n\)</span>；</p></li>
+<li><p>对任意的<span class="math inline">\(m,k\in\mathbb{N}\)</span>、<span class="math inline">\(y\in Y\)</span>和<span class="math inline">\(A\in\mathscr{A}\)</span>，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJS157bStrfSh5LEEpPVxpbnRfe1l9S15rKHosQSlcbWF0aG9we31cIVxtYXRocm17ZH1LXm0oeSxcY2RvdCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                K^{m+k}(y,A)=\int_{Y}K^k(z,A)\mathop{}\!\mathrm{d}K^m(y,\cdot)
+    \end{equation*}\]</span></p>
+<p>即<span class="math inline">\(K^{m+k}=K^mK^k\)</span>；</p></li>
+<li><p><span class="math inline">\(\mu_n=\mu_0K^n\)</span>，其中<span class="math inline">\(n=0,1,2,\dots\)</span>。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>上述结论都可由之前的结论直接推得，不再叙述。&nbsp;◻</p>
+</div>
+<section id="id--87eabcfc" class="level4">
+<h4 class="anchored" data-anchor-id="id--87eabcfc"><span class="header-section-number">6.8.2.1</span> 不变分布</h4>
+<p>对于齐次Markov链而言，转移概率核<span class="math inline">\(K\)</span>决定了状态分布随时间的演化：由<a href="#prop-MarkovMultiStepEvolution-df57995d" class="textbook-cross-reference" data-reference-key="prop:MarkovMultiStepEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 6.8.1(2)</a>可知若时刻<span class="math inline">\(n\)</span>的状态分布为<span class="math inline">\(\mu_n\)</span>，则下一时刻的状态分布为<span class="math inline">\(\mu_{n+1}=\mu_nK\)</span>。因此，一个自然的问题是：是否存在某个概率分布，在经过一次转移后保持不变？这样的分布可以看作Markov链概率演化的平衡状态，一旦链的分布达到这一状态，之后继续按照相同的转移规律演化，其状态分布将不再随时间改变。</p>
+<div id="definition-6-60" class="definition theorem-block env-definition">
+<p><strong>Definition 6.60</strong>. 设<span class="math inline">\(\pi\)</span>是可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率测度，<span class="math inline">\(K\)</span>是从<span class="math inline">\((Y,\mathscr{A})\)</span>到自身的概率核。若<span class="math inline">\(\pi K=\pi\)</span>，即对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlccGkoQSk9XGludF97WX1LKHksQSlcbWF0aG9we31cIVxtYXRocm17ZH1ccGkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\pi(A)=\int_{Y}K(y,A)\mathop{}\!\mathrm{d}\pi
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(\pi\)</span>为<span class="math inline">\(K\)</span>的<a href="../chapters/glossary-i.html#term-InvariantDistribution" class="term" title="invariant distribution">不变分布<span class="term-english">（invariant distribution）</span></a>，也称为<a href="../chapters/glossary-s.html#term-StationaryDistribution" class="term" title="stationary distribution">平稳分布<span class="term-english">（stationary distribution）</span></a>。当<span class="math inline">\(K\)</span>是齐次离散时间Markov链的转移概率核时，称<span class="math inline">\(\pi\)</span>为该链的不变分布。</p>
+</div>
+<div id="theo-InvariantDistributionIntegral-d32c364f" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 6.13</strong>. 设<span class="math inline">\(K\)</span>是从可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>到自身的概率核，<span class="math inline">\(\pi\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率测度，则<span class="math inline">\(\pi\)</span>是<span class="math inline">\(K\)</span>的不变分布的充要条件为对任意<span class="math inline">\((Y,\mathscr{A})\)</span>上的非负可测函数<span class="math inline">\(h\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tZfVxsZWZ0W1xpbnRfe1l9aCh6KVxtYXRob3B7fVwhXG1hdGhybXtkfUsoeSxcY2RvdClccmlnaHRdXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxpbnRfe1l9aCh5KVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{Y}\left[\int_{Y}h(z)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi=\int_{Y}h(y)\mathop{}\!\mathrm{d}\pi
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span><strong>(1)必要性：</strong>当<span class="math inline">\(h(z)=I(z\in A)\)</span>且<span class="math inline">\(A\in\mathscr{A}\)</span>时，由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGludF97WX1cbGVmdFtcaW50X3tZfWgoeilcbWF0aG9we31cIVxtYXRocm17ZH1LKHksXGNkb3QpXHJpZ2h0XVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1caW50X3tZfVxsZWZ0W1xpbnRfe1l9SSh6XGluIEEpXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KVxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1ccGkgXFwKCQk9JlxpbnRfe1l9XGxlZnRbXGludF97QX0xXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KVxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1ccGk9XGludF97WX1LKHksQSlcbWF0aG9we31cIVxtYXRocm17ZH1ccGk9XHBpKEEpPVxpbnRfe1l9aCh5KVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\int_{Y}\left[\int_{Y}h(z)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi=\int_{Y}\left[\int_{Y}I(z\in A)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi \\
+=&amp;\int_{Y}\left[\int_{A}1\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi=\int_{Y}K(y,A)\mathop{}\!\mathrm{d}\pi=\pi(A)=\int_{Y}h(y)\mathop{}\!\mathrm{d}\pi
+\end{align*}\]</span></p>
+<p>当<span class="math inline">\(h\)</span>为非负简单函数时，由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="5|2" data-reference-hint="请查看第 5、2 项">性质 5.4.1(5)(2)</a>、<a href="#lem-ProbabilityKernelIntegration-c44820ad" class="textbook-cross-reference" data-reference-key="lem:ProbabilityKernelIntegration" data-reference-kind="ref+label" data-reference-title="引理 6.2" data-reference-items="1" data-reference-hint="请查看第 1 项">引理 6.2(1)</a>、<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="10" data-reference-hint="请查看第 10 项">性质 5.4.2(10)</a>和指示函数时的结论即可知结论成立。</p>
+<p>当<span class="math inline">\(h\)</span>为非负可测函数时，根据<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.3.3(8)</a>，取非负简单函数列<span class="math inline">\(h_n\uparrow h\)</span>。由<a href="probability-measure--id--f67844cc.html#theo-LeviTheorem-396d0522" class="textbook-cross-reference" data-reference-key="theo:LeviTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.23">定理 5.23</a>、<a href="#lem-ProbabilityKernelIntegration-c44820ad" class="textbook-cross-reference" data-reference-key="lem:ProbabilityKernelIntegration" data-reference-kind="ref+label" data-reference-title="引理 6.2" data-reference-items="1" data-reference-hint="请查看第 1 项">引理 6.2(1)</a>和非负简单函数时的结论可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGludF97WX1cbGVmdFtcaW50X3tZfWgoeilcbWF0aG9we31cIVxtYXRocm17ZH1LKHksXGNkb3QpXHJpZ2h0XVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1caW50X3tZfVxsZWZ0XHtcaW50X3tZfVxsZWZ0W1xsaW1fe25cdG8rXGluZnR5fWhfbih6KVxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1LKHksXGNkb3QpXHJpZ2h0XH1cbWF0aG9we31cIVxtYXRocm17ZH1ccGkgXFwKCQk9JlxpbnRfe1l9XGxlZnRce1xsaW1fe25cdG8rXGluZnR5fVxsZWZ0W1xpbnRfe1l9aF9uKHopXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KVxyaWdodF1ccmlnaHRcfVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1cbGltX3tuXHRvK1xpbmZ0eX1caW50X3tZfVxsZWZ0W1xpbnRfe1l9aF9uKHopXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KVxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1ccGkgXFwKCQk9JlxsaW1fe25cdG8rXGluZnR5fVxpbnRfe1l9aF9uKHkpXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxpbnRfe1l9aCh5KVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\int_{Y}\left[\int_{Y}h(z)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi=\int_{Y}\left\{\int_{Y}\left[\lim_{n\to+\infty}h_n(z)\right]\mathop{}\!\mathrm{d}K(y,\cdot)\right\}\mathop{}\!\mathrm{d}\pi \\
+=&amp;\int_{Y}\left\{\lim_{n\to+\infty}\left[\int_{Y}h_n(z)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\right\}\mathop{}\!\mathrm{d}\pi=\lim_{n\to+\infty}\int_{Y}\left[\int_{Y}h_n(z)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi \\
+=&amp;\lim_{n\to+\infty}\int_{Y}h_n(y)\mathop{}\!\mathrm{d}\pi=\int_{Y}h(y)\mathop{}\!\mathrm{d}\pi
+\end{align*}\]</span></p>
+<p><strong>(2)充分性：</strong>对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>，在积分等式中取<span class="math inline">\(h(z)=I(z\in A)\)</span>，由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>即可得到<span class="math inline">\((\pi K)(A)=\pi(A)\)</span>。由<span class="math inline">\(A\)</span>的任意性可知<span class="math inline">\(\pi K=\pi\)</span>。&nbsp;◻</p>
+</div>
+<div id="prop-InvariantDistribution-640534cf" class="property theorem-block env-property">
+<p><strong>Property 6.8.3</strong>. 设<span class="math inline">\(K\)</span>是从可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>到自身的概率核，则：</p>
+<ol type="1">
+<li><p>若<span class="math inline">\(\pi K=\pi\)</span>，则对任意的<span class="math inline">\(n\in\mathbb{N}\)</span>有<span class="math inline">\(\pi K^n=\pi\)</span>；</p></li>
+<li><p>若<span class="math inline">\(\pi_1,\pi_2\)</span>都是<span class="math inline">\(K\)</span>的不变分布，<span class="math inline">\(a\in[0,1]\)</span>，则<span class="math inline">\(a\pi_1+(1-a)\pi_2\)</span>也是<span class="math inline">\(K\)</span>的不变分布；</p></li>
+<li><p>若概率核<span class="math inline">\(Q,R\)</span>都以<span class="math inline">\(\pi\)</span>为不变分布，则复合核<span class="math inline">\(QR\)</span>也以<span class="math inline">\(\pi\)</span>为不变分布。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)当<span class="math inline">\(n=0\)</span>时，由<span class="math inline">\(K^0(y,A)\)</span>的定义和<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>可知结论成立。设<span class="math inline">\(\pi K^n=\pi\)</span>，由<a href="#theo-InvariantDistributionIntegral-d32c364f" class="textbook-cross-reference" data-reference-key="theo:InvariantDistributionIntegral" data-reference-kind="ref+label" data-reference-title="定理 6.13">定理 6.13</a>可知对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkoXHBpIEtee24rMX0pKEEpJj1caW50X3tZfUtee24rMX0oeSxBKVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1caW50X3tZfVxsZWZ0W1xpbnRfe1l9Syh6LEEpXG1hdGhvcHt9XCFcbWF0aHJte2R9S15uKHksXGNkb3QpXHJpZ2h0XVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaSBcXAoJCSY9XGludF97WX1LKHosQSlcbWF0aG9we31cIVxtYXRocm17ZH1ccGk9XHBpKEEpClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+(\pi K^{n+1})(A)&amp;=\int_{Y}K^{n+1}(y,A)\mathop{}\!\mathrm{d}\pi=\int_{Y}\left[\int_{Y}K(z,A)\mathop{}\!\mathrm{d}K^n(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi \\
+&amp;=\int_{Y}K(z,A)\mathop{}\!\mathrm{d}\pi=\pi(A)
+\end{align*}\]</span></p>
+<p>即<span class="math inline">\(\pi K^{n+1}=\pi\)</span>。根据数学归纳法可知结论成立。</p>
+<p>(2)令<span class="math inline">\(\pi=a\pi_1+(1-a)\pi_2\)</span>，则<span class="math inline">\(\pi\)</span>为概率测度。对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>，由关于测度的积分线性性质（可由典型方法证明得到）可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoXHBpIEspKEEpPWFcaW50X3tZfUsoeSxBKVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaV8xKygxLWEpXGludF97WX1LKHksQSlcbWF0aG9we31cIVxtYXRocm17ZH1ccGlfMj1hXHBpXzEoQSkrKDEtYSlccGlfMihBKT1ccGkoQSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+(\pi K)(A)=a\int_{Y}K(y,A)\mathop{}\!\mathrm{d}\pi_1+(1-a)\int_{Y}K(y,A)\mathop{}\!\mathrm{d}\pi_2=a\pi_1(A)+(1-a)\pi_2(A)=\pi(A)
+\end{equation*}\]</span></p>
+<p>所以<span class="math inline">\(\pi\)</span>是不变分布。</p>
+<p>(3)对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>，由<a href="#theo-InvariantDistributionIntegral-d32c364f" class="textbook-cross-reference" data-reference-key="theo:InvariantDistributionIntegral" data-reference-kind="ref+label" data-reference-title="定理 6.13">定理 6.13</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlbXHBpKFFSKV0oQSk9XGludF97WX1cbGVmdFtcaW50X3tZfVIoeixBKVxtYXRob3B7fVwhXG1hdGhybXtkfVEoeSxcY2RvdClccmlnaHRdXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxpbnRfe1l9Uih6LEEpXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxwaShBKQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+[\pi(QR)](A)=\int_{Y}\left[\int_{Y}R(z,A)\mathop{}\!\mathrm{d}Q(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi=\int_{Y}R(z,A)\mathop{}\!\mathrm{d}\pi=\pi(A)
+\end{align*}\]</span></p>
+<p>即<span class="math inline">\(\pi(QR)=\pi\)</span>。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--23de3f6f" class="level4">
+<h4 class="anchored" data-anchor-id="id--23de3f6f"><span class="header-section-number">6.8.2.2</span> 细致平衡</h4>
+<div id="definition-6-61" class="definition theorem-block env-definition">
+<p><strong>Definition 6.61</strong>. 设<span class="math inline">\(K\)</span>是从可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>到自身的概率核，<span class="math inline">\(\pi\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率测度。若对任意的<span class="math inline">\(A,B\in\mathscr{A}\)</span>都有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tBfUsoeSxCKVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1caW50X3tCfUsoeSxBKVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{A}K(y,B)\mathop{}\!\mathrm{d}\pi=\int_{B}K(y,A)\mathop{}\!\mathrm{d}\pi
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(K\)</span>与<span class="math inline">\(\pi\)</span>满足<a href="../chapters/glossary-d.html#term-DetailedBalanceCondition" class="term" title="detailed balance condition">细致平衡条件<span class="term-english">（detailed balance condition）</span></a>。</p>
+</div>
+<div id="note-6-13" class="note theorem-block env-note">
+<p><strong>note 6.13</strong>. 当前状态服从<span class="math inline">\(\pi\)</span>时，上式左侧表示当前状态在<span class="math inline">\(A\)</span>中且下一状态在<span class="math inline">\(B\)</span>中的概率，右侧表示当前状态在<span class="math inline">\(B\)</span>中且下一状态在<span class="math inline">\(A\)</span>中的概率。细致平衡要求这两个方向的概率相同。</p>
+</div>
+<div id="prop-DetailedBalance-68e66278" class="property theorem-block env-property">
+<p><strong>Property 6.8.4</strong>. 设<span class="math inline">\(K\)</span>是从可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>到自身的概率核，<span class="math inline">\(\pi\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率测度，则：</p>
+<ol type="1">
+<li><p>若<span class="math inline">\(K\)</span>与<span class="math inline">\(\pi\)</span>满足细致平衡条件，则<span class="math inline">\(\pi\)</span>是<span class="math inline">\(K\)</span>的不变分布；</p></li>
+<li><p><span class="math inline">\(K\)</span>与<span class="math inline">\(\pi\)</span>满足细致平衡条件的充分必要条件为对任意<span class="math inline">\((Y,\mathscr{A})\)</span>上的非负有界可测函数<span class="math inline">\(u,v\)</span>都有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGludF97WX11KHkpXGxlZnRbXGludF97WX12KHopXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KVxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1ccGkKCQkJPVxpbnRfe1l9dih5KVxsZWZ0W1xpbnRfe1l9dSh6KVxtYXRob3B7fVwhXG1hdGhybXtkfUsoeSxcY2RvdClccmlnaHRdXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \int_{Y}u(y)\left[\int_{Y}v(z)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi
+                =\int_{Y}v(y)\left[\int_{Y}u(z)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi
+    \end{equation*}\]</span></p></li>
+<li><p>若<span class="math inline">\(K\)</span>与<span class="math inline">\(\pi\)</span>满足细致平衡条件，则对任意的<span class="math inline">\(n\in\mathbb{N}\)</span>，<span class="math inline">\(K^n\)</span>与<span class="math inline">\(\pi\)</span>也满足细致平衡条件；</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)任取<span class="math inline">\(B\in\mathscr{B}\)</span>，在细致平衡条件中取<span class="math inline">\(A=Y\)</span>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoXHBpIEspKEIpPVxpbnRfe1l9Syh5LEIpXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxpbnRfe0J9Syh6LFkpXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxwaShCKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(\pi K)(B)=\int_{Y}K(y,B)\mathop{}\!\mathrm{d}\pi=\int_{B}K(z,Y)\mathop{}\!\mathrm{d}\pi=\pi(B)
+\end{equation*}\]</span></p>
+<p>由<span class="math inline">\(B\)</span>的任意性可知<span class="math inline">\(\pi K=\pi\)</span>。</p>
+<p>(2)<strong>充分性：</strong>任取<span class="math inline">\(A,B\in\mathscr{A}\)</span>，令<span class="math inline">\(u(y)=I(y\in A)\)</span>、<span class="math inline">\(v(y)=I(y\in B)\)</span>。由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>可知已知条件等式左侧为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tZfUkoeVxpbiBBKVxsZWZ0W1xpbnRfe1l9SSh6XGluIEIpXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KVxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1ccGk9XGludF97WX1JKHlcaW4gQSlLKHksQilcbWF0aG9we31cIVxtYXRocm17ZH1ccGk9XGludF97QX1LKHksQilcbWF0aG9we31cIVxtYXRocm17ZH1ccGkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{Y}I(y\in A)\left[\int_{Y}I(z\in B)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi=\int_{Y}I(y\in A)K(y,B)\mathop{}\!\mathrm{d}\pi=\int_{A}K(y,B)\mathop{}\!\mathrm{d}\pi
+\end{equation*}\]</span></p>
+<p>同理可知等式右侧为<span class="math inline">\(\int_{B}K(y,A)\mathop{}\!\mathrm{d}\pi\)</span>。因此对任意<span class="math inline">\(A,B\in\mathscr{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tBfUsoeSxCKVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1caW50X3tCfUsoeSxBKVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{A}K(y,B)\mathop{}\!\mathrm{d}\pi=\int_{B}K(y,A)\mathop{}\!\mathrm{d}\pi
+\end{equation*}\]</span></p>
+<p>即<span class="math inline">\(K\)</span>与<span class="math inline">\(\pi\)</span>满足细致平衡条件。</p>
+<p><strong>必要性：</strong>当<span class="math inline">\(u,v\)</span>都是非负简单函数时，设： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl1KHkpPVxzdW1fe2k9MX1ee3J9YV9pSSh5XGluIEFfaSksXHF1YWQgdih5KT1cc3VtX3tqPTF9XntzfWJfakkoeVxpbiBCX2opClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+u(y)=\sum_{i=1}^{r}a_iI(y\in A_i),\quad v(y)=\sum_{j=1}^{s}b_jI(y\in B_j)
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(r,s\in\mathbb{N}^+\)</span>，<span class="math inline">\(a_i,b_j\geqslant0\)</span>，<span class="math inline">\(A_i,B_j\in\mathscr{A}\)</span>。由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="5|4" data-reference-hint="请查看第 5、4 项">性质 5.4.1(5)(4)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGludF97WX12KHopXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KT1caW50X3tZfVxsZWZ0W1xzdW1fe2o9MX1ee3N9Yl9qSSh5XGluIEJfailccmlnaHRdXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KSBcXAoJCT0mXHN1bV97aj0xfV57c31iX2pcaW50X3tZfUkoelxpbiBCX2opXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KT1cc3VtX3tqPTF9XntzfWJfaksoeSxCX2opClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\int_{Y}v(z)\mathop{}\!\mathrm{d}K(y,\cdot)=\int_{Y}\left[\sum_{j=1}^{s}b_jI(y\in B_j)\right]\mathop{}\!\mathrm{d}K(y,\cdot) \\
+=&amp;\sum_{j=1}^{s}b_j\int_{Y}I(z\in B_j)\mathop{}\!\mathrm{d}K(y,\cdot)=\sum_{j=1}^{s}b_jK(y,B_j)
+\end{align*}\]</span></p>
+<p>同理可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tZfXUoeilcbWF0aG9we31cIVxtYXRocm17ZH1LKHksXGNkb3QpPVxzdW1fe2k9MX1ee3J9YV9pSyh5LEFfaSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{Y}u(z)\mathop{}\!\mathrm{d}K(y,\cdot)=\sum_{i=1}^{r}a_iK(y,A_i)
+\end{equation*}\]</span></p>
+<p>根据<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="10|5" data-reference-hint="请查看第 10、5 项">性质 5.4.2(10)(5)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGludF97WX11KHkpXGxlZnRbXGludF97WX12KHopXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KVxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1ccGk9XGludF97WX1cbGVmdFtcc3VtX3tpPTF9XntyfWFfaUkoeVxpbiBBX2kpXHJpZ2h0XVxsZWZ0W1xzdW1fe2o9MX1ee3N9Yl9qSyh5LEJfailccmlnaHRdXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpIFxcCgkJPSZcc3VtX3tpPTF9XntyfVxzdW1fe2o9MX1ee3N9YV9pYl9qXGludF97QV9pfUsoeSxCX2opXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxzdW1fe2k9MX1ee3J9XHN1bV97aj0xfV57c31hX2liX2pcaW50X3tCX2p9Syh5LEFfaSlcbWF0aG9we31cIVxtYXRocm17ZH1ccGkgXFwKCQk9JlxpbnRfe1l9XGxlZnRbXHN1bV97aj0xfV57c31iX2pJKHlcaW4gQl9qKVxyaWdodF1cbGVmdFtcc3VtX3tpPTF9XntyfWFfaUsoeSxBX2kpXHJpZ2h0XVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1caW50X3tZfXYoeSlcbGVmdFtcaW50X3tZfXUoeilcbWF0aG9we31cIVxtYXRocm17ZH1LKHksXGNkb3QpXHJpZ2h0XVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\int_{Y}u(y)\left[\int_{Y}v(z)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi=\int_{Y}\left[\sum_{i=1}^{r}a_iI(y\in A_i)\right]\left[\sum_{j=1}^{s}b_jK(y,B_j)\right]\mathop{}\!\mathrm{d}\pi \\
+=&amp;\sum_{i=1}^{r}\sum_{j=1}^{s}a_ib_j\int_{A_i}K(y,B_j)\mathop{}\!\mathrm{d}\pi=\sum_{i=1}^{r}\sum_{j=1}^{s}a_ib_j\int_{B_j}K(y,A_i)\mathop{}\!\mathrm{d}\pi \\
+=&amp;\int_{Y}\left[\sum_{j=1}^{s}b_jI(y\in B_j)\right]\left[\sum_{i=1}^{r}a_iK(y,A_i)\right]\mathop{}\!\mathrm{d}\pi=\int_{Y}v(y)\left[\int_{Y}u(z)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi
+\end{align*}\]</span></p>
+<p>当<span class="math inline">\(u,v\)</span>是非负有界可测函数时，取有限常数<span class="math inline">\(M,N\geqslant0\)</span>使<span class="math inline">\(0\leqslant u\leqslant M,\;0\leqslant v\leqslant N\)</span>。根据<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="8" data-reference-hint="请查看第 8 项">性质 5.3.3(8)</a>，取非负简单函数列<span class="math inline">\(\{u_n\}\)</span>和<span class="math inline">\(\{v_n\}\)</span>使<span class="math inline">\(u_n\uparrow u\)</span>、<span class="math inline">\(v_n\uparrow v\)</span>。记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJVV9uKHkpPVxpbnRfe1l9dV9uKHopXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KSxccXVhZCBVKHkpPVxpbnRfe1l9dSh6KVxtYXRob3B7fVwhXG1hdGhybXtkfUsoeSxcY2RvdCkgXFwKCQlWX24oeSk9XGludF97WX12X24oeilcbWF0aG9we31cIVxtYXRocm17ZH1LKHksXGNkb3QpLFxxdWFkIFYoeSk9XGludF97WX12KHopXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh5LFxjZG90KQpcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+U_n(y)=\int_{Y}u_n(z)\mathop{}\!\mathrm{d}K(y,\cdot),\quad U(y)=\int_{Y}u(z)\mathop{}\!\mathrm{d}K(y,\cdot) \\
+V_n(y)=\int_{Y}v_n(z)\mathop{}\!\mathrm{d}K(y,\cdot),\quad V(y)=\int_{Y}v(z)\mathop{}\!\mathrm{d}K(y,\cdot)
+\end{gather*}\]</span></p>
+<p>由<a href="#lem-ProbabilityKernelIntegration-c44820ad" class="textbook-cross-reference" data-reference-key="lem:ProbabilityKernelIntegration" data-reference-kind="ref+label" data-reference-title="引理 6.2" data-reference-items="1" data-reference-hint="请查看第 1 项">引理 6.2(1)</a>可知这些函数均关于<span class="math inline">\(\mathscr{A}\)</span>可测。因为<span class="math inline">\(K(y,\cdot)\)</span>是概率测度，根据<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.2(6)</a>可知<span class="math inline">\(0\leqslant U_n(y)\leqslant U(y)\leqslant M\)</span>、<span class="math inline">\(0\leqslant V_n(y)\leqslant V(y)\leqslant N\)</span>。对每个固定的<span class="math inline">\(y\)</span>，由<a href="probability-measure--id--f67844cc.html#theo-LeviTheorem-396d0522" class="textbook-cross-reference" data-reference-key="theo:LeviTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.23">定理 5.23</a>可得<span class="math inline">\(U_n(y)\uparrow U(y)\)</span>、<span class="math inline">\(V_n(y)\uparrow V(y)\)</span>。</p>
+<p>因为所有因子非负，且各自随<span class="math inline">\(n\)</span>递增，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkwXGxlcXNsYW50IHVfbih5KVZfbih5KVxsZXFzbGFudCB1X3tuKzF9KHkpVl9uKHkpXGxlcXNsYW50IHVfe24rMX0oeSlWX3tuKzF9KHkpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+0\leqslant u_n(y)V_n(y)\leqslant u_{n+1}(y)V_n(y)\leqslant u_{n+1}(y)V_{n+1}(y)
+\end{equation*}\]</span></p>
+<p>由<a href="metric-space--id--ebd295c8.html#prop-RMap-d00343b3" class="textbook-cross-reference" data-reference-key="prop:RMap" data-reference-kind="ref+label" data-reference-title="性质 3.3.3" data-reference-items="5.c" data-reference-hint="请查看第 5.c 项">性质 3.3.3(5.c)</a>可知<span class="math inline">\(u_n(y)V_n(y)\uparrow u(y)V(y)\)</span>且<span class="math inline">\(u(y)V(y)\)</span>有限。同理可得<span class="math inline">\(v_n(y)U_n(y)\uparrow v(y)U(y)\)</span>且<span class="math inline">\(v(y)U(y)\)</span>有限。根据<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="5.b" data-reference-hint="请查看第 5.b 项">性质 5.3.3(5.b)</a>、<a href="probability-measure--id--f67844cc.html#theo-LeviTheorem-396d0522" class="textbook-cross-reference" data-reference-key="theo:LeviTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.23">定理 5.23</a>和非负简单函数时的结论可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tZfXUoeSlWKHkpXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxsaW1fe25cdG8rXGluZnR5fVxpbnRfe1l9dV9uKHkpVl9uKHkpXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxsaW1fe25cdG8rXGluZnR5fVxpbnRfe1l9dl9uKHkpVV9uKHkpXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxpbnRfe1l9dih5KVUoeSlcbWF0aG9we31cIVxtYXRocm17ZH1ccGkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{Y}u(y)V(y)\mathop{}\!\mathrm{d}\pi=\lim_{n\to+\infty}\int_{Y}u_n(y)V_n(y)\mathop{}\!\mathrm{d}\pi=\lim_{n\to+\infty}\int_{Y}v_n(y)U_n(y)\mathop{}\!\mathrm{d}\pi=\int_{Y}v(y)U(y)\mathop{}\!\mathrm{d}\pi
+\end{equation*}\]</span></p>
+<p>于是结论成立。</p>
+<p>(3)对任意的非负可测函数<span class="math inline">\(h\)</span>，记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlUXjBoPWgsXHF1YWQgKFRoKSh5KT1caW50X3tZfWgoeilcbWF0aG9we31cIVxtYXRocm17ZH1LKHksXGNkb3QpLFxxdWFkIFRee24rMX1oPVQoVF5uaCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+T^0h=h,\quad (Th)(y)=\int_{Y}h(z)\mathop{}\!\mathrm{d}K(y,\cdot),\quad T^{n+1}h=T(T^nh)
+\end{equation*}\]</span></p>
+<p>由<a href="#lem-ProbabilityKernelIntegration-c44820ad" class="textbook-cross-reference" data-reference-key="lem:ProbabilityKernelIntegration" data-reference-kind="ref+label" data-reference-title="引理 6.2" data-reference-items="2" data-reference-hint="请查看第 2 项">引理 6.2(2)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoVF5uaCkoeSk9XGludF97WX1oKHopXG1hdGhvcHt9XCFcbWF0aHJte2R9S15uKHksXGNkb3QpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(T^nh)(y)=\int_{Y}h(z)\mathop{}\!\mathrm{d}K^n(y,\cdot)
+\end{equation*}\]</span></p>
+<p>当<span class="math inline">\(n&gt;0\)</span>时，根据(2)可知对任意非负有界可测函数<span class="math inline">\(u,v\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGludF97WX11KHopW1RebnYoeildXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxpbnRfe1l9dSh6KVRce1tUXntuLTF9dih6KV1cfVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaSBcXAoJCT0mXGludF97WX11KHopXGxlZnRce1xpbnRfe1l9XGxlZnRbXGludF97WX12KHopXG1hdGhvcHt9XCFcbWF0aHJte2R9S157bi0xfSh5LFxjZG90KVxyaWdodF1cbWF0aG9we31cIVxtYXRocm17ZH1LKHksXGNkb3QpXHJpZ2h0XH1cbWF0aG9we31cIVxtYXRocm17ZH1ccGkgXFwKCQk9JlxpbnRfe1l9XGxlZnRbXGludF97WX12KHopXG1hdGhvcHt9XCFcbWF0aHJte2R9S157bi0xfSh5LFxjZG90KVxyaWdodF1cbGVmdFtcaW50X3tZfXUoeilcbWF0aG9we31cIVxtYXRocm17ZH1LKHksXGNkb3QpXHJpZ2h0XVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaSBcXAoJCT0mXGludF97WX1bVF57bi0xfXYoeildW1R1KHopXVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1cY2RvdHM9XGludF97WX12KHopW1RebnUoeildXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\int_{Y}u(z)[T^nv(z)]\mathop{}\!\mathrm{d}\pi=\int_{Y}u(z)T\{[T^{n-1}v(z)]\}\mathop{}\!\mathrm{d}\pi \\
+=&amp;\int_{Y}u(z)\left\{\int_{Y}\left[\int_{Y}v(z)\mathop{}\!\mathrm{d}K^{n-1}(y,\cdot)\right]\mathop{}\!\mathrm{d}K(y,\cdot)\right\}\mathop{}\!\mathrm{d}\pi \\
+=&amp;\int_{Y}\left[\int_{Y}v(z)\mathop{}\!\mathrm{d}K^{n-1}(y,\cdot)\right]\left[\int_{Y}u(z)\mathop{}\!\mathrm{d}K(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi \\
+=&amp;\int_{Y}[T^{n-1}v(z)][Tu(z)]\mathop{}\!\mathrm{d}\pi=\cdots=\int_{Y}v(z)[T^nu(z)]\mathop{}\!\mathrm{d}\pi
+\end{align*}\]</span></p>
+<p>当<span class="math inline">\(n=0\)</span>时，上式也成立。于是对任意的<span class="math inline">\(n\in\mathbb{N}\)</span>和任意的<span class="math inline">\(A,B\in\mathscr{A}\)</span>，取<span class="math inline">\(u=I(y\in A),v=I(y\in B)\)</span>，由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>和<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 5.4.2(5)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGludF97WX1JKHpcaW4gQSlbVF5uSSh6XGluIEIpXVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1caW50X3tZfUkoelxpbiBBKVxsZWZ0W1xpbnRfe1l9SSh6XGluIEIpXG1hdGhvcHt9XCFcbWF0aHJte2R9S15uKHksXGNkb3QpXHJpZ2h0XVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaSBcXAoJCT0mXGludF97WX1JKHpcaW4gQSlLXm4oeSxCKVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1caW50X3tBfUtebih5LEIpXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\int_{Y}I(z\in A)[T^nI(z\in B)]\mathop{}\!\mathrm{d}\pi=\int_{Y}I(z\in A)\left[\int_{Y}I(z\in B)\mathop{}\!\mathrm{d}K^n(y,\cdot)\right]\mathop{}\!\mathrm{d}\pi \\
+=&amp;\int_{Y}I(z\in A)K^n(y,B)\mathop{}\!\mathrm{d}\pi=\int_{A}K^n(y,B)\mathop{}\!\mathrm{d}\pi
+\end{align*}\]</span></p>
+<p>同理可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tZfUkoelxpbiBCKVtUXm5JKHpcaW4gQSldXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxpbnRfe0J9S15uKHksQSlcbWF0aG9we31cIVxtYXRocm17ZH1ccGkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{Y}I(z\in B)[T^nI(z\in A)]\mathop{}\!\mathrm{d}\pi=\int_{B}K^n(y,A)\mathop{}\!\mathrm{d}\pi
+\end{equation*}\]</span></p>
+<p>于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGludF97QX1LXm4oeSxCKVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1caW50X3tZfUkoelxpbiBBKVtUXm5JKHpcaW4gQildXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpIFxcCgkJPSZcaW50X3tZfUkoelxpbiBCKVtUXm5JKHpcaW4gQSldXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxpbnRfe0J9S15uKHksQSlcbWF0aG9we31cIVxtYXRocm17ZH1ccGkKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\int_{A}K^n(y,B)\mathop{}\!\mathrm{d}\pi=\int_{Y}I(z\in A)[T^nI(z\in B)]\mathop{}\!\mathrm{d}\pi \\
+=&amp;\int_{Y}I(z\in B)[T^nI(z\in A)]\mathop{}\!\mathrm{d}\pi=\int_{B}K^n(y,A)\mathop{}\!\mathrm{d}\pi
+\end{align*}\]</span></p>
+<p>由<span class="math inline">\(A,B\)</span>的任意性可知<span class="math inline">\(K^n\)</span>与<span class="math inline">\(\pi\)</span>满足细致平衡条件。&nbsp;◻</p>
+</div>
+<div id="note-6-14" class="note theorem-block env-note">
+<p><strong>note 6.14</strong>. <a href="#prop-DetailedBalance-68e66278" class="textbook-cross-reference" data-reference-key="prop:DetailedBalance" data-reference-kind="ref+label" data-reference-title="性质 6.8.4" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.8.4(1)</a>给出了一个验证<span class="math inline">\(\pi\)</span>是<span class="math inline">\(K\)</span>的不变分布的在实际情况下更容易验证的充分条件，这也是我们研究细致平衡的原因。</p>
+</div>
+</section>
+<section id="id--ff27daa3" class="level4">
+<h4 class="anchored" data-anchor-id="id--ff27daa3"><span class="header-section-number">6.8.2.3</span> 不可约性</h4>
+<p>不变分布描述一种在转移下保持不变的分布，但从某个状态出发，链能够到达哪些区域仍然是一个需要研究的问题。如果状态空间中存在彼此无法到达的部分，那么不同初始状态对应的路径就可能始终留在不同区域，链的长期行为也可能随初始状态所在的区域而不同。因此，在研究整个状态空间上的演化时我们自然希望知道：从任意初始状态出发，是否都有机会进入那些具有正测度的区域？</p>
+<div id="definition-6-62" class="definition theorem-block env-definition">
+<p><strong>Definition 6.62</strong>. 设<span class="math inline">\(\varphi\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的非零<span class="math inline">\(\sigma\)</span>有限测度。若对任意的<span class="math inline">\(y\in Y\)</span>和任意满足<span class="math inline">\(\varphi(A)&gt;0\)</span>的<span class="math inline">\(A\in\mathscr{A}\)</span>，存在<span class="math inline">\(n\in\mathbb{N}^+\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlLXm4oeSxBKT4wClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+K^n(y,A)&gt;0
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(K\)</span>是<span class="math inline">\(\varphi\)</span>不可约的，称<span class="math inline">\(\varphi\)</span>为<span class="math inline">\(K\)</span>的<a href="../chapters/glossary-i.html#term-IrreducibilityMeasure" class="term" title="irreducibility measure">不可约测度<span class="term-english">（irreducibility measure）</span></a>。若存在这样的<span class="math inline">\(\varphi\)</span>，则称<span class="math inline">\(K\)</span>为<a href="../chapters/glossary-i.html#term-IrreducibleMarkovKernel" class="term" title="irreducible Markov kernel">不可约Markov核<span class="term-english">（irreducible Markov kernel）</span></a>，也称以<span class="math inline">\(K\)</span>为转移概率核的齐次Markov链不可约。</p>
+</div>
+<div id="note-6-15" class="note theorem-block env-note">
+<p><strong>note 6.15</strong>. 不可约性表示从任意状态出发都有正概率在某个有限的正时刻进入所考察的集合。</p>
+</div>
+<div id="prop-IrreducibilityMeasure-f3dfe17b" class="property theorem-block env-property">
+<p><strong>Property 6.8.5</strong>. 设<span class="math inline">\(K\)</span>是<span class="math inline">\(\varphi\)</span>不可约的，则：</p>
+<ol type="1">
+<li><p>若<span class="math inline">\(\psi\)</span>是非零<span class="math inline">\(\sigma\)</span>有限测度且<span class="math inline">\(\psi\ll\varphi\)</span>，则<span class="math inline">\(K\)</span>也是<span class="math inline">\(\psi\)</span>不可约的；</p></li>
+<li><p>若<span class="math inline">\(\nu\)</span>是<span class="math inline">\(K\)</span>的任意不变分布，则<span class="math inline">\(\varphi\ll\nu\)</span>。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)任取<span class="math inline">\(y\in Y\)</span>及满足<span class="math inline">\(\psi(A)&gt;0\)</span>的<span class="math inline">\(A\in\mathscr{A}\)</span>，由<span class="math inline">\(\psi\ll\varphi\)</span>可知<span class="math inline">\(\varphi(A)&gt;0\)</span>，于是存在<span class="math inline">\(n\in\mathbb{N}^+\)</span>使得<span class="math inline">\(K^n(y,A)&gt;0\)</span>，即<span class="math inline">\(K\)</span>是<span class="math inline">\(\psi\)</span>不可约的。</p>
+<p>(2)任取满足<span class="math inline">\(\nu(A)=0\)</span>的<span class="math inline">\(A\in\mathscr{A}\)</span>。由<a href="#prop-InvariantDistribution-640534cf" class="textbook-cross-reference" data-reference-key="prop:InvariantDistribution" data-reference-kind="ref+label" data-reference-title="性质 6.8.3" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.8.3(1)</a>可知对任意的<span class="math inline">\(n\in\mathbb{N}^+\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkwPVxudShBKT1caW50X3tZfUtebih5LEEpXG1hdGhvcHt9XCFcbWF0aHJte2R9XG51ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+0=\nu(A)=\int_{Y}K^n(y,A)\mathop{}\!\mathrm{d}\nu
+\end{equation*}\]</span></p>
+<p>根据<a href="#prop-HomogeneousMarkovEvolution-31dba6d0" class="textbook-cross-reference" data-reference-key="prop:HomogeneousMarkovEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.8.2(1)</a>、<a href="#prop-MarkovMultiStepEvolution-df57995d" class="textbook-cross-reference" data-reference-key="prop:MarkovMultiStepEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 6.8.1(2)</a>可知<span class="math inline">\(K^n(y,A)\)</span>是非负可测函数，由<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="9" data-reference-hint="请查看第 9 项">性质 5.4.3(9)</a>可得<span class="math inline">\(K^n(y,A)=0\;\)</span>a.e.于<span class="math inline">\((Y,\mathscr{A},\nu)\)</span>。令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlOPVx1bmRlcnNldHtuPTF9e1xvdmVyc2V0eytcaW5mdHl9e1xjdXB9fVx7eVxpbiBZOktebih5LEEpPjBcfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+N=\underset{n=1}{\overset{+\infty}{\cup}}\{y\in Y:K^n(y,A)&gt;0\}
+\end{equation*}\]</span></p>
+<p>由<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="1.c" data-reference-hint="请查看第 1.c 项">性质 5.3.3(1.c)</a>和<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（次可列可加性）可得<span class="math inline">\(N\in\mathscr{A}\)</span>且<span class="math inline">\(\nu(N)=0\)</span>。因为<span class="math inline">\(\nu(Y)=1\)</span>，所以<span class="math inline">\(N^c\ne\varnothing\)</span>，可取<span class="math inline">\(y\in N^c\)</span>，此时对所有的<span class="math inline">\(n\in\mathbb{N}^+\)</span>都有<span class="math inline">\(K^n(y,A)=0\)</span>。若<span class="math inline">\(\varphi(A)&gt;0\)</span>，这与<span class="math inline">\(\varphi\)</span>不可约性矛盾，因此<span class="math inline">\(\varphi(A)=0\)</span>。由<span class="math inline">\(A\)</span>的任意性可知<span class="math inline">\(\varphi\ll\nu\)</span>。&nbsp;◻</p>
+</div>
+<p>下述定理给出了一个验证关于<span class="math inline">\(\pi\)</span>不可约性的容易验证的充分条件。</p>
+<div id="theo-IrreducibilityDensity-2cb16c0f" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 6.14</strong>. 设<span class="math inline">\(K\)</span>是可测空间<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率核，<span class="math inline">\(\pi\)</span>是该空间上的概率测度。若存在固定的<span class="math inline">\(m\in\mathbb{N}^+\)</span>，使得对每个<span class="math inline">\(y\in Y\)</span>，<span class="math inline">\(K^m(y,\cdot)\)</span>都具有关于<span class="math inline">\(\pi\)</span>的Radon-Nikodym导数<span class="math inline">\(k_m(y,\cdot)\)</span>，即对任意的<span class="math inline">\(y\in Y\)</span>和<span class="math inline">\(A\in\mathscr{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlLXm0oeSxBKT1caW50X3tBfWtfbSh5LHopXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+K^m(y,A)=\int_{A}k_m(y,z)\mathop{}\!\mathrm{d}\pi
+\end{equation*}\]</span></p>
+<p>并且对每个<span class="math inline">\(y\in Y\)</span>都有<span class="math inline">\(k_m(y,z)&gt;0\;\)</span>a.e.于<span class="math inline">\((Y,\mathscr{A},\pi)\)</span>，则<span class="math inline">\(K\)</span>是<span class="math inline">\(\pi\)</span>不可约的。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>任取<span class="math inline">\(y\in Y\)</span>及满足<span class="math inline">\(\pi(A)&gt;0\)</span>的<span class="math inline">\(A\in\mathscr{A}\)</span>。由<a href="probability-measure--id--f96b0546.html#theo-RadonNikodym-fd20b306" class="textbook-cross-reference" data-reference-key="theo:RadonNikodym" data-reference-kind="ref+label" data-reference-title="定理 5.33">定理 5.33</a>可知<span class="math inline">\(k_m(y,\cdot)\)</span>非负且关于<span class="math inline">\(\mathscr{A}\)</span>可测。对每个<span class="math inline">\(n\in\mathbb{N}^+\)</span>，记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlBX249XHt6XGluIEE6a19tKHkseilcZ2Vxc2xhbnQxL25cfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+A_n=\{z\in A:k_m(y,z)\geqslant1/n\}
+\end{equation*}\]</span></p>
+<p>则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdW5kZXJzZXR7bj0xfXtcb3ZlcnNldHsrXGluZnR5fXtcY3VwfX1BX249XHt6XGluIEE6a19tKHkseik+MFx9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\underset{n=1}{\overset{+\infty}{\cup}}A_n=\{z\in A:k_m(y,z)&gt;0\}
+\end{equation*}\]</span></p>
+<p>由<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="1.d" data-reference-hint="请查看第 1.d 项">性质 5.3.3(1.d)</a>和<a href="probability-measure--id--d74dd7cf.html#prop-SigmaField-4168a9ce" class="textbook-cross-reference" data-reference-key="prop:SigmaField" data-reference-kind="ref+label" data-reference-title="性质 5.1.6" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.1.6(2)</a>可知<span class="math inline">\(A_n,\underset{n=1}{\overset{+\infty}{\cup}}A_n\in\mathscr{A}\)</span>。根据<span class="math inline">\(k_m(y,z)&gt;0\;\)</span>a.e.于<span class="math inline">\((Y,\mathscr{A},\pi)\)</span>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlccGlcbGVmdChBXHNldG1pbnVzXHVuZGVyc2V0e249MX17XG92ZXJzZXR7K1xpbmZ0eX17XGN1cH19QV9uXHJpZ2h0KT0wClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\pi\left(A\setminus\underset{n=1}{\overset{+\infty}{\cup}}A_n\right)=0
+\end{equation*}\]</span></p>
+<p>若对任意的<span class="math inline">\(n\in\mathbb{N}^+\)</span>都有<span class="math inline">\(\pi(A_n)=0\)</span>，由<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="1|3" data-reference-hint="请查看第 1、3 项">性质 5.2.1(1)(3)</a>（次可列可加性）可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlccGkoQSk9XHBpXGxlZnQoQVxzZXRtaW51c1x1bmRlcnNldHtuPTF9e1xvdmVyc2V0eytcaW5mdHl9e1xjdXB9fUFfblxyaWdodCkrXHBpXGxlZnQoXHVuZGVyc2V0e249MX17XG92ZXJzZXR7K1xpbmZ0eX17XGN1cH19QV9uXHJpZ2h0KVxsZXFzbGFudFxwaVxsZWZ0KEFcc2V0bWludXNcdW5kZXJzZXR7bj0xfXtcb3ZlcnNldHsrXGluZnR5fXtcY3VwfX1BX25ccmlnaHQpK1xzdW1fe249MX1eeytcaW5mdHl9XHBpKEFfbik9MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\pi(A)=\pi\left(A\setminus\underset{n=1}{\overset{+\infty}{\cup}}A_n\right)+\pi\left(\underset{n=1}{\overset{+\infty}{\cup}}A_n\right)\leqslant\pi\left(A\setminus\underset{n=1}{\overset{+\infty}{\cup}}A_n\right)+\sum_{n=1}^{+\infty}\pi(A_n)=0
+\end{equation*}\]</span></p>
+<p>这与<span class="math inline">\(\pi(A)&gt;0\)</span>矛盾，因此存在<span class="math inline">\(n\in\mathbb{N}^+\)</span>使<span class="math inline">\(\pi(A_n)&gt;0\)</span>。根据<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="5|2|6" data-reference-hint="请查看第 5、2、6 项">性质 5.4.2(5)(2)(6)</a>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaW50X3tBfWtfbSh5LHopXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpXGdlcXNsYW50XGludF97QV9ufWtfbSh5LHopXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpXGdlcXNsYW50XGludF97QV9ufVxmcmFjezF9e259XG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxmcmFjezF9e259XHBpKEFfbik+MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\int_{A}k_m(y,z)\mathop{}\!\mathrm{d}\pi\geqslant\int_{A_n}k_m(y,z)\mathop{}\!\mathrm{d}\pi\geqslant\int_{A_n}\frac{1}{n}\mathop{}\!\mathrm{d}\pi=\frac{1}{n}\pi(A_n)&gt;0
+\end{equation*}\]</span></p>
+<p>于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlLXm0oeSxBKT1caW50X3tBfWtfbSh5LHopXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPjAKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+K^m(y,A)=\int_{A}k_m(y,z)\mathop{}\!\mathrm{d}\pi&gt;0
+\end{equation*}\]</span></p>
+<p>由<span class="math inline">\(y\)</span>及<span class="math inline">\(A\)</span>的任意性可知<span class="math inline">\(K\)</span>是<span class="math inline">\(\pi\)</span>不可约的。&nbsp;◻</p>
+</div>
+<div id="theo-IrreducibleInvariantUniqueness-0b84c3e6" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 6.15</strong>. 设<span class="math inline">\(\pi\)</span>是<span class="math inline">\(K\)</span>的不变分布。若<span class="math inline">\(K\)</span>是<span class="math inline">\(\pi\)</span>不可约的，则<span class="math inline">\(\pi\)</span>是<span class="math inline">\(K\)</span>唯一的不变分布。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>太长，略去。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--c1ba19a0" class="level4">
+<h4 class="anchored" data-anchor-id="id--c1ba19a0"><span class="header-section-number">6.8.2.4</span> 常返性</h4>
+<p>不可约性排除了状态空间中存在彼此无法到达的正测度区域的可能，因此链在可达性的意义下能够遍历整个状态空间。进一步需要研究的问题是链是否会远离已经访问过的区域而不再返回。</p>
+<p>以下设<span class="math inline">\(\{f_n\}_{n=0}^{+\infty}\)</span>是概率空间<span class="math inline">\((X,\mathscr{F},P)\)</span>上取值于<span class="math inline">\((Y,\mathscr{A})\)</span>、转移概率核为<span class="math inline">\(K\)</span>的齐次Markov链，<span class="math inline">\(\varphi\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的非零<span class="math inline">\(\sigma\)</span>有限测度。由于需要描述的是链从某个给定状态出发之后的返回行为，因此需要考察不同初始状态下链的演化。对任意<span class="math inline">\(y\in Y\)</span>，考虑一条满足<span class="math inline">\(f_0\equiv y\)</span>的Markov链，此时对任意<span class="math inline">\(A\in\mathscr{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVBmXzBeey0xfShBKT1JKHlcaW4gQSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+Pf_0^{-1}(A)=I(y\in A)
+\end{equation*}\]</span></p>
+<p>由<a href="#prop-HomogeneousMarkovEvolution-31dba6d0" class="textbook-cross-reference" data-reference-key="prop:HomogeneousMarkovEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.8.2(3)</a>和<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>可知对任意的<span class="math inline">\(n\in\mathbb{N}^+\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVBmX25eey0xfShBKT1LXm4oeSxBKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+Pf_n^{-1}(A)=K^n(y,A)
+\end{equation*}\]</span></p>
+<div id="definition-6-63" class="definition theorem-block env-definition">
+<p><strong>Definition 6.63</strong>. 对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>和<span class="math inline">\(x\in X\)</span>，定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdGF1X0EoeCk9XGluZlx7blxpblxtYXRoYmJ7Tn1eKzpmX24oeClcaW4gQVx9LFxxdWFkIE5fQSh4KT1cc3VtX3tuPTF9XnsrXGluZnR5fUlbZl9uKHgpXGluIEFdClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tau_A(x)=\inf\{n\in\mathbb{N}^+:f_n(x)\in A\},\quad N_A(x)=\sum_{n=1}^{+\infty}I[f_n(x)\in A]
+\end{equation*}\]</span></p>
+<p>约定<span class="math inline">\(\inf\varnothing=+\infty\)</span>。称<span class="math inline">\(\tau_A\)</span>为从时刻<span class="math inline">\(1\)</span>起首次进入<span class="math inline">\(A\)</span>的时间，<span class="math inline">\(N_A\)</span>为从时刻<span class="math inline">\(1\)</span>起对<span class="math inline">\(A\)</span>的总访问次数。</p>
+</div>
+<p>由<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="1.b" data-reference-hint="请查看第 1.b 项">性质 5.3.3(1.b)</a>、<a href="probability-measure--id--5b972f7f.html#prop-MeasurableMapping-34bb2891" class="textbook-cross-reference" data-reference-key="prop:MeasurableMapping" data-reference-kind="ref+label" data-reference-title="性质 5.3.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.3.1(2)</a>、<a href="probability-measure--id--5b972f7f.html#prop-SimpleFunction-f55e53f8" class="textbook-cross-reference" data-reference-key="prop:SimpleFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 5.3.2(1)</a>和<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="5.a|6" data-reference-hint="请查看第 5.a、6 项">性质 5.3.3(5.a)(6)</a>可知<span class="math inline">\(\tau_A\)</span>和<span class="math inline">\(N_A\)</span>都是<span class="math inline">\((X,\mathscr{F},P)\)</span>上的可测函数。</p>
+<div id="prop-MarkovOccupationExpectation-73acf802" class="property theorem-block env-property">
+<p><strong>Property 6.8.6</strong>. 设<span class="math inline">\(\{f_n\}_{n=0}^{+\infty}\)</span>满足<span class="math inline">\(f_0\equiv y\in Y\)</span>，则对任意<span class="math inline">\(A\in\mathscr{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KE5fQSk9XHN1bV97bj0xfV57K1xpbmZ0eX1LXm4oeSxBKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(N_A)=\sum_{n=1}^{+\infty}K^n(y,A)
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="probability-measure--id--f67844cc.html#theo-LeviTheorem-396d0522" class="textbook-cross-reference" data-reference-key="theo:LeviTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.23">定理 5.23</a>和<a href="#prop-HomogeneousMarkovEvolution-31dba6d0" class="textbook-cross-reference" data-reference-key="prop:HomogeneousMarkovEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.8.2(3)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KE5fQSk9XGxpbV97clx0bytcaW5mdHl9XG9wZXJhdG9ybmFtZXtFfVxsZWZ0W1xzdW1fe249MX1eckkoZl9uXGluIEEpXHJpZ2h0XT1cbGltX3tyXHRvK1xpbmZ0eX1cc3VtX3tuPTF9XnJQKGZfblxpbiBBKT1cc3VtX3tuPTF9XnsrXGluZnR5fUtebih5LEEpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(N_A)=\lim_{r\to+\infty}\operatorname{E}\left[\sum_{n=1}^rI(f_n\in A)\right]=\lim_{r\to+\infty}\sum_{n=1}^rP(f_n\in A)=\sum_{n=1}^{+\infty}K^n(y,A)
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+<div id="definition-6-64" class="definition theorem-block env-definition">
+<p><strong>Definition 6.64</strong>. 设<span class="math inline">\(K\)</span>是<span class="math inline">\(\varphi\)</span>不可约的。若对任意<span class="math inline">\(y\in Y\)</span>和任意满足<span class="math inline">\(\varphi(A)&gt;0\)</span>的<span class="math inline">\(A\in\mathscr{A}\)</span>都有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tuPTF9XnsrXGluZnR5fUtebih5LEEpPStcaW5mdHkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{n=1}^{+\infty}K^n(y,A)=+\infty
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(K\)</span>是<a href="../chapters/glossary-r.html#term-RecurrentMarkovKernel" class="term" title="recurrent Markov kernel">常返Markov核<span class="term-english">（recurrent Markov kernel）</span></a>。</p>
+</div>
+<p>上述常返性的定义刻画了Markov链对具有正<span class="math inline">\(\varphi\)</span>测度集合的长期访问强度。由性质<a href="#prop-MarkovOccupationExpectation-73acf802" class="textbook-cross-reference" data-reference-key="prop:MarkovOccupationExpectation" data-reference-kind="ref" data-reference-title="性质 6.8.6">6.8.6</a>可知常返性保证了<span class="math inline">\(\operatorname{E}(N_A)=+\infty\)</span>。然而，期望访问次数为无穷并不能保证链以概率<span class="math inline">\(1\)</span>访问集合<span class="math inline">\(A\)</span>：仍可能存在一部分具有正概率的样本路径始终不进入<span class="math inline">\(A\)</span>，而另一些样本路径在进入<span class="math inline">\(A\)</span>后产生足够多的访问，使得总体期望为无穷。因此，常返性本质上描述的是一种期望意义下的长期访问性质，而不能完全刻画每一条典型样本路径的行为。为了获得更强的路径性质，我们进一步要求从任意初始状态出发，对任意满足<span class="math inline">\(\varphi(A)&gt;0\)</span>的集合<span class="math inline">\(A\)</span>，链都以概率<span class="math inline">\(1\)</span>在有限时间内进入<span class="math inline">\(A\)</span>。</p>
+<div id="definition-6-65" class="definition theorem-block env-definition">
+<p><strong>Definition 6.65</strong>. 若对任意的<span class="math inline">\(y\in Y\)</span>，任取一条满足<span class="math inline">\(f_0\equiv y\)</span>且转移概率核为<span class="math inline">\(K\)</span>的Markov链，对任意满足<span class="math inline">\(\varphi(A)&gt;0\)</span>的<span class="math inline">\(A\in\mathscr{A}\)</span>都有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQKFx0YXVfQTwrXGluZnR5KT0xClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P(\tau_A&lt;+\infty)=1
+\end{equation*}\]</span></p>
+<p>则称<span class="math inline">\(K\)</span>是关于<span class="math inline">\(\varphi\)</span>的<a href="../chapters/glossary-h.html#term-HarrisRecurrentMarkovKernel" class="term" title="Harris recurrent Markov kernel">Harris常返Markov核<span class="term-english">（Harris recurrent Markov kernel）</span></a>。</p>
+</div>
+<div id="theo-HarrisRecurrenceVisits-4064c88c" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 6.16</strong>. <span class="math inline">\(K\)</span>是关于<span class="math inline">\(\varphi\)</span>的Harris常返核的充分必要条件为对任意的<span class="math inline">\(y\in Y\)</span>，任取一条满足<span class="math inline">\(f_0\equiv y\)</span>且转移概率核为<span class="math inline">\(K\)</span>的Markov链，对任意满足<span class="math inline">\(\varphi(A)&gt;0\)</span>的<span class="math inline">\(A\in\mathscr{A}\)</span>都有<span class="math inline">\(P(N_A=+\infty)=1\)</span>。此时<span class="math inline">\(K\)</span>是<span class="math inline">\(\varphi\)</span>不可约的，且是常返核。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span><strong>(1)必要性：</strong>任取一条满足<span class="math inline">\(f_0\equiv y\)</span>且转移概率核为<span class="math inline">\(K\)</span>的Markov链，固定<span class="math inline">\(\varphi(A)&gt;0\)</span>的<span class="math inline">\(A\in\mathscr{A}\)</span>。因为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlce05fQTwrXGluZnR5XH09XHVuZGVyc2V0e2w9MH17XG92ZXJzZXR7K1xpbmZ0eX17XGN1cH19XHVuZGVyc2V0e249bCsxfXtcb3ZlcnNldHsrXGluZnR5fXtcY2FwfX1ce2Zfblxub3RpbiBBXH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\{N_A&lt;+\infty\}=\underset{l=0}{\overset{+\infty}{\cup}}\underset{n=l+1}{\overset{+\infty}{\cap}}\{f_n\notin A\}
+\end{equation*}\]</span></p>
+<p>由<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="2|3" data-reference-hint="请查看第 2、3 项">性质 5.2.1(2)(3)</a>（次可列可加性）可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQKE5fQT0rXGluZnR5KT0xLVAoTl9BPCtcaW5mdHkpXGdlcXNsYW50MS1cc3VtX3tsPTB9XnsrXGluZnR5fVBcbGVmdChcdW5kZXJzZXR7bj1sKzF9e1xvdmVyc2V0eytcaW5mdHl9e1xjYXB9fVx7Zl9uXG5vdGluIEFcfVxyaWdodCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+P(N_A=+\infty)=1-P(N_A&lt;+\infty)\geqslant1-\sum_{l=0}^{+\infty}P\left(\underset{n=l+1}{\overset{+\infty}{\cap}}\{f_n\notin A\}\right)
+\end{equation*}\]</span></p>
+<p>只需证明： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZm9yYWxsXDtsXGluXG1hdGhiYntOfSxcO1BcbGVmdChcdW5kZXJzZXR7bj1sKzF9e1xvdmVyc2V0eytcaW5mdHl9e1xjYXB9fVx7Zl9uXG5vdGluIEFcfVxyaWdodCk9MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\forall\;l\in\mathbb{N},\;P\left(\underset{n=l+1}{\overset{+\infty}{\cap}}\{f_n\notin A\}\right)=0
+\end{equation*}\]</span></p>
+<p>递归定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlhXzEoeilcY29sb25lcSBLKHosQV5jKSxccXVhZCBhX3tyKzF9KHopXGNvbG9uZXFcaW50X3tBXmN9YV9yKHcpXG1hdGhvcHt9XCFcbWF0aHJte2R9Syh6LFxjZG90KSxccXVhZCByXGluXG1hdGhiYntOfV4rClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+a_1(z)\coloneq K(z,A^c),\quad a_{r+1}(z)\coloneq\int_{A^c}a_r(w)\mathop{}\!\mathrm{d}K(z,\cdot),\quad r\in\mathbb{N}^+
+\end{equation*}\]</span></p>
+<p>由<a href="#lem-ProbabilityKernelIntegration-c44820ad" class="textbook-cross-reference" data-reference-key="lem:ProbabilityKernelIntegration" data-reference-kind="ref+label" data-reference-title="引理 6.2" data-reference-items="1" data-reference-hint="请查看第 1 项">引理 6.2(1)</a>、<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="5|3" data-reference-hint="请查看第 5、3 项">性质 5.4.2(5)(3)</a>和<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="5.a" data-reference-hint="请查看第 5.a 项">性质 5.3.3(5.a)</a>可知<span class="math inline">\(a_r\)</span>可测且<span class="math inline">\(0\leqslant a_r\leqslant1\)</span>。对任意一条转移概率核为<span class="math inline">\(K\)</span>的Markov链，下证对所有<span class="math inline">\(l\in\mathbb{N}\)</span>及<span class="math inline">\(r\in\mathbb{N}^+\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9XGxlZnRbXHByb2Rfe2k9MX1eciBJKGZfe2wraX1cbm90aW4gQSlcbWlkXG1hdGhzY3J7Rn1fbFxyaWdodF09YV9yKGZfbClcO1x0ZXh0e2EuZS7kuo59KFgsXG1hdGhzY3J7Rn1fbCxQKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}\left[\prod_{i=1}^r I(f_{l+i}\notin A)\mid\mathscr{F}_l\right]=a_r(f_l)\;\text{a.e.于}(X,\mathscr{F}_l,P)
+\end{equation*}\]</span></p>
+<p><span class="math inline">\(r=1\)</span>时，由<a href="probability-measure--id--5b972f7f.html#prop-SimpleFunction-f55e53f8" class="textbook-cross-reference" data-reference-key="prop:SimpleFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 5.3.2(1)</a>、<a href="#prop-MarkovMultiStepEvolution-df57995d" class="textbook-cross-reference" data-reference-key="prop:MarkovMultiStepEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.1" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.8.1(1)</a>、<a href="#prop-HomogeneousMarkovEvolution-31dba6d0" class="textbook-cross-reference" data-reference-key="prop:HomogeneousMarkovEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.8.2(1)</a>和<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>可知结论成立。假设结论对<span class="math inline">\(r\)</span>和所有的<span class="math inline">\(l\in\mathbb{N}\)</span>成立。根据<a href="probability-measure--id--5b972f7f.html#prop-SimpleFunction-f55e53f8" class="textbook-cross-reference" data-reference-key="prop:SimpleFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 5.3.2(1)</a>可知<span class="math inline">\(I(f_{l+1}\notin A)\)</span>关于<span class="math inline">\(\mathscr{F}_{l+1}\)</span>可测，由<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.3.2(3)</a>、<a href="probability-basics--id--f96676cb.html#theo-ConditionalExpectationPullOut-d7934bf9" class="textbook-cross-reference" data-reference-key="theo:ConditionalExpectationPullOut" data-reference-kind="ref+label" data-reference-title="定理 6.5">定理 6.5</a>、归纳假设、<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="5.b" data-reference-hint="请查看第 5.b 项">性质 5.3.3(5.b)</a>、<a href="#prop-MarkovMultiStepEvolution-df57995d" class="textbook-cross-reference" data-reference-key="prop:MarkovMultiStepEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.1" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.8.1(1)</a>、<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 5.4.2(5)</a>、<a href="probability-measure--id--d74dd7cf.html#prop-SigmaField-4168a9ce" class="textbook-cross-reference" data-reference-key="prop:SigmaField" data-reference-kind="ref+label" data-reference-title="性质 5.1.6" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.1.6(3)</a>和<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（次有限可加性）可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtFfVxsZWZ0W1xwcm9kX3tpPTF9XntyKzF9SShmX3tsK2l9XG5vdGluIEEpXG1pZFxtYXRoc2Nye0Z9X2xccmlnaHRdPVxvcGVyYXRvcm5hbWV7RX1cbGVmdFx7XG9wZXJhdG9ybmFtZXtFfVxsZWZ0W1xwcm9kX3tpPTF9XntyKzF9SShmX3tsK2l9XG5vdGluIEEpXG1pZFxtYXRoc2Nye0Z9X3tsKzF9XHJpZ2h0XVxtaWRcbWF0aHNjcntGfV9sXHJpZ2h0XH0gXFwKCQk9JlxvcGVyYXRvcm5hbWV7RX1cbGVmdFx7SShmX3tsKzF9XG5vdGluIEEpXG9wZXJhdG9ybmFtZXtFfVxsZWZ0W1xwcm9kX3tpPTJ9XntyKzF9SShmX3tsK2l9XG5vdGluIEEpXG1pZFxtYXRoc2Nye0Z9X3tsKzF9XHJpZ2h0XVxtaWRcbWF0aHNjcntGfV9sXHJpZ2h0XH0gXFwKCQk9JlxvcGVyYXRvcm5hbWV7RX1bSShmX3tsKzF9XG5vdGluIEEpYV9yKGZfe2wrMX0pXG1pZFxtYXRoc2Nye0Z9X2xdPVxpbnRfe1l9SShmX3tsKzF9XG5vdGluIEEpYV9yKGZfe2wrMX0pXG1hdGhvcHt9XCFcbWF0aHJte2R9SyhmX2wsXGNkb3QpIFxcCgkJPSZcaW50X3tBXmN9YV9yKHcpXG1hdGhvcHt9XCFcbWF0aHJte2R9SyhmX2wsXGNkb3QpPWFfe3IrMX0oZl9sKQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{E}\left[\prod_{i=1}^{r+1}I(f_{l+i}\notin A)\mid\mathscr{F}_l\right]=\operatorname{E}\left\{\operatorname{E}\left[\prod_{i=1}^{r+1}I(f_{l+i}\notin A)\mid\mathscr{F}_{l+1}\right]\mid\mathscr{F}_l\right\} \\
+=&amp;\operatorname{E}\left\{I(f_{l+1}\notin A)\operatorname{E}\left[\prod_{i=2}^{r+1}I(f_{l+i}\notin A)\mid\mathscr{F}_{l+1}\right]\mid\mathscr{F}_l\right\} \\
+=&amp;\operatorname{E}[I(f_{l+1}\notin A)a_r(f_{l+1})\mid\mathscr{F}_l]=\int_{Y}I(f_{l+1}\notin A)a_r(f_{l+1})\mathop{}\!\mathrm{d}K(f_l,\cdot) \\
+=&amp;\int_{A^c}a_r(w)\mathop{}\!\mathrm{d}K(f_l,\cdot)=a_{r+1}(f_l)
+\end{align*}\]</span></p>
+<p>a.e.于<span class="math inline">\((X,\mathscr{F}_{l+1},P)\)</span>，根据条件期望的定义和<a href="probability-measure--id--5b972f7f.html#prop-MeasurableMapping-34bb2891" class="textbook-cross-reference" data-reference-key="prop:MeasurableMapping" data-reference-kind="ref+label" data-reference-title="性质 5.3.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.3.1(2)</a>的证明过程可知上式左右两侧都关于<span class="math inline">\((X,\mathscr{F}_l,P)\)</span>可测，由<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.3.3(3)</a>可知上式成立a.e.于<span class="math inline">\((X,\mathscr{F}_l,P)\)</span>。根据数学归纳法即得所需结论。</p>
+<p>由上述结论、<a href="probability-basics--id--f96676cb.html#prop-ConditionalExpectation-2c941867" class="textbook-cross-reference" data-reference-key="prop:ConditionalExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.3.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.3.2(3)</a>、<a href="probability-measure--id--d74dd7cf.html#prop-SigmaField-4168a9ce" class="textbook-cross-reference" data-reference-key="prop:SigmaField" data-reference-kind="ref+label" data-reference-title="性质 5.1.6" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.1.6(2)</a>和<a href="probability-measure--id--f67844cc.html#prop-NonnegativeSimpleIntegral-0b16f243" class="textbook-cross-reference" data-reference-key="prop:NonnegativeSimpleIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.1" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 5.4.1(4)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9W2FfcihmX2wpXT1QXGxlZnQoXHVuZGVyc2V0e2k9MX17XG92ZXJzZXR7cn17XGNhcH19XHtmX3tsK2l9XG5vdGluIEFcfVxyaWdodCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}[a_r(f_l)]=P\left(\underset{i=1}{\overset{r}{\cap}}\{f_{l+i}\notin A\}\right)
+\end{equation*}\]</span></p>
+<p>任取<span class="math inline">\(z\in Y\)</span>，对一条满足<span class="math inline">\(f_0'\equiv z\)</span>且转移概率核为<span class="math inline">\(K\)</span>的Markov链<span class="math inline">\(\{f_n'\}_{n=0}^{+\infty}\)</span>取<span class="math inline">\(l=0\)</span>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlhX3Ioeik9XG9wZXJhdG9ybmFtZXtFfVthX3IoZl8wJyldPVBcbGVmdChcdW5kZXJzZXR7aT0xfXtcb3ZlcnNldHtyfXtcY2FwfX1ce2ZfaSdcbm90aW4gQVx9XHJpZ2h0KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+a_r(z)=\operatorname{E}[a_r(f_0')]=P\left(\underset{i=1}{\overset{r}{\cap}}\{f_i'\notin A\}\right)
+\end{equation*}\]</span></p>
+<p>因此根据<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（单调性）、<a href="probability-measure--id--d74dd7cf.html#prop-SetLimit-cc294f59" class="textbook-cross-reference" data-reference-key="prop:SetLimit" data-reference-kind="ref+label" data-reference-title="性质 5.1.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.1.2(3)</a>、<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（上连续性）、<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.2.1(2)</a>和Harris常返性可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlhX3IoeilcZG93bmFycm93IFAoXHRhdV9BPStcaW5mdHkpPTEtUChcdGF1X0E8K1xpbmZ0eSk9MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+a_r(z)\downarrow P(\tau_A=+\infty)=1-P(\tau_A&lt;+\infty)=0
+\end{equation*}\]</span></p>
+<p>对任意的<span class="math inline">\(l\in\mathbb{N}\)</span>，由<a href="probability-measure--id--d74dd7cf.html#prop-SetLimit-cc294f59" class="textbook-cross-reference" data-reference-key="prop:SetLimit" data-reference-kind="ref+label" data-reference-title="性质 5.1.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.1.2(3)</a>、<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（上连续性）和<a href="probability-measure--id--f67844cc.html#theo-DominatedConvergenceTheorem-99eda4e0" class="textbook-cross-reference" data-reference-key="theo:DominatedConvergenceTheorem" data-reference-kind="ref+label" data-reference-title="定理 5.25">定理 5.25</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmUFxsZWZ0KFx1bmRlcnNldHtpPWwrMX17XG92ZXJzZXR7K1xpbmZ0eX17XGNhcH19XHtmX2lcbm90aW4gQVx9XHJpZ2h0KT1cbGltX3tyXHRvK1xpbmZ0eX1QXGxlZnQoXHVuZGVyc2V0e2k9bCsxfXtcb3ZlcnNldHtyfXtcY2FwfX1ce2ZfaVxub3RpbiBBXH1ccmlnaHQpPVxsaW1fe3JcdG8rXGluZnR5fVBcbGVmdChcdW5kZXJzZXR7aT0xfXtcb3ZlcnNldHtyLWx9e1xjYXB9fVx7Zl97bCtpfVxub3RpbiBBXH1ccmlnaHQpIFxcCgkJPSZQXGxlZnQoXHVuZGVyc2V0e2k9MX17XG92ZXJzZXR7K1xpbmZ0eX17XGNhcH19XHtmX3tsK2l9XG5vdGluIEFcfVxyaWdodCk9XGxpbV97clx0bytcaW5mdHl9UFxsZWZ0KFx1bmRlcnNldHtpPTF9e1xvdmVyc2V0e3J9e1xjYXB9fVx7Zl97bCtpfVxub3RpbiBBXH1ccmlnaHQpPVxsaW1fe3JcdG8rXGluZnR5fVxvcGVyYXRvcm5hbWV7RX1bYV9yKGZfbCldPTAKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;P\left(\underset{i=l+1}{\overset{+\infty}{\cap}}\{f_i\notin A\}\right)=\lim_{r\to+\infty}P\left(\underset{i=l+1}{\overset{r}{\cap}}\{f_i\notin A\}\right)=\lim_{r\to+\infty}P\left(\underset{i=1}{\overset{r-l}{\cap}}\{f_{l+i}\notin A\}\right) \\
+=&amp;P\left(\underset{i=1}{\overset{+\infty}{\cap}}\{f_{l+i}\notin A\}\right)=\lim_{r\to+\infty}P\left(\underset{i=1}{\overset{r}{\cap}}\{f_{l+i}\notin A\}\right)=\lim_{r\to+\infty}\operatorname{E}[a_r(f_l)]=0
+\end{align*}\]</span></p>
+<p><strong>(2)充分性：</strong>因为<span class="math inline">\(\{N_A=+\infty\}\subseteq\{\tau_A&lt;+\infty\}\)</span>，由<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>（单调性）即可得出结论。</p>
+<p>由充分性可知对任意满足<span class="math inline">\(\varphi(A)&gt;0\)</span>的<span class="math inline">\(A\in\mathscr{A}\)</span>都有<span class="math inline">\(P(\tau_A&lt;+\infty)=1\)</span>，根据<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.2.1(3)</a>次有限可加性可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQXGxlZnQoXHVuZGVyc2V0e249MX17XG92ZXJzZXR7K1xpbmZ0eX17XGN1cH19XHtmX25caW4gQVx9XHJpZ2h0KT0xXGxlcXNsYW50XHN1bV97bj0xfV57K1xpbmZ0eX1QKGZfblxpbiBBKT1cc3VtX3tuPTF9XnsrXGluZnR5fUtebih5LEEpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P\left(\underset{n=1}{\overset{+\infty}{\cup}}\{f_n\in A\}\right)=1\leqslant\sum_{n=1}^{+\infty}P(f_n\in A)=\sum_{n=1}^{+\infty}K^n(y,A)
+\end{equation*}\]</span></p>
+<p>不可能对所有的<span class="math inline">\(n\)</span>都有<span class="math inline">\(K^n(y,A)=0\)</span>，所以<span class="math inline">\(K\)</span>是<span class="math inline">\(\varphi\)</span>不可约的。</p>
+<p>由<a href="#prop-MarkovOccupationExpectation-73acf802" class="textbook-cross-reference" data-reference-key="prop:MarkovOccupationExpectation" data-reference-kind="ref+label" data-reference-title="性质 6.8.6">性质 6.8.6</a>、必要性、<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.3.3(2)</a>和<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="5|2" data-reference-hint="请查看第 5、2 项">性质 5.4.2(5)(2)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tuPTF9XnsrXGluZnR5fUtebih5LEEpPVxvcGVyYXRvcm5hbWV7RX0oTl9BKT0rXGluZnR5ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{n=1}^{+\infty}K^n(y,A)=\operatorname{E}(N_A)=+\infty
+\end{equation*}\]</span></p>
+<p>所以<span class="math inline">\(K\)</span>是常返核。&nbsp;◻</p>
+</div>
+<div id="definition-6-66" class="definition theorem-block env-definition">
+<p><strong>Definition 6.66</strong>. 若<span class="math inline">\(K\)</span>是关于<span class="math inline">\(\varphi\)</span>的Harris常返核，并且存在不变分布，则称<span class="math inline">\(K\)</span>是<a href="../chapters/glossary-p.html#term-PositiveHarrisRecurrentMarkovKernel" class="term" title="positive Harris recurrent Markov kernel">正Harris常返Markov核<span class="term-english">（positive Harris recurrent Markov kernel）</span></a>。</p>
+</div>
+</section>
+<section id="id--9bfaaa0a" class="level4">
+<h4 class="anchored" data-anchor-id="id--9bfaaa0a"><span class="header-section-number">6.8.2.5</span> 周期性</h4>
+<p>以下讨论具有不变分布<span class="math inline">\(\pi\)</span>且<span class="math inline">\(\pi\)</span>不可约的转移概率核<span class="math inline">\(K\)</span>。</p>
+<div id="definition-6-67" class="definition theorem-block env-definition">
+<p><strong>Definition 6.67</strong>. 设<span class="math inline">\(p\in\mathbb{N}^+\)</span>。若存在两两不交的<span class="math inline">\(D_1, D_2, \dots, D_{p}\in\mathscr{A}\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXHBpXGxlZnQoXHVuZGVyc2V0e2k9MX17XG92ZXJzZXR7cH17XGN1cH19RF9pXHJpZ2h0KT0xIFxcCgkJXHBpKERfaSk+MCxccXVhZFxmb3JhbGxcO3lcaW4gRF9pLEsoeSxEX3tpKzF9KT0xLFxxdWFkIGk9MSwyLFxkb3RzLHAKXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\pi\left(\underset{i=1}{\overset{p}{\cup}}D_i\right)=1 \\
+\pi(D_i)&gt;0,\quad\forall\;y\in D_i,K(y,D_{i+1})=1,\quad i=1,2,\dots,p
+\end{gather*}\]</span></p>
+<p>其中约定<span class="math inline">\(D_{i+p}=D_i\)</span>，则称<span class="math inline">\(D_1, D_2, \dots, D_{p}\)</span>为<span class="math inline">\(K\)</span>的一个长度为<span class="math inline">\(p\)</span>的循环分解。若存在长度<span class="math inline">\(p\geqslant2\)</span>的循环分解，则称<span class="math inline">\(K\)</span>是<a href="../chapters/glossary-p.html#term-PeriodicMarkovKernel" class="term" title="periodic Markov kernel">周期Markov核<span class="term-english">（periodic Markov kernel）</span></a>，否则称<span class="math inline">\(K\)</span>是<a href="../chapters/glossary-a.html#term-AperiodicMarkovKernel" class="term" title="aperiodic Markov kernel">非周期Markov核<span class="term-english">（aperiodic Markov kernel）</span></a>。</p>
+</div>
+<div id="prop-MarkovCyclicEvolution-eb89a6d0" class="property theorem-block env-property">
+<p><strong>Property 6.8.7</strong>. 设<span class="math inline">\(D_1, D_2, \dots, D_{p}\)</span>为上述循环分解，则：</p>
+<ol type="1">
+<li><p>对任意的<span class="math inline">\(n\in\mathbb{N}\)</span>和<span class="math inline">\(y\in D_i\)</span>有<span class="math inline">\(K^n(y,D_{i+n})=1\)</span>；若<span class="math inline">\(n\)</span>不是<span class="math inline">\(p\)</span>的倍数，则对于<span class="math inline">\(y\in D_i\)</span>有<span class="math inline">\(K^n(y,D_i)=0\)</span>；</p></li>
+<li><p><span class="math inline">\(\pi(D_i)=1/p,\;i=1,2,\dots,p\)</span>。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)当<span class="math inline">\(n=0\)</span>时，由<span class="math inline">\(K^0(y,D_i)=I(y\in D_i)\)</span>可知结论成立。设<span class="math inline">\(K^n(y,D_{i+n})=1\)</span>，由<a href="#prop-HomogeneousMarkovEvolution-31dba6d0" class="textbook-cross-reference" data-reference-key="prop:HomogeneousMarkovEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.2" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 6.8.2(2)</a>、<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 5.4.2(5)</a>、<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.2.1(2)</a>和<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.4.2(3)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlLXntuKzF9KHksRF97aStuKzF9KT1caW50X3tZfUsoeixEX3tpK24rMX0pXG1hdGhvcHt9XCFcbWF0aHJte2R9S15uKHksXGNkb3QpPVxpbnRfe0Rfe2krbn19MVxtYXRob3B7fVwhXG1hdGhybXtkfUtebih5LFxjZG90KT1LXm4oeSxEX3tpK259KT0xClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+K^{n+1}(y,D_{i+n+1})=\int_{Y}K(z,D_{i+n+1})\mathop{}\!\mathrm{d}K^n(y,\cdot)=\int_{D_{i+n}}1\mathop{}\!\mathrm{d}K^n(y,\cdot)=K^n(y,D_{i+n})=1
+\end{equation*}\]</span></p>
+<p>根据数学归纳法可得对任意的<span class="math inline">\(n\in\mathbb{N}\)</span>和<span class="math inline">\(y\in D_i\)</span>有<span class="math inline">\(K^n(y,D_{i+n})=1\)</span>。若<span class="math inline">\(n\)</span>不是<span class="math inline">\(d\)</span>的倍数，则<span class="math inline">\(D_i\)</span>与<span class="math inline">\(D_{i+n}\)</span>不交，由<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="2|3" data-reference-hint="请查看第 2、3 项">性质 5.2.1(2)(3)</a>（单调性）可知<span class="math inline">\(K^n(y,D_i)=0\)</span>。</p>
+<p>(2)由不变性、<a href="probability-measure--id--d74dd7cf.html#prop-SigmaField-4168a9ce" class="textbook-cross-reference" data-reference-key="prop:SigmaField" data-reference-kind="ref+label" data-reference-title="性质 5.1.6" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 5.1.6(3)</a>、<a href="probability-measure--id--f67844cc.html#theo-MeasurableCountableIntegral-112b1a70" class="textbook-cross-reference" data-reference-key="theo:MeasurableCountableIntegral" data-reference-kind="ref+label" data-reference-title="定理 5.27">定理 5.27</a>、<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 5.2.1(2)</a>、<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 5.4.3(1)</a>和(1)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlccGkoRF97aSsxfSkmPVxpbnRfe1l9Syh5LERfe2krMX0pXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpPVxzdW1fe2o9MX1ee3B9XGludF97RF9qfUsoeSxEX3tpKzF9KVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaStcaW50X3tcbGVmdChcdW5kZXJzZXR7aj0xfXtcb3ZlcnNldHtwfXtcY3VwfX1EX2pccmlnaHQpXmN9Syh5LERfe2krMX0pXG1hdGhvcHt9XCFcbWF0aHJte2R9XHBpIFxcCgkJJj1cc3VtX3tqPTF9XntwfVxpbnRfe0Rfan1LKHksRF97aSsxfSlcbWF0aG9we31cIVxtYXRocm17ZH1ccGk9XGludF97RF9pfUsoeSxEX3tpKzF9KVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1ccGkoRF9pKQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\pi(D_{i+1})&amp;=\int_{Y}K(y,D_{i+1})\mathop{}\!\mathrm{d}\pi=\sum_{j=1}^{p}\int_{D_j}K(y,D_{i+1})\mathop{}\!\mathrm{d}\pi+\int_{\left(\underset{j=1}{\overset{p}{\cup}}D_j\right)^c}K(y,D_{i+1})\mathop{}\!\mathrm{d}\pi \\
+&amp;=\sum_{j=1}^{p}\int_{D_j}K(y,D_{i+1})\mathop{}\!\mathrm{d}\pi=\int_{D_i}K(y,D_{i+1})\mathop{}\!\mathrm{d}\pi=\pi(D_i)
+\end{align*}\]</span></p>
+<p>根据<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 5.2.1(1)</a>即可得出结论。&nbsp;◻</p>
+</div>
+<p>从<span class="math inline">\(y\in D_1\)</span>出发，由<a href="#prop-MarkovCyclicEvolution-eb89a6d0" class="textbook-cross-reference" data-reference-key="prop:MarkovCyclicEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.7" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.8.7(1)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUtee25kfSh5LERfMSk9MSxcO0tee25kKzF9KHksRF8xKT0wLFxxdWFkXGZvcmFsbFw7blxpblxtYXRoYmJ7Tn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+K^{nd}(y,D_1)=1,\;K^{nd+1}(y,D_1)=0,\quad\forall\;n\in\mathbb{N}
+\end{equation*}\]</span></p>
+<p>因此<span class="math inline">\(K^n(y,D_1)\)</span>不可能趋于<span class="math inline">\(\pi(D_1)=1/p\)</span>。这说明即使已经有不变分布与不可约性，周期性仍会妨碍从某些初始状态出发的状态分布趋于不变分布。</p>
+<div id="prop-MarkovAperiodicityCriteria-63d404c9" class="property theorem-block env-property">
+<p><strong>Property 6.8.8</strong>. 设<span class="math inline">\(\pi K=\pi\)</span>且<span class="math inline">\(K\)</span>是<span class="math inline">\(\pi\)</span>不可约的。以下任一条件均可保证<span class="math inline">\(K\)</span>非周期：</p>
+<ol type="1">
+<li><p>存在<span class="math inline">\(m\in\mathbb{N}^+\)</span>使得对任意的<span class="math inline">\(y\in Y\)</span>和满足<span class="math inline">\(\pi(A)&gt;0\)</span>的<span class="math inline">\(A\in\mathscr{A}\)</span>都有<span class="math inline">\(K^m(y,A)&gt;0\)</span>；</p></li>
+<li><p>存在<span class="math inline">\(\varepsilon\in(0,1)\)</span>使得对任意的<span class="math inline">\(y\in Y\)</span>和<span class="math inline">\(A\in\mathscr{A}\)</span>都有<span class="math inline">\(K(y,A)\geqslant\varepsilon I(y\in A)\)</span>。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>使用反证法。</p>
+<p>(1)取<span class="math inline">\(y\in D_1\)</span>，由<a href="#prop-MarkovCyclicEvolution-eb89a6d0" class="textbook-cross-reference" data-reference-key="prop:MarkovCyclicEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.7" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.8.7(1)</a>可知<span class="math inline">\(K^m(y,D_{m+1})=1\)</span>。根据<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="2|3" data-reference-hint="请查看第 2、3 项">性质 5.2.1(2)(3)</a>（单调性）可得<span class="math inline">\(K^m(y,D_{m+2})=0\)</span>，由<a href="#prop-MarkovCyclicEvolution-eb89a6d0" class="textbook-cross-reference" data-reference-key="prop:MarkovCyclicEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.7" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 6.8.7(2)</a>可知矛盾。</p>
+<p>(2)取<span class="math inline">\(y\in D_1\)</span>，由<a href="#prop-MarkovCyclicEvolution-eb89a6d0" class="textbook-cross-reference" data-reference-key="prop:MarkovCyclicEvolution" data-reference-kind="ref+label" data-reference-title="性质 6.8.7" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.8.7(1)</a>可知<span class="math inline">\(K(y,D_2)=1\)</span>。根据<a href="probability-measure--id--57896781.html#prop-Measure-9acfc4ac" class="textbook-cross-reference" data-reference-key="prop:Measure" data-reference-kind="ref+label" data-reference-title="性质 5.2.1" data-reference-items="2|3" data-reference-hint="请查看第 2、3 项">性质 5.2.1(2)(3)</a>（单调性）可得<span class="math inline">\(K(y,D_1)=0\)</span>，矛盾。&nbsp;◻</p>
+</div>
+<div id="theo-MarkovLazyKernel-03717af5" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 6.17</strong>. 取<span class="math inline">\(\varepsilon\in(0,1)\)</span>，对任意的<span class="math inline">\(y\in Y\)</span>和<span class="math inline">\(A\in\mathscr{A}\)</span>定义： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdGlsZGV7S30oeSxBKVxjb2xvbmVxXHZhcmVwc2lsb24gSSh5XGluIEEpKygxLVx2YXJlcHNpbG9uKUsoeSxBKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tilde{K}(y,A)\coloneq\varepsilon I(y\in A)+(1-\varepsilon)K(y,A)
+\end{equation*}\]</span></p>
+<p>则<span class="math inline">\(\tilde{K}\)</span>是<span class="math inline">\(\pi\)</span>不可约、非周期、以<span class="math inline">\(\pi\)</span>为不变分布的<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率核。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>固定<span class="math inline">\(y\)</span>，由定义可以验证得到<span class="math inline">\(\tilde{K}(y,\cdot)\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率测度。固定<span class="math inline">\(A\)</span>，根据<a href="probability-measure--id--5b972f7f.html#prop-SimpleFunction-f55e53f8" class="textbook-cross-reference" data-reference-key="prop:SimpleFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 5.3.2(1)</a>和<a href="probability-measure--id--5b972f7f.html#prop-MeasurableFunction-4dbcbd65" class="textbook-cross-reference" data-reference-key="prop:MeasurableFunction" data-reference-kind="ref+label" data-reference-title="性质 5.3.3" data-reference-items="5.a" data-reference-hint="请查看第 5.a 项">性质 5.3.3(5.a)</a>可知<span class="math inline">\(\tilde{K}(\cdot,A)\)</span>是<span class="math inline">\((Y,\mathscr{A})\)</span>上的可测函数，所以<span class="math inline">\(\tilde{K}\)</span>为<span class="math inline">\((Y,\mathscr{A})\)</span>上的概率核。</p>
+<p>对任意的<span class="math inline">\(A\in\mathscr{A}\)</span>，由<a href="probability-measure--id--f67844cc.html#prop-NonnegativeMeasurableIntegral-251535a7" class="textbook-cross-reference" data-reference-key="prop:NonnegativeMeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.2" data-reference-items="10|5" data-reference-hint="请查看第 10、5 项">性质 5.4.2(10)(5)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoXHBpXHRpbGRle0t9KShBKT1caW50X3tZfVtcdmFyZXBzaWxvbiBJKHlcaW4gQSkrKDEtXHZhcmVwc2lsb24pSyh5LEEpXVxtYXRob3B7fVwhXG1hdGhybXtkfVxwaT1cdmFyZXBzaWxvblxwaShBKSsoMS1cdmFyZXBzaWxvbikoXHBpIEspKEEpPVxwaShBKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(\pi\tilde{K})(A)=\int_{Y}[\varepsilon I(y\in A)+(1-\varepsilon)K(y,A)]\mathop{}\!\mathrm{d}\pi=\varepsilon\pi(A)+(1-\varepsilon)(\pi K)(A)=\pi(A)
+\end{equation*}\]</span></p>
+<p>于是<span class="math inline">\(\pi\)</span>是<span class="math inline">\(\tilde{K}\)</span>的不变分布。</p>
+<p>将<span class="math inline">\(\tilde{K}\)</span>理解为以概率<span class="math inline">\(\varepsilon\)</span>保持点不移动，以概率<span class="math inline">\(1-\varepsilon\)</span>按照<span class="math inline">\(K\)</span>移动，于是直观上对任意的<span class="math inline">\(n\in\mathbb{N}^+\)</span>有<span class="math inline">\(\tilde{K}^n(y,A)\geqslant(1-\varepsilon)^nK^n(y,A)\)</span>。由<span class="math inline">\(K\)</span>的<span class="math inline">\(\pi\)</span>不可约性可从定义得出<span class="math inline">\(\tilde{K}\)</span>的<span class="math inline">\(\pi\)</span>不可约性。</p>
+<p>根据<span class="math inline">\(\tilde{K}(y,A)\geqslant\varepsilon I(y\in A)\)</span>和<a href="#prop-MarkovAperiodicityCriteria-63d404c9" class="textbook-cross-reference" data-reference-key="prop:MarkovAperiodicityCriteria" data-reference-kind="ref+label" data-reference-title="性质 6.8.8" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 6.8.8(2)</a>可知<span class="math inline">\(\tilde{K}\)</span>非周期。&nbsp;◻</p>
+</div>
+
+
+</section>
+</section>
+</section><section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes"><hr><ol><li value="5" id="fn5"><p>关于概率核的积分为关于该概率核所对应的概率测度的积分。<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li></ol></section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="probability-basics--id--2c709704.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">6.7 鞅</span></a><a rel="next" href="probability-basics--computation-case-01.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">逆变换法</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

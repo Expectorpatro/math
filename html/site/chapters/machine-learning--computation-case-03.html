@@ -1,0 +1,2827 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>决策树与集成树模型的性能比较</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/causal-inference.html" rel="next">
+<link href="../chapters/time-series.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta property="og:image:height" content="1691">
+<meta property="og:image:width" content="1921">
+<meta name="twitter:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="machine-learning.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/machine-learning.html"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="machine-learning.html">返回章首页</a></p><section class="standalone-experiment"><article class="computation-case" id="computation-case-03"><div class="computation-case-index"><span>实验</span><strong>03</strong></div><h3 class="computation-case-title">决策树与集成树模型的性能比较</h3><section class="computation-result"><div class="computation-result-label">Python · Jupyter</div><div class="computation-result-body"><div id="computation-03-01-b8f32468eec2" class="cell markdown">
+<h3 id="computation-03-01-决策树与集成树模型的性能比较">决策树与集成树模型的性能比较</h3>
+<p>本实验在乳腺癌分类数据与糖尿病回归数据上比较决策树、随机森林、GBDT 与
+XGBoost。两个任务都按照 6:2:2
+划分训练集、验证集与测试集：每个候选模型只在训练集上拟合，分类任务以验证集
+AUROC 选择参数，回归任务以验证集 RMSE 选择参数。</p>
+</div>
+<div id="computation-03-01-8bcb9e4e18b4" class="cell code" data-execution_count="1" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:12.122945Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:12.122790Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:14.812051Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:14.811557Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb1-1"><a href="#computation-03-01-cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="computation-03-01-cb1-2"><a href="#computation-03-01-cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> figure_settings <span class="im">import</span> configure_matplotlib</span>
+<span id="computation-03-01-cb1-3"><a href="#computation-03-01-cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb1-4"><a href="#computation-03-01-cb1-4" aria-hidden="true" tabindex="-1"></a>configure_matplotlib()</span>
+<span id="computation-03-01-cb1-5"><a href="#computation-03-01-cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb1-6"><a href="#computation-03-01-cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="computation-03-01-cb1-7"><a href="#computation-03-01-cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="computation-03-01-cb1-8"><a href="#computation-03-01-cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> IPython.display <span class="im">import</span> display</span>
+<span id="computation-03-01-cb1-9"><a href="#computation-03-01-cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.base <span class="im">import</span> clone</span>
+<span id="computation-03-01-cb1-10"><a href="#computation-03-01-cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> load_breast_cancer, load_diabetes</span>
+<span id="computation-03-01-cb1-11"><a href="#computation-03-01-cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.ensemble <span class="im">import</span> (</span>
+<span id="computation-03-01-cb1-12"><a href="#computation-03-01-cb1-12" aria-hidden="true" tabindex="-1"></a>    GradientBoostingClassifier,</span>
+<span id="computation-03-01-cb1-13"><a href="#computation-03-01-cb1-13" aria-hidden="true" tabindex="-1"></a>    GradientBoostingRegressor,</span>
+<span id="computation-03-01-cb1-14"><a href="#computation-03-01-cb1-14" aria-hidden="true" tabindex="-1"></a>    RandomForestClassifier,</span>
+<span id="computation-03-01-cb1-15"><a href="#computation-03-01-cb1-15" aria-hidden="true" tabindex="-1"></a>    RandomForestRegressor,</span>
+<span id="computation-03-01-cb1-16"><a href="#computation-03-01-cb1-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb1-17"><a href="#computation-03-01-cb1-17" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> (</span>
+<span id="computation-03-01-cb1-18"><a href="#computation-03-01-cb1-18" aria-hidden="true" tabindex="-1"></a>    ConfusionMatrixDisplay,</span>
+<span id="computation-03-01-cb1-19"><a href="#computation-03-01-cb1-19" aria-hidden="true" tabindex="-1"></a>    RocCurveDisplay,</span>
+<span id="computation-03-01-cb1-20"><a href="#computation-03-01-cb1-20" aria-hidden="true" tabindex="-1"></a>    accuracy_score,</span>
+<span id="computation-03-01-cb1-21"><a href="#computation-03-01-cb1-21" aria-hidden="true" tabindex="-1"></a>    f1_score,</span>
+<span id="computation-03-01-cb1-22"><a href="#computation-03-01-cb1-22" aria-hidden="true" tabindex="-1"></a>    mean_absolute_error,</span>
+<span id="computation-03-01-cb1-23"><a href="#computation-03-01-cb1-23" aria-hidden="true" tabindex="-1"></a>    mean_squared_error,</span>
+<span id="computation-03-01-cb1-24"><a href="#computation-03-01-cb1-24" aria-hidden="true" tabindex="-1"></a>    precision_score,</span>
+<span id="computation-03-01-cb1-25"><a href="#computation-03-01-cb1-25" aria-hidden="true" tabindex="-1"></a>    r2_score,</span>
+<span id="computation-03-01-cb1-26"><a href="#computation-03-01-cb1-26" aria-hidden="true" tabindex="-1"></a>    recall_score,</span>
+<span id="computation-03-01-cb1-27"><a href="#computation-03-01-cb1-27" aria-hidden="true" tabindex="-1"></a>    roc_auc_score,</span>
+<span id="computation-03-01-cb1-28"><a href="#computation-03-01-cb1-28" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb1-29"><a href="#computation-03-01-cb1-29" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> (</span>
+<span id="computation-03-01-cb1-30"><a href="#computation-03-01-cb1-30" aria-hidden="true" tabindex="-1"></a>    ParameterGrid,</span>
+<span id="computation-03-01-cb1-31"><a href="#computation-03-01-cb1-31" aria-hidden="true" tabindex="-1"></a>    train_test_split,</span>
+<span id="computation-03-01-cb1-32"><a href="#computation-03-01-cb1-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb1-33"><a href="#computation-03-01-cb1-33" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.tree <span class="im">import</span> DecisionTreeClassifier, DecisionTreeRegressor</span>
+<span id="computation-03-01-cb1-34"><a href="#computation-03-01-cb1-34" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> xgboost <span class="im">import</span> XGBClassifier, XGBRegressor</span>
+<span id="computation-03-01-cb1-35"><a href="#computation-03-01-cb1-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb1-36"><a href="#computation-03-01-cb1-36" aria-hidden="true" tabindex="-1"></a>plt.style.use(<span class="st">&quot;seaborn-v0_8-whitegrid&quot;</span>)</span>
+<span id="computation-03-01-cb1-37"><a href="#computation-03-01-cb1-37" aria-hidden="true" tabindex="-1"></a>RANDOM_STATE <span class="op">=</span> <span class="dv">42</span></span>
+<span id="computation-03-01-cb1-38"><a href="#computation-03-01-cb1-38" aria-hidden="true" tabindex="-1"></a>MODEL_COLORS <span class="op">=</span> {</span>
+<span id="computation-03-01-cb1-39"><a href="#computation-03-01-cb1-39" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Decision tree&quot;</span>: <span class="st">&quot;#4C78A8&quot;</span>,</span>
+<span id="computation-03-01-cb1-40"><a href="#computation-03-01-cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Random forest&quot;</span>: <span class="st">&quot;#59A14F&quot;</span>,</span>
+<span id="computation-03-01-cb1-41"><a href="#computation-03-01-cb1-41" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;GBDT&quot;</span>: <span class="st">&quot;#F28E2B&quot;</span>,</span>
+<span id="computation-03-01-cb1-42"><a href="#computation-03-01-cb1-42" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;XGBoost&quot;</span>: <span class="st">&quot;#E45756&quot;</span>,</span>
+<span id="computation-03-01-cb1-43"><a href="#computation-03-01-cb1-43" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-03-01-cb1-44"><a href="#computation-03-01-cb1-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb1-45"><a href="#computation-03-01-cb1-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb1-46"><a href="#computation-03-01-cb1-46" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> parameter_text(parameters):</span>
+<span id="computation-03-01-cb1-47"><a href="#computation-03-01-cb1-47" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;, &quot;</span>.join(</span>
+<span id="computation-03-01-cb1-48"><a href="#computation-03-01-cb1-48" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">=</span><span class="sc">{</span>value<span class="sc">!r}</span><span class="ss">&quot;</span> <span class="cf">for</span> name, value <span class="kw">in</span> <span class="bu">sorted</span>(parameters.items())</span>
+<span id="computation-03-01-cb1-49"><a href="#computation-03-01-cb1-49" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div>
+</div>
+<div id="computation-03-01-fd5c8609c056" class="cell markdown">
+<h4 id="computation-03-01-1-调参规则">1. 调参规则</h4>
+<p>四个模型分别搜索 48、36、36 与 32
+组参数。每个模型使用完全相同的数据划分和评价指标。</p>
+</div>
+<div id="computation-03-01-6fdd6eac6267" class="cell code" data-execution_count="2" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:14.813308Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:14.813203Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:14.815580Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:14.815244Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb2-1"><a href="#computation-03-01-cb2-1" aria-hidden="true" tabindex="-1"></a>classification_parameter_grids <span class="op">=</span> {</span>
+<span id="computation-03-01-cb2-2"><a href="#computation-03-01-cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Decision tree&quot;</span>: {</span>
+<span id="computation-03-01-cb2-3"><a href="#computation-03-01-cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;max_depth&quot;</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">6</span>, <span class="dv">8</span>, <span class="va">None</span>],</span>
+<span id="computation-03-01-cb2-4"><a href="#computation-03-01-cb2-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;min_samples_leaf&quot;</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>],</span>
+<span id="computation-03-01-cb2-5"><a href="#computation-03-01-cb2-5" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-03-01-cb2-6"><a href="#computation-03-01-cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Random forest&quot;</span>: {</span>
+<span id="computation-03-01-cb2-7"><a href="#computation-03-01-cb2-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;n_estimators&quot;</span>: [<span class="dv">200</span>, <span class="dv">500</span>],</span>
+<span id="computation-03-01-cb2-8"><a href="#computation-03-01-cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;max_depth&quot;</span>: [<span class="dv">6</span>, <span class="dv">12</span>, <span class="va">None</span>],</span>
+<span id="computation-03-01-cb2-9"><a href="#computation-03-01-cb2-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;min_samples_leaf&quot;</span>: [<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">6</span>],</span>
+<span id="computation-03-01-cb2-10"><a href="#computation-03-01-cb2-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;max_features&quot;</span>: [<span class="st">&quot;sqrt&quot;</span>, <span class="fl">0.5</span>],</span>
+<span id="computation-03-01-cb2-11"><a href="#computation-03-01-cb2-11" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-03-01-cb2-12"><a href="#computation-03-01-cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;GBDT&quot;</span>: {</span>
+<span id="computation-03-01-cb2-13"><a href="#computation-03-01-cb2-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;n_estimators&quot;</span>: [<span class="dv">100</span>, <span class="dv">300</span>],</span>
+<span id="computation-03-01-cb2-14"><a href="#computation-03-01-cb2-14" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;learning_rate&quot;</span>: [<span class="fl">0.03</span>, <span class="fl">0.10</span>],</span>
+<span id="computation-03-01-cb2-15"><a href="#computation-03-01-cb2-15" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;max_depth&quot;</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>],</span>
+<span id="computation-03-01-cb2-16"><a href="#computation-03-01-cb2-16" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;min_samples_leaf&quot;</span>: [<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>],</span>
+<span id="computation-03-01-cb2-17"><a href="#computation-03-01-cb2-17" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-03-01-cb2-18"><a href="#computation-03-01-cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;XGBoost&quot;</span>: {</span>
+<span id="computation-03-01-cb2-19"><a href="#computation-03-01-cb2-19" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;n_estimators&quot;</span>: [<span class="dv">100</span>, <span class="dv">300</span>],</span>
+<span id="computation-03-01-cb2-20"><a href="#computation-03-01-cb2-20" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;learning_rate&quot;</span>: [<span class="fl">0.03</span>, <span class="fl">0.10</span>],</span>
+<span id="computation-03-01-cb2-21"><a href="#computation-03-01-cb2-21" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;max_depth&quot;</span>: [<span class="dv">2</span>, <span class="dv">3</span>],</span>
+<span id="computation-03-01-cb2-22"><a href="#computation-03-01-cb2-22" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;min_child_weight&quot;</span>: [<span class="dv">1</span>, <span class="dv">5</span>],</span>
+<span id="computation-03-01-cb2-23"><a href="#computation-03-01-cb2-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;reg_lambda&quot;</span>: [<span class="fl">1.0</span>, <span class="fl">5.0</span>],</span>
+<span id="computation-03-01-cb2-24"><a href="#computation-03-01-cb2-24" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-03-01-cb2-25"><a href="#computation-03-01-cb2-25" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-03-01-cb2-26"><a href="#computation-03-01-cb2-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb2-27"><a href="#computation-03-01-cb2-27" aria-hidden="true" tabindex="-1"></a>regression_parameter_grids <span class="op">=</span> {</span>
+<span id="computation-03-01-cb2-28"><a href="#computation-03-01-cb2-28" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Decision tree&quot;</span>: {</span>
+<span id="computation-03-01-cb2-29"><a href="#computation-03-01-cb2-29" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;max_depth&quot;</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">6</span>, <span class="dv">8</span>, <span class="va">None</span>],</span>
+<span id="computation-03-01-cb2-30"><a href="#computation-03-01-cb2-30" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;min_samples_leaf&quot;</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>],</span>
+<span id="computation-03-01-cb2-31"><a href="#computation-03-01-cb2-31" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-03-01-cb2-32"><a href="#computation-03-01-cb2-32" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Random forest&quot;</span>: {</span>
+<span id="computation-03-01-cb2-33"><a href="#computation-03-01-cb2-33" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;n_estimators&quot;</span>: [<span class="dv">200</span>, <span class="dv">500</span>],</span>
+<span id="computation-03-01-cb2-34"><a href="#computation-03-01-cb2-34" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;max_depth&quot;</span>: [<span class="dv">6</span>, <span class="dv">12</span>, <span class="va">None</span>],</span>
+<span id="computation-03-01-cb2-35"><a href="#computation-03-01-cb2-35" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;min_samples_leaf&quot;</span>: [<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">6</span>],</span>
+<span id="computation-03-01-cb2-36"><a href="#computation-03-01-cb2-36" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;max_features&quot;</span>: [<span class="fl">0.5</span>, <span class="fl">1.0</span>],</span>
+<span id="computation-03-01-cb2-37"><a href="#computation-03-01-cb2-37" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-03-01-cb2-38"><a href="#computation-03-01-cb2-38" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;GBDT&quot;</span>: {</span>
+<span id="computation-03-01-cb2-39"><a href="#computation-03-01-cb2-39" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;n_estimators&quot;</span>: [<span class="dv">100</span>, <span class="dv">300</span>],</span>
+<span id="computation-03-01-cb2-40"><a href="#computation-03-01-cb2-40" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;learning_rate&quot;</span>: [<span class="fl">0.03</span>, <span class="fl">0.10</span>],</span>
+<span id="computation-03-01-cb2-41"><a href="#computation-03-01-cb2-41" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;max_depth&quot;</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>],</span>
+<span id="computation-03-01-cb2-42"><a href="#computation-03-01-cb2-42" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;min_samples_leaf&quot;</span>: [<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>],</span>
+<span id="computation-03-01-cb2-43"><a href="#computation-03-01-cb2-43" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-03-01-cb2-44"><a href="#computation-03-01-cb2-44" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;XGBoost&quot;</span>: {</span>
+<span id="computation-03-01-cb2-45"><a href="#computation-03-01-cb2-45" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;n_estimators&quot;</span>: [<span class="dv">100</span>, <span class="dv">300</span>],</span>
+<span id="computation-03-01-cb2-46"><a href="#computation-03-01-cb2-46" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;learning_rate&quot;</span>: [<span class="fl">0.03</span>, <span class="fl">0.10</span>],</span>
+<span id="computation-03-01-cb2-47"><a href="#computation-03-01-cb2-47" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;max_depth&quot;</span>: [<span class="dv">2</span>, <span class="dv">3</span>],</span>
+<span id="computation-03-01-cb2-48"><a href="#computation-03-01-cb2-48" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;min_child_weight&quot;</span>: [<span class="dv">1</span>, <span class="dv">5</span>],</span>
+<span id="computation-03-01-cb2-49"><a href="#computation-03-01-cb2-49" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;reg_lambda&quot;</span>: [<span class="fl">1.0</span>, <span class="fl">5.0</span>],</span>
+<span id="computation-03-01-cb2-50"><a href="#computation-03-01-cb2-50" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-03-01-cb2-51"><a href="#computation-03-01-cb2-51" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+<div id="computation-03-01-565f650247d8" class="cell markdown">
+<h4 id="computation-03-01-2-乳腺癌分类">2. 乳腺癌分类</h4>
+<h5 id="computation-03-01-21-数据划分">2.1 数据划分</h5>
+<p>仍将恶性样本记为正类 1，良性样本记为 0。先按类别比例划出 60%
+的训练集，再将剩余样本等分为验证集与测试集；两次划分都使用同一个随机种子并保持类别比例。</p>
+</div>
+<div id="computation-03-01-d3b81d5e258f" class="cell code" data-execution_count="3" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:14.816510Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:14.816449Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:14.848674Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:14.848207Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb3-1"><a href="#computation-03-01-cb3-1" aria-hidden="true" tabindex="-1"></a>cancer <span class="op">=</span> load_breast_cancer()</span>
+<span id="computation-03-01-cb3-2"><a href="#computation-03-01-cb3-2" aria-hidden="true" tabindex="-1"></a>X_classification <span class="op">=</span> pd.DataFrame(cancer.data, columns<span class="op">=</span>cancer.feature_names)</span>
+<span id="computation-03-01-cb3-3"><a href="#computation-03-01-cb3-3" aria-hidden="true" tabindex="-1"></a>y_classification <span class="op">=</span> pd.Series(</span>
+<span id="computation-03-01-cb3-4"><a href="#computation-03-01-cb3-4" aria-hidden="true" tabindex="-1"></a>    (cancer.target <span class="op">==</span> <span class="dv">0</span>).astype(<span class="bu">int</span>),</span>
+<span id="computation-03-01-cb3-5"><a href="#computation-03-01-cb3-5" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;malignant&quot;</span>,</span>
+<span id="computation-03-01-cb3-6"><a href="#computation-03-01-cb3-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb3-7"><a href="#computation-03-01-cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb3-8"><a href="#computation-03-01-cb3-8" aria-hidden="true" tabindex="-1"></a>(</span>
+<span id="computation-03-01-cb3-9"><a href="#computation-03-01-cb3-9" aria-hidden="true" tabindex="-1"></a>    X_classification_train,</span>
+<span id="computation-03-01-cb3-10"><a href="#computation-03-01-cb3-10" aria-hidden="true" tabindex="-1"></a>    X_classification_remaining,</span>
+<span id="computation-03-01-cb3-11"><a href="#computation-03-01-cb3-11" aria-hidden="true" tabindex="-1"></a>    y_classification_train,</span>
+<span id="computation-03-01-cb3-12"><a href="#computation-03-01-cb3-12" aria-hidden="true" tabindex="-1"></a>    y_classification_remaining,</span>
+<span id="computation-03-01-cb3-13"><a href="#computation-03-01-cb3-13" aria-hidden="true" tabindex="-1"></a>) <span class="op">=</span> train_test_split(</span>
+<span id="computation-03-01-cb3-14"><a href="#computation-03-01-cb3-14" aria-hidden="true" tabindex="-1"></a>    X_classification,</span>
+<span id="computation-03-01-cb3-15"><a href="#computation-03-01-cb3-15" aria-hidden="true" tabindex="-1"></a>    y_classification,</span>
+<span id="computation-03-01-cb3-16"><a href="#computation-03-01-cb3-16" aria-hidden="true" tabindex="-1"></a>    test_size<span class="op">=</span><span class="fl">0.40</span>,</span>
+<span id="computation-03-01-cb3-17"><a href="#computation-03-01-cb3-17" aria-hidden="true" tabindex="-1"></a>    stratify<span class="op">=</span>y_classification,</span>
+<span id="computation-03-01-cb3-18"><a href="#computation-03-01-cb3-18" aria-hidden="true" tabindex="-1"></a>    random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb3-19"><a href="#computation-03-01-cb3-19" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb3-20"><a href="#computation-03-01-cb3-20" aria-hidden="true" tabindex="-1"></a>(</span>
+<span id="computation-03-01-cb3-21"><a href="#computation-03-01-cb3-21" aria-hidden="true" tabindex="-1"></a>    X_classification_validation,</span>
+<span id="computation-03-01-cb3-22"><a href="#computation-03-01-cb3-22" aria-hidden="true" tabindex="-1"></a>    X_classification_test,</span>
+<span id="computation-03-01-cb3-23"><a href="#computation-03-01-cb3-23" aria-hidden="true" tabindex="-1"></a>    y_classification_validation,</span>
+<span id="computation-03-01-cb3-24"><a href="#computation-03-01-cb3-24" aria-hidden="true" tabindex="-1"></a>    y_classification_test,</span>
+<span id="computation-03-01-cb3-25"><a href="#computation-03-01-cb3-25" aria-hidden="true" tabindex="-1"></a>) <span class="op">=</span> train_test_split(</span>
+<span id="computation-03-01-cb3-26"><a href="#computation-03-01-cb3-26" aria-hidden="true" tabindex="-1"></a>    X_classification_remaining,</span>
+<span id="computation-03-01-cb3-27"><a href="#computation-03-01-cb3-27" aria-hidden="true" tabindex="-1"></a>    y_classification_remaining,</span>
+<span id="computation-03-01-cb3-28"><a href="#computation-03-01-cb3-28" aria-hidden="true" tabindex="-1"></a>    test_size<span class="op">=</span><span class="fl">0.50</span>,</span>
+<span id="computation-03-01-cb3-29"><a href="#computation-03-01-cb3-29" aria-hidden="true" tabindex="-1"></a>    stratify<span class="op">=</span>y_classification_remaining,</span>
+<span id="computation-03-01-cb3-30"><a href="#computation-03-01-cb3-30" aria-hidden="true" tabindex="-1"></a>    random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb3-31"><a href="#computation-03-01-cb3-31" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="computation-03-01-e92d5ddc3e7e" class="cell code" data-execution_count="4" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:14.849645Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:14.849583Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:14.851227Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:14.850922Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb4-1"><a href="#computation-03-01-cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classification_metrics(model, features, labels):</span>
+<span id="computation-03-01-cb4-2"><a href="#computation-03-01-cb4-2" aria-hidden="true" tabindex="-1"></a>    prediction <span class="op">=</span> model.predict(features)</span>
+<span id="computation-03-01-cb4-3"><a href="#computation-03-01-cb4-3" aria-hidden="true" tabindex="-1"></a>    probability <span class="op">=</span> model.predict_proba(features)[:, <span class="dv">1</span>]</span>
+<span id="computation-03-01-cb4-4"><a href="#computation-03-01-cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="computation-03-01-cb4-5"><a href="#computation-03-01-cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Accuracy&quot;</span>: accuracy_score(labels, prediction),</span>
+<span id="computation-03-01-cb4-6"><a href="#computation-03-01-cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Precision&quot;</span>: precision_score(labels, prediction, zero_division<span class="op">=</span><span class="dv">0</span>),</span>
+<span id="computation-03-01-cb4-7"><a href="#computation-03-01-cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Recall&quot;</span>: recall_score(labels, prediction),</span>
+<span id="computation-03-01-cb4-8"><a href="#computation-03-01-cb4-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;F1&quot;</span>: f1_score(labels, prediction),</span>
+<span id="computation-03-01-cb4-9"><a href="#computation-03-01-cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;AUROC&quot;</span>: roc_auc_score(labels, probability),</span>
+<span id="computation-03-01-cb4-10"><a href="#computation-03-01-cb4-10" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div>
+</div>
+<div id="computation-03-01-d9ee90ed4d18" class="cell markdown">
+<h5 id="computation-03-01-22-四种模型调参">2.2 四种模型调参</h5>
+<p>每个候选模型只在训练集上拟合，并计算训练 AUROC 与验证 AUROC。选择验证
+AUROC 最大的候选。</p>
+</div>
+<div id="computation-03-01-b56522615f32" class="cell code" data-execution_count="5" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:14.852127Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:14.852069Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:29.959880Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:29.959388Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb5-1"><a href="#computation-03-01-cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tune_classifier(estimator, parameter_grid):</span>
+<span id="computation-03-01-cb5-2"><a href="#computation-03-01-cb5-2" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> []</span>
+<span id="computation-03-01-cb5-3"><a href="#computation-03-01-cb5-3" aria-hidden="true" tabindex="-1"></a>    fitted_candidates <span class="op">=</span> {}</span>
+<span id="computation-03-01-cb5-4"><a href="#computation-03-01-cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> candidate_id, parameters <span class="kw">in</span> <span class="bu">enumerate</span>(ParameterGrid(parameter_grid), start<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="computation-03-01-cb5-5"><a href="#computation-03-01-cb5-5" aria-hidden="true" tabindex="-1"></a>        candidate <span class="op">=</span> clone(estimator).set_params(<span class="op">**</span>parameters)</span>
+<span id="computation-03-01-cb5-6"><a href="#computation-03-01-cb5-6" aria-hidden="true" tabindex="-1"></a>        candidate.fit(X_classification_train, y_classification_train)</span>
+<span id="computation-03-01-cb5-7"><a href="#computation-03-01-cb5-7" aria-hidden="true" tabindex="-1"></a>        training_metrics <span class="op">=</span> classification_metrics(</span>
+<span id="computation-03-01-cb5-8"><a href="#computation-03-01-cb5-8" aria-hidden="true" tabindex="-1"></a>            candidate,</span>
+<span id="computation-03-01-cb5-9"><a href="#computation-03-01-cb5-9" aria-hidden="true" tabindex="-1"></a>            X_classification_train,</span>
+<span id="computation-03-01-cb5-10"><a href="#computation-03-01-cb5-10" aria-hidden="true" tabindex="-1"></a>            y_classification_train,</span>
+<span id="computation-03-01-cb5-11"><a href="#computation-03-01-cb5-11" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="computation-03-01-cb5-12"><a href="#computation-03-01-cb5-12" aria-hidden="true" tabindex="-1"></a>        validation_metrics <span class="op">=</span> classification_metrics(</span>
+<span id="computation-03-01-cb5-13"><a href="#computation-03-01-cb5-13" aria-hidden="true" tabindex="-1"></a>            candidate,</span>
+<span id="computation-03-01-cb5-14"><a href="#computation-03-01-cb5-14" aria-hidden="true" tabindex="-1"></a>            X_classification_validation,</span>
+<span id="computation-03-01-cb5-15"><a href="#computation-03-01-cb5-15" aria-hidden="true" tabindex="-1"></a>            y_classification_validation,</span>
+<span id="computation-03-01-cb5-16"><a href="#computation-03-01-cb5-16" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="computation-03-01-cb5-17"><a href="#computation-03-01-cb5-17" aria-hidden="true" tabindex="-1"></a>        rows.append(</span>
+<span id="computation-03-01-cb5-18"><a href="#computation-03-01-cb5-18" aria-hidden="true" tabindex="-1"></a>            {</span>
+<span id="computation-03-01-cb5-19"><a href="#computation-03-01-cb5-19" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;candidate&quot;</span>: candidate_id,</span>
+<span id="computation-03-01-cb5-20"><a href="#computation-03-01-cb5-20" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;parameters&quot;</span>: parameters,</span>
+<span id="computation-03-01-cb5-21"><a href="#computation-03-01-cb5-21" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;parameters text&quot;</span>: parameter_text(parameters),</span>
+<span id="computation-03-01-cb5-22"><a href="#computation-03-01-cb5-22" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;training AUROC&quot;</span>: training_metrics[<span class="st">&quot;AUROC&quot;</span>],</span>
+<span id="computation-03-01-cb5-23"><a href="#computation-03-01-cb5-23" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;validation Accuracy&quot;</span>: validation_metrics[<span class="st">&quot;Accuracy&quot;</span>],</span>
+<span id="computation-03-01-cb5-24"><a href="#computation-03-01-cb5-24" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;validation Precision&quot;</span>: validation_metrics[<span class="st">&quot;Precision&quot;</span>],</span>
+<span id="computation-03-01-cb5-25"><a href="#computation-03-01-cb5-25" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;validation Recall&quot;</span>: validation_metrics[<span class="st">&quot;Recall&quot;</span>],</span>
+<span id="computation-03-01-cb5-26"><a href="#computation-03-01-cb5-26" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;validation F1&quot;</span>: validation_metrics[<span class="st">&quot;F1&quot;</span>],</span>
+<span id="computation-03-01-cb5-27"><a href="#computation-03-01-cb5-27" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;validation AUROC&quot;</span>: validation_metrics[<span class="st">&quot;AUROC&quot;</span>],</span>
+<span id="computation-03-01-cb5-28"><a href="#computation-03-01-cb5-28" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="computation-03-01-cb5-29"><a href="#computation-03-01-cb5-29" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="computation-03-01-cb5-30"><a href="#computation-03-01-cb5-30" aria-hidden="true" tabindex="-1"></a>        fitted_candidates[candidate_id] <span class="op">=</span> candidate</span>
+<span id="computation-03-01-cb5-31"><a href="#computation-03-01-cb5-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb5-32"><a href="#computation-03-01-cb5-32" aria-hidden="true" tabindex="-1"></a>    results <span class="op">=</span> pd.DataFrame(rows)</span>
+<span id="computation-03-01-cb5-33"><a href="#computation-03-01-cb5-33" aria-hidden="true" tabindex="-1"></a>    selected <span class="op">=</span> results.loc[results[<span class="st">&quot;validation AUROC&quot;</span>].idxmax()]</span>
+<span id="computation-03-01-cb5-34"><a href="#computation-03-01-cb5-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> fitted_candidates[<span class="bu">int</span>(selected[<span class="st">&quot;candidate&quot;</span>])], selected, results</span>
+<span id="computation-03-01-cb5-35"><a href="#computation-03-01-cb5-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb5-36"><a href="#computation-03-01-cb5-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb5-37"><a href="#computation-03-01-cb5-37" aria-hidden="true" tabindex="-1"></a>classification_estimators <span class="op">=</span> {</span>
+<span id="computation-03-01-cb5-38"><a href="#computation-03-01-cb5-38" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Decision tree&quot;</span>: DecisionTreeClassifier(</span>
+<span id="computation-03-01-cb5-39"><a href="#computation-03-01-cb5-39" aria-hidden="true" tabindex="-1"></a>        random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb5-40"><a href="#computation-03-01-cb5-40" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="computation-03-01-cb5-41"><a href="#computation-03-01-cb5-41" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Random forest&quot;</span>: RandomForestClassifier(</span>
+<span id="computation-03-01-cb5-42"><a href="#computation-03-01-cb5-42" aria-hidden="true" tabindex="-1"></a>        random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb5-43"><a href="#computation-03-01-cb5-43" aria-hidden="true" tabindex="-1"></a>        n_jobs<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="computation-03-01-cb5-44"><a href="#computation-03-01-cb5-44" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="computation-03-01-cb5-45"><a href="#computation-03-01-cb5-45" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;GBDT&quot;</span>: GradientBoostingClassifier(</span>
+<span id="computation-03-01-cb5-46"><a href="#computation-03-01-cb5-46" aria-hidden="true" tabindex="-1"></a>        random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb5-47"><a href="#computation-03-01-cb5-47" aria-hidden="true" tabindex="-1"></a>        subsample<span class="op">=</span><span class="fl">0.8</span>,</span>
+<span id="computation-03-01-cb5-48"><a href="#computation-03-01-cb5-48" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="computation-03-01-cb5-49"><a href="#computation-03-01-cb5-49" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;XGBoost&quot;</span>: XGBClassifier(</span>
+<span id="computation-03-01-cb5-50"><a href="#computation-03-01-cb5-50" aria-hidden="true" tabindex="-1"></a>        objective<span class="op">=</span><span class="st">&quot;binary:logistic&quot;</span>,</span>
+<span id="computation-03-01-cb5-51"><a href="#computation-03-01-cb5-51" aria-hidden="true" tabindex="-1"></a>        eval_metric<span class="op">=</span><span class="st">&quot;logloss&quot;</span>,</span>
+<span id="computation-03-01-cb5-52"><a href="#computation-03-01-cb5-52" aria-hidden="true" tabindex="-1"></a>        tree_method<span class="op">=</span><span class="st">&quot;hist&quot;</span>,</span>
+<span id="computation-03-01-cb5-53"><a href="#computation-03-01-cb5-53" aria-hidden="true" tabindex="-1"></a>        subsample<span class="op">=</span><span class="fl">0.8</span>,</span>
+<span id="computation-03-01-cb5-54"><a href="#computation-03-01-cb5-54" aria-hidden="true" tabindex="-1"></a>        colsample_bytree<span class="op">=</span><span class="fl">0.8</span>,</span>
+<span id="computation-03-01-cb5-55"><a href="#computation-03-01-cb5-55" aria-hidden="true" tabindex="-1"></a>        random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb5-56"><a href="#computation-03-01-cb5-56" aria-hidden="true" tabindex="-1"></a>        n_jobs<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="computation-03-01-cb5-57"><a href="#computation-03-01-cb5-57" aria-hidden="true" tabindex="-1"></a>        verbosity<span class="op">=</span><span class="dv">0</span>,</span>
+<span id="computation-03-01-cb5-58"><a href="#computation-03-01-cb5-58" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="computation-03-01-cb5-59"><a href="#computation-03-01-cb5-59" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-03-01-cb5-60"><a href="#computation-03-01-cb5-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb5-61"><a href="#computation-03-01-cb5-61" aria-hidden="true" tabindex="-1"></a>classification_tuned_models <span class="op">=</span> {}</span>
+<span id="computation-03-01-cb5-62"><a href="#computation-03-01-cb5-62" aria-hidden="true" tabindex="-1"></a>classification_selected_rows <span class="op">=</span> {}</span>
+<span id="computation-03-01-cb5-63"><a href="#computation-03-01-cb5-63" aria-hidden="true" tabindex="-1"></a>classification_search_results <span class="op">=</span> {}</span>
+<span id="computation-03-01-cb5-64"><a href="#computation-03-01-cb5-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb5-65"><a href="#computation-03-01-cb5-65" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> model_name, estimator <span class="kw">in</span> classification_estimators.items():</span>
+<span id="computation-03-01-cb5-66"><a href="#computation-03-01-cb5-66" aria-hidden="true" tabindex="-1"></a>    fitted_model, selected, results <span class="op">=</span> tune_classifier(</span>
+<span id="computation-03-01-cb5-67"><a href="#computation-03-01-cb5-67" aria-hidden="true" tabindex="-1"></a>        estimator,</span>
+<span id="computation-03-01-cb5-68"><a href="#computation-03-01-cb5-68" aria-hidden="true" tabindex="-1"></a>        classification_parameter_grids[model_name],</span>
+<span id="computation-03-01-cb5-69"><a href="#computation-03-01-cb5-69" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb5-70"><a href="#computation-03-01-cb5-70" aria-hidden="true" tabindex="-1"></a>    classification_tuned_models[model_name] <span class="op">=</span> fitted_model</span>
+<span id="computation-03-01-cb5-71"><a href="#computation-03-01-cb5-71" aria-hidden="true" tabindex="-1"></a>    classification_selected_rows[model_name] <span class="op">=</span> selected</span>
+<span id="computation-03-01-cb5-72"><a href="#computation-03-01-cb5-72" aria-hidden="true" tabindex="-1"></a>    classification_search_results[model_name] <span class="op">=</span> results</span></code></pre></div>
+</div>
+<div id="computation-03-01-a756e4556534" class="cell markdown">
+<p>先给出各模型验证 AUROC 排名最高的五组候选，再汇总最终选定的参数。</p>
+</div>
+<div id="computation-03-01-b8471a83d9ee" class="cell code" data-execution_count="6" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:29.961143Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:29.961071Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:29.977890Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:29.977585Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb6-1"><a href="#computation-03-01-cb6-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> model_name, results <span class="kw">in</span> classification_search_results.items():</span>
+<span id="computation-03-01-cb6-2"><a href="#computation-03-01-cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>model_name<span class="sc">}</span><span class="ss">: top five candidates&quot;</span>)</span>
+<span id="computation-03-01-cb6-3"><a href="#computation-03-01-cb6-3" aria-hidden="true" tabindex="-1"></a>    top_candidates <span class="op">=</span> (</span>
+<span id="computation-03-01-cb6-4"><a href="#computation-03-01-cb6-4" aria-hidden="true" tabindex="-1"></a>        results.sort_values(</span>
+<span id="computation-03-01-cb6-5"><a href="#computation-03-01-cb6-5" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;validation AUROC&quot;</span>,</span>
+<span id="computation-03-01-cb6-6"><a href="#computation-03-01-cb6-6" aria-hidden="true" tabindex="-1"></a>            ascending<span class="op">=</span><span class="va">False</span>,</span>
+<span id="computation-03-01-cb6-7"><a href="#computation-03-01-cb6-7" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="computation-03-01-cb6-8"><a href="#computation-03-01-cb6-8" aria-hidden="true" tabindex="-1"></a>        .head(<span class="dv">5</span>)[</span>
+<span id="computation-03-01-cb6-9"><a href="#computation-03-01-cb6-9" aria-hidden="true" tabindex="-1"></a>            [</span>
+<span id="computation-03-01-cb6-10"><a href="#computation-03-01-cb6-10" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;parameters text&quot;</span>,</span>
+<span id="computation-03-01-cb6-11"><a href="#computation-03-01-cb6-11" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;training AUROC&quot;</span>,</span>
+<span id="computation-03-01-cb6-12"><a href="#computation-03-01-cb6-12" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;validation AUROC&quot;</span>,</span>
+<span id="computation-03-01-cb6-13"><a href="#computation-03-01-cb6-13" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;validation Accuracy&quot;</span>,</span>
+<span id="computation-03-01-cb6-14"><a href="#computation-03-01-cb6-14" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;validation Precision&quot;</span>,</span>
+<span id="computation-03-01-cb6-15"><a href="#computation-03-01-cb6-15" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;validation Recall&quot;</span>,</span>
+<span id="computation-03-01-cb6-16"><a href="#computation-03-01-cb6-16" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;validation F1&quot;</span>,</span>
+<span id="computation-03-01-cb6-17"><a href="#computation-03-01-cb6-17" aria-hidden="true" tabindex="-1"></a>            ]</span>
+<span id="computation-03-01-cb6-18"><a href="#computation-03-01-cb6-18" aria-hidden="true" tabindex="-1"></a>        ]</span>
+<span id="computation-03-01-cb6-19"><a href="#computation-03-01-cb6-19" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb6-20"><a href="#computation-03-01-cb6-20" aria-hidden="true" tabindex="-1"></a>    display(top_candidates.<span class="bu">round</span>(<span class="dv">3</span>))</span>
+<span id="computation-03-01-cb6-21"><a href="#computation-03-01-cb6-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb6-22"><a href="#computation-03-01-cb6-22" aria-hidden="true" tabindex="-1"></a>classification_tuning_summary <span class="op">=</span> pd.DataFrame(</span>
+<span id="computation-03-01-cb6-23"><a href="#computation-03-01-cb6-23" aria-hidden="true" tabindex="-1"></a>    [</span>
+<span id="computation-03-01-cb6-24"><a href="#computation-03-01-cb6-24" aria-hidden="true" tabindex="-1"></a>        {</span>
+<span id="computation-03-01-cb6-25"><a href="#computation-03-01-cb6-25" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;model&quot;</span>: model_name,</span>
+<span id="computation-03-01-cb6-26"><a href="#computation-03-01-cb6-26" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;training AUROC&quot;</span>: selected[<span class="st">&quot;training AUROC&quot;</span>],</span>
+<span id="computation-03-01-cb6-27"><a href="#computation-03-01-cb6-27" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;validation AUROC&quot;</span>: selected[<span class="st">&quot;validation AUROC&quot;</span>],</span>
+<span id="computation-03-01-cb6-28"><a href="#computation-03-01-cb6-28" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;validation Accuracy&quot;</span>: selected[<span class="st">&quot;validation Accuracy&quot;</span>],</span>
+<span id="computation-03-01-cb6-29"><a href="#computation-03-01-cb6-29" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;validation Precision&quot;</span>: selected[<span class="st">&quot;validation Precision&quot;</span>],</span>
+<span id="computation-03-01-cb6-30"><a href="#computation-03-01-cb6-30" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;validation Recall&quot;</span>: selected[<span class="st">&quot;validation Recall&quot;</span>],</span>
+<span id="computation-03-01-cb6-31"><a href="#computation-03-01-cb6-31" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;validation F1&quot;</span>: selected[<span class="st">&quot;validation F1&quot;</span>],</span>
+<span id="computation-03-01-cb6-32"><a href="#computation-03-01-cb6-32" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="computation-03-01-cb6-33"><a href="#computation-03-01-cb6-33" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> model_name, selected <span class="kw">in</span> classification_selected_rows.items()</span>
+<span id="computation-03-01-cb6-34"><a href="#computation-03-01-cb6-34" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="computation-03-01-cb6-35"><a href="#computation-03-01-cb6-35" aria-hidden="true" tabindex="-1"></a>).set_index(<span class="st">&quot;model&quot;</span>)</span>
+<span id="computation-03-01-cb6-36"><a href="#computation-03-01-cb6-36" aria-hidden="true" tabindex="-1"></a>display(classification_tuning_summary.<span class="bu">round</span>(<span class="dv">3</span>))</span>
+<span id="computation-03-01-cb6-37"><a href="#computation-03-01-cb6-37" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> model_name, selected <span class="kw">in</span> classification_selected_rows.items():</span>
+<span id="computation-03-01-cb6-38"><a href="#computation-03-01-cb6-38" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>model_name<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>parameter_text(selected[<span class="st">&#39;parameters&#39;</span>])<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<div class="output stream stdout">
+<pre><code>Decision tree: top five candidates
+</code></pre>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>parameters text</th>
+      <th>training AUROC</th>
+      <th>validation AUROC</th>
+      <th>validation Accuracy</th>
+      <th>validation Precision</th>
+      <th>validation Recall</th>
+      <th>validation F1</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>34</th>
+      <td>max_depth=6, min_samples_leaf=20</td>
+      <td>0.988</td>
+      <td>0.985</td>
+      <td>0.939</td>
+      <td>0.929</td>
+      <td>0.907</td>
+      <td>0.918</td>
+    </tr>
+    <tr>
+      <th>40</th>
+      <td>max_depth=8, min_samples_leaf=20</td>
+      <td>0.988</td>
+      <td>0.985</td>
+      <td>0.939</td>
+      <td>0.929</td>
+      <td>0.907</td>
+      <td>0.918</td>
+    </tr>
+    <tr>
+      <th>46</th>
+      <td>max_depth=None, min_samples_leaf=20</td>
+      <td>0.988</td>
+      <td>0.985</td>
+      <td>0.939</td>
+      <td>0.929</td>
+      <td>0.907</td>
+      <td>0.918</td>
+    </tr>
+    <tr>
+      <th>28</th>
+      <td>max_depth=5, min_samples_leaf=20</td>
+      <td>0.988</td>
+      <td>0.985</td>
+      <td>0.939</td>
+      <td>0.929</td>
+      <td>0.907</td>
+      <td>0.918</td>
+    </tr>
+    <tr>
+      <th>17</th>
+      <td>max_depth=3, min_samples_leaf=30</td>
+      <td>0.977</td>
+      <td>0.978</td>
+      <td>0.947</td>
+      <td>0.911</td>
+      <td>0.953</td>
+      <td>0.932</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output stream stdout">
+<pre><code>Random forest: top five candidates
+</code></pre>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>parameters text</th>
+      <th>training AUROC</th>
+      <th>validation AUROC</th>
+      <th>validation Accuracy</th>
+      <th>validation Precision</th>
+      <th>validation Recall</th>
+      <th>validation F1</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>max_depth=6, max_features=&#39;sqrt&#39;, min_samples_...</td>
+      <td>1.000</td>
+      <td>0.995</td>
+      <td>0.956</td>
+      <td>0.975</td>
+      <td>0.907</td>
+      <td>0.940</td>
+    </tr>
+    <tr>
+      <th>12</th>
+      <td>max_depth=12, max_features=&#39;sqrt&#39;, min_samples...</td>
+      <td>1.000</td>
+      <td>0.995</td>
+      <td>0.956</td>
+      <td>0.975</td>
+      <td>0.907</td>
+      <td>0.940</td>
+    </tr>
+    <tr>
+      <th>24</th>
+      <td>max_depth=None, max_features=&#39;sqrt&#39;, min_sampl...</td>
+      <td>1.000</td>
+      <td>0.995</td>
+      <td>0.956</td>
+      <td>0.975</td>
+      <td>0.907</td>
+      <td>0.940</td>
+    </tr>
+    <tr>
+      <th>27</th>
+      <td>max_depth=None, max_features=&#39;sqrt&#39;, min_sampl...</td>
+      <td>0.999</td>
+      <td>0.994</td>
+      <td>0.956</td>
+      <td>0.975</td>
+      <td>0.907</td>
+      <td>0.940</td>
+    </tr>
+    <tr>
+      <th>9</th>
+      <td>max_depth=6, max_features=0.5, min_samples_lea...</td>
+      <td>0.999</td>
+      <td>0.994</td>
+      <td>0.965</td>
+      <td>0.976</td>
+      <td>0.930</td>
+      <td>0.952</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output stream stdout">
+<pre><code>GBDT: top five candidates
+</code></pre>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>parameters text</th>
+      <th>training AUROC</th>
+      <th>validation AUROC</th>
+      <th>validation Accuracy</th>
+      <th>validation Precision</th>
+      <th>validation Recall</th>
+      <th>validation F1</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>19</th>
+      <td>learning_rate=0.1, max_depth=1, min_samples_le...</td>
+      <td>1.0</td>
+      <td>1.0</td>
+      <td>0.982</td>
+      <td>1.0</td>
+      <td>0.953</td>
+      <td>0.976</td>
+    </tr>
+    <tr>
+      <th>23</th>
+      <td>learning_rate=0.1, max_depth=1, min_samples_le...</td>
+      <td>1.0</td>
+      <td>1.0</td>
+      <td>0.982</td>
+      <td>1.0</td>
+      <td>0.953</td>
+      <td>0.976</td>
+    </tr>
+    <tr>
+      <th>21</th>
+      <td>learning_rate=0.1, max_depth=1, min_samples_le...</td>
+      <td>1.0</td>
+      <td>1.0</td>
+      <td>0.982</td>
+      <td>1.0</td>
+      <td>0.953</td>
+      <td>0.976</td>
+    </tr>
+    <tr>
+      <th>29</th>
+      <td>learning_rate=0.1, max_depth=2, min_samples_le...</td>
+      <td>1.0</td>
+      <td>1.0</td>
+      <td>0.974</td>
+      <td>1.0</td>
+      <td>0.930</td>
+      <td>0.964</td>
+    </tr>
+    <tr>
+      <th>35</th>
+      <td>learning_rate=0.1, max_depth=3, min_samples_le...</td>
+      <td>1.0</td>
+      <td>1.0</td>
+      <td>0.974</td>
+      <td>1.0</td>
+      <td>0.930</td>
+      <td>0.964</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output stream stdout">
+<pre><code>XGBoost: top five candidates
+</code></pre>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>parameters text</th>
+      <th>training AUROC</th>
+      <th>validation AUROC</th>
+      <th>validation Accuracy</th>
+      <th>validation Precision</th>
+      <th>validation Recall</th>
+      <th>validation F1</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>26</th>
+      <td>learning_rate=0.1, max_depth=3, min_child_weig...</td>
+      <td>1.000</td>
+      <td>1.000</td>
+      <td>0.982</td>
+      <td>1.0</td>
+      <td>0.953</td>
+      <td>0.976</td>
+    </tr>
+    <tr>
+      <th>18</th>
+      <td>learning_rate=0.1, max_depth=2, min_child_weig...</td>
+      <td>1.000</td>
+      <td>1.000</td>
+      <td>0.982</td>
+      <td>1.0</td>
+      <td>0.953</td>
+      <td>0.976</td>
+    </tr>
+    <tr>
+      <th>16</th>
+      <td>learning_rate=0.1, max_depth=2, min_child_weig...</td>
+      <td>1.000</td>
+      <td>0.999</td>
+      <td>0.982</td>
+      <td>1.0</td>
+      <td>0.953</td>
+      <td>0.976</td>
+    </tr>
+    <tr>
+      <th>14</th>
+      <td>learning_rate=0.03, max_depth=3, min_child_wei...</td>
+      <td>0.997</td>
+      <td>0.999</td>
+      <td>0.982</td>
+      <td>1.0</td>
+      <td>0.953</td>
+      <td>0.976</td>
+    </tr>
+    <tr>
+      <th>30</th>
+      <td>learning_rate=0.1, max_depth=3, min_child_weig...</td>
+      <td>0.998</td>
+      <td>0.999</td>
+      <td>0.974</td>
+      <td>1.0</td>
+      <td>0.930</td>
+      <td>0.964</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>training AUROC</th>
+      <th>validation AUROC</th>
+      <th>validation Accuracy</th>
+      <th>validation Precision</th>
+      <th>validation Recall</th>
+      <th>validation F1</th>
+    </tr>
+    <tr>
+      <th>model</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Decision tree</th>
+      <td>0.988</td>
+      <td>0.985</td>
+      <td>0.939</td>
+      <td>0.929</td>
+      <td>0.907</td>
+      <td>0.918</td>
+    </tr>
+    <tr>
+      <th>Random forest</th>
+      <td>1.000</td>
+      <td>0.995</td>
+      <td>0.956</td>
+      <td>0.975</td>
+      <td>0.907</td>
+      <td>0.940</td>
+    </tr>
+    <tr>
+      <th>GBDT</th>
+      <td>1.000</td>
+      <td>1.000</td>
+      <td>0.982</td>
+      <td>1.000</td>
+      <td>0.953</td>
+      <td>0.976</td>
+    </tr>
+    <tr>
+      <th>XGBoost</th>
+      <td>1.000</td>
+      <td>1.000</td>
+      <td>0.982</td>
+      <td>1.000</td>
+      <td>0.953</td>
+      <td>0.976</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output stream stdout">
+<pre><code>Decision tree: max_depth=5, min_samples_leaf=20
+Random forest: max_depth=6, max_features=&#39;sqrt&#39;, min_samples_leaf=1, n_estimators=200
+GBDT: learning_rate=0.1, max_depth=1, min_samples_leaf=5, n_estimators=300
+XGBoost: learning_rate=0.1, max_depth=2, min_child_weight=1, n_estimators=300, reg_lambda=1.0
+</code></pre>
+</div>
+</div>
+<div id="computation-03-01-4a444e48a20f" class="cell markdown">
+<h5 id="computation-03-01-23-独立测试集性能">2.3 独立测试集性能</h5>
+<p>全部参数确定后，统一在独立测试集上计算
+Accuracy、Precision、Recall、F1 与 AUROC。分类阈值为 0.5，AUROC
+使用预测为恶性的概率。</p>
+</div>
+<div id="computation-03-01-b06f63735368" class="cell code" data-execution_count="7" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:29.978935Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:29.978879Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:30.052864Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:30.052492Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb12-1"><a href="#computation-03-01-cb12-1" aria-hidden="true" tabindex="-1"></a>classification_models <span class="op">=</span> classification_tuned_models</span>
+<span id="computation-03-01-cb12-2"><a href="#computation-03-01-cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb12-3"><a href="#computation-03-01-cb12-3" aria-hidden="true" tabindex="-1"></a>classification_rows <span class="op">=</span> []</span>
+<span id="computation-03-01-cb12-4"><a href="#computation-03-01-cb12-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> model_name, model <span class="kw">in</span> classification_models.items():</span>
+<span id="computation-03-01-cb12-5"><a href="#computation-03-01-cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> data_name, features, labels <span class="kw">in</span> [</span>
+<span id="computation-03-01-cb12-6"><a href="#computation-03-01-cb12-6" aria-hidden="true" tabindex="-1"></a>        (</span>
+<span id="computation-03-01-cb12-7"><a href="#computation-03-01-cb12-7" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;training&quot;</span>,</span>
+<span id="computation-03-01-cb12-8"><a href="#computation-03-01-cb12-8" aria-hidden="true" tabindex="-1"></a>            X_classification_train,</span>
+<span id="computation-03-01-cb12-9"><a href="#computation-03-01-cb12-9" aria-hidden="true" tabindex="-1"></a>            y_classification_train,</span>
+<span id="computation-03-01-cb12-10"><a href="#computation-03-01-cb12-10" aria-hidden="true" tabindex="-1"></a>        ),</span>
+<span id="computation-03-01-cb12-11"><a href="#computation-03-01-cb12-11" aria-hidden="true" tabindex="-1"></a>        (</span>
+<span id="computation-03-01-cb12-12"><a href="#computation-03-01-cb12-12" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;validation&quot;</span>,</span>
+<span id="computation-03-01-cb12-13"><a href="#computation-03-01-cb12-13" aria-hidden="true" tabindex="-1"></a>            X_classification_validation,</span>
+<span id="computation-03-01-cb12-14"><a href="#computation-03-01-cb12-14" aria-hidden="true" tabindex="-1"></a>            y_classification_validation,</span>
+<span id="computation-03-01-cb12-15"><a href="#computation-03-01-cb12-15" aria-hidden="true" tabindex="-1"></a>        ),</span>
+<span id="computation-03-01-cb12-16"><a href="#computation-03-01-cb12-16" aria-hidden="true" tabindex="-1"></a>        (<span class="st">&quot;test&quot;</span>, X_classification_test, y_classification_test),</span>
+<span id="computation-03-01-cb12-17"><a href="#computation-03-01-cb12-17" aria-hidden="true" tabindex="-1"></a>    ]:</span>
+<span id="computation-03-01-cb12-18"><a href="#computation-03-01-cb12-18" aria-hidden="true" tabindex="-1"></a>        classification_rows.append(</span>
+<span id="computation-03-01-cb12-19"><a href="#computation-03-01-cb12-19" aria-hidden="true" tabindex="-1"></a>            {</span>
+<span id="computation-03-01-cb12-20"><a href="#computation-03-01-cb12-20" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;model&quot;</span>: model_name,</span>
+<span id="computation-03-01-cb12-21"><a href="#computation-03-01-cb12-21" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;data&quot;</span>: data_name,</span>
+<span id="computation-03-01-cb12-22"><a href="#computation-03-01-cb12-22" aria-hidden="true" tabindex="-1"></a>                <span class="op">**</span>classification_metrics(model, features, labels),</span>
+<span id="computation-03-01-cb12-23"><a href="#computation-03-01-cb12-23" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="computation-03-01-cb12-24"><a href="#computation-03-01-cb12-24" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="computation-03-01-cb12-25"><a href="#computation-03-01-cb12-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb12-26"><a href="#computation-03-01-cb12-26" aria-hidden="true" tabindex="-1"></a>classification_comparison <span class="op">=</span> pd.DataFrame(classification_rows).set_index(</span>
+<span id="computation-03-01-cb12-27"><a href="#computation-03-01-cb12-27" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&quot;model&quot;</span>, <span class="st">&quot;data&quot;</span>]</span>
+<span id="computation-03-01-cb12-28"><a href="#computation-03-01-cb12-28" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb12-29"><a href="#computation-03-01-cb12-29" aria-hidden="true" tabindex="-1"></a>classification_test_comparison <span class="op">=</span> classification_comparison.xs(</span>
+<span id="computation-03-01-cb12-30"><a href="#computation-03-01-cb12-30" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;test&quot;</span>,</span>
+<span id="computation-03-01-cb12-31"><a href="#computation-03-01-cb12-31" aria-hidden="true" tabindex="-1"></a>    level<span class="op">=</span><span class="st">&quot;data&quot;</span>,</span>
+<span id="computation-03-01-cb12-32"><a href="#computation-03-01-cb12-32" aria-hidden="true" tabindex="-1"></a>).copy()</span>
+<span id="computation-03-01-cb12-33"><a href="#computation-03-01-cb12-33" aria-hidden="true" tabindex="-1"></a>classification_test_comparison[<span class="st">&quot;AUROC difference from tree&quot;</span>] <span class="op">=</span> (</span>
+<span id="computation-03-01-cb12-34"><a href="#computation-03-01-cb12-34" aria-hidden="true" tabindex="-1"></a>    classification_test_comparison[<span class="st">&quot;AUROC&quot;</span>]</span>
+<span id="computation-03-01-cb12-35"><a href="#computation-03-01-cb12-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">-</span> classification_test_comparison.loc[<span class="st">&quot;Decision tree&quot;</span>, <span class="st">&quot;AUROC&quot;</span>]</span>
+<span id="computation-03-01-cb12-36"><a href="#computation-03-01-cb12-36" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb12-37"><a href="#computation-03-01-cb12-37" aria-hidden="true" tabindex="-1"></a>display(classification_comparison.<span class="bu">round</span>(<span class="dv">3</span>))</span>
+<span id="computation-03-01-cb12-38"><a href="#computation-03-01-cb12-38" aria-hidden="true" tabindex="-1"></a>display(classification_test_comparison.<span class="bu">round</span>(<span class="dv">3</span>))</span></code></pre></div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th></th>
+      <th>Accuracy</th>
+      <th>Precision</th>
+      <th>Recall</th>
+      <th>F1</th>
+      <th>AUROC</th>
+    </tr>
+    <tr>
+      <th>model</th>
+      <th>data</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th rowspan="3" valign="top">Decision tree</th>
+      <th>training</th>
+      <td>0.947</td>
+      <td>0.936</td>
+      <td>0.921</td>
+      <td>0.929</td>
+      <td>0.988</td>
+    </tr>
+    <tr>
+      <th>validation</th>
+      <td>0.939</td>
+      <td>0.929</td>
+      <td>0.907</td>
+      <td>0.918</td>
+      <td>0.985</td>
+    </tr>
+    <tr>
+      <th>test</th>
+      <td>0.939</td>
+      <td>0.973</td>
+      <td>0.857</td>
+      <td>0.911</td>
+      <td>0.950</td>
+    </tr>
+    <tr>
+      <th rowspan="3" valign="top">Random forest</th>
+      <th>training</th>
+      <td>0.994</td>
+      <td>1.000</td>
+      <td>0.984</td>
+      <td>0.992</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <th>validation</th>
+      <td>0.956</td>
+      <td>0.975</td>
+      <td>0.907</td>
+      <td>0.940</td>
+      <td>0.995</td>
+    </tr>
+    <tr>
+      <th>test</th>
+      <td>0.974</td>
+      <td>1.000</td>
+      <td>0.929</td>
+      <td>0.963</td>
+      <td>0.995</td>
+    </tr>
+    <tr>
+      <th rowspan="3" valign="top">GBDT</th>
+      <th>training</th>
+      <td>1.000</td>
+      <td>1.000</td>
+      <td>1.000</td>
+      <td>1.000</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <th>validation</th>
+      <td>0.982</td>
+      <td>1.000</td>
+      <td>0.953</td>
+      <td>0.976</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <th>test</th>
+      <td>0.982</td>
+      <td>1.000</td>
+      <td>0.952</td>
+      <td>0.976</td>
+      <td>0.993</td>
+    </tr>
+    <tr>
+      <th rowspan="3" valign="top">XGBoost</th>
+      <th>training</th>
+      <td>1.000</td>
+      <td>1.000</td>
+      <td>1.000</td>
+      <td>1.000</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <th>validation</th>
+      <td>0.982</td>
+      <td>1.000</td>
+      <td>0.953</td>
+      <td>0.976</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <th>test</th>
+      <td>0.974</td>
+      <td>1.000</td>
+      <td>0.929</td>
+      <td>0.963</td>
+      <td>0.990</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Accuracy</th>
+      <th>Precision</th>
+      <th>Recall</th>
+      <th>F1</th>
+      <th>AUROC</th>
+      <th>AUROC difference from tree</th>
+    </tr>
+    <tr>
+      <th>model</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Decision tree</th>
+      <td>0.939</td>
+      <td>0.973</td>
+      <td>0.857</td>
+      <td>0.911</td>
+      <td>0.950</td>
+      <td>0.000</td>
+    </tr>
+    <tr>
+      <th>Random forest</th>
+      <td>0.974</td>
+      <td>1.000</td>
+      <td>0.929</td>
+      <td>0.963</td>
+      <td>0.995</td>
+      <td>0.045</td>
+    </tr>
+    <tr>
+      <th>GBDT</th>
+      <td>0.982</td>
+      <td>1.000</td>
+      <td>0.952</td>
+      <td>0.976</td>
+      <td>0.993</td>
+      <td>0.043</td>
+    </tr>
+    <tr>
+      <th>XGBoost</th>
+      <td>0.974</td>
+      <td>1.000</td>
+      <td>0.929</td>
+      <td>0.963</td>
+      <td>0.990</td>
+      <td>0.041</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="computation-03-01-14b08b748f18" class="cell code" data-execution_count="8" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:30.053943Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:30.053874Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:30.208006Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:30.207600Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb13-1"><a href="#computation-03-01-cb13-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">10.2</span>, <span class="fl">8.4</span>), constrained_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-03-01-cb13-2"><a href="#computation-03-01-cb13-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (model_name, model) <span class="kw">in</span> <span class="bu">zip</span>(axes.flat, classification_models.items()):</span>
+<span id="computation-03-01-cb13-3"><a href="#computation-03-01-cb13-3" aria-hidden="true" tabindex="-1"></a>    ConfusionMatrixDisplay.from_predictions(</span>
+<span id="computation-03-01-cb13-4"><a href="#computation-03-01-cb13-4" aria-hidden="true" tabindex="-1"></a>        y_classification_test,</span>
+<span id="computation-03-01-cb13-5"><a href="#computation-03-01-cb13-5" aria-hidden="true" tabindex="-1"></a>        model.predict(X_classification_test),</span>
+<span id="computation-03-01-cb13-6"><a href="#computation-03-01-cb13-6" aria-hidden="true" tabindex="-1"></a>        display_labels<span class="op">=</span>[<span class="st">&quot;Benign&quot;</span>, <span class="st">&quot;Malignant&quot;</span>],</span>
+<span id="computation-03-01-cb13-7"><a href="#computation-03-01-cb13-7" aria-hidden="true" tabindex="-1"></a>        colorbar<span class="op">=</span><span class="va">False</span>,</span>
+<span id="computation-03-01-cb13-8"><a href="#computation-03-01-cb13-8" aria-hidden="true" tabindex="-1"></a>        cmap<span class="op">=</span><span class="st">&quot;Blues&quot;</span>,</span>
+<span id="computation-03-01-cb13-9"><a href="#computation-03-01-cb13-9" aria-hidden="true" tabindex="-1"></a>        ax<span class="op">=</span>ax,</span>
+<span id="computation-03-01-cb13-10"><a href="#computation-03-01-cb13-10" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb13-11"><a href="#computation-03-01-cb13-11" aria-hidden="true" tabindex="-1"></a>    ax.set_title(model_name)</span>
+<span id="computation-03-01-cb13-12"><a href="#computation-03-01-cb13-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="computation-03-01-cb13-13"><a href="#computation-03-01-cb13-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb13-14"><a href="#computation-03-01-cb13-14" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.5</span>, <span class="fl">5.4</span>), constrained_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-03-01-cb13-15"><a href="#computation-03-01-cb13-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> model_name, model <span class="kw">in</span> classification_models.items():</span>
+<span id="computation-03-01-cb13-16"><a href="#computation-03-01-cb13-16" aria-hidden="true" tabindex="-1"></a>    RocCurveDisplay.from_predictions(</span>
+<span id="computation-03-01-cb13-17"><a href="#computation-03-01-cb13-17" aria-hidden="true" tabindex="-1"></a>        y_classification_test,</span>
+<span id="computation-03-01-cb13-18"><a href="#computation-03-01-cb13-18" aria-hidden="true" tabindex="-1"></a>        model.predict_proba(X_classification_test)[:, <span class="dv">1</span>],</span>
+<span id="computation-03-01-cb13-19"><a href="#computation-03-01-cb13-19" aria-hidden="true" tabindex="-1"></a>        name<span class="op">=</span>model_name,</span>
+<span id="computation-03-01-cb13-20"><a href="#computation-03-01-cb13-20" aria-hidden="true" tabindex="-1"></a>        curve_kwargs<span class="op">=</span>{<span class="st">&quot;color&quot;</span>: MODEL_COLORS[model_name]},</span>
+<span id="computation-03-01-cb13-21"><a href="#computation-03-01-cb13-21" aria-hidden="true" tabindex="-1"></a>        ax<span class="op">=</span>ax,</span>
+<span id="computation-03-01-cb13-22"><a href="#computation-03-01-cb13-22" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb13-23"><a href="#computation-03-01-cb13-23" aria-hidden="true" tabindex="-1"></a>ax.plot(</span>
+<span id="computation-03-01-cb13-24"><a href="#computation-03-01-cb13-24" aria-hidden="true" tabindex="-1"></a>    [<span class="dv">0</span>, <span class="dv">1</span>],</span>
+<span id="computation-03-01-cb13-25"><a href="#computation-03-01-cb13-25" aria-hidden="true" tabindex="-1"></a>    [<span class="dv">0</span>, <span class="dv">1</span>],</span>
+<span id="computation-03-01-cb13-26"><a href="#computation-03-01-cb13-26" aria-hidden="true" tabindex="-1"></a>    linestyle<span class="op">=</span><span class="st">&quot;--&quot;</span>,</span>
+<span id="computation-03-01-cb13-27"><a href="#computation-03-01-cb13-27" aria-hidden="true" tabindex="-1"></a>    color<span class="op">=</span><span class="st">&quot;#6B7280&quot;</span>,</span>
+<span id="computation-03-01-cb13-28"><a href="#computation-03-01-cb13-28" aria-hidden="true" tabindex="-1"></a>    linewidth<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="computation-03-01-cb13-29"><a href="#computation-03-01-cb13-29" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb13-30"><a href="#computation-03-01-cb13-30" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">&quot;ROC curves on the classification test set&quot;</span>)</span>
+<span id="computation-03-01-cb13-31"><a href="#computation-03-01-cb13-31" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<div class="output display_data">
+<p><img role="img" loading="lazy" src="../computation-images/f8152f2068c55aae508067843c6f0489fb863e220136717dd3b4cc726efdedba.svg" alt="实验 03「决策树与集成树模型的性能比较」结果 1（图 1）" width="734" height="605" loading="eager" decoding="async"></p>
+</div>
+<div class="output display_data">
+<p><img role="img" loading="lazy" src="../computation-images/1c147497ec27b1df1234be7671f3e0514be2d25af5b5ccfdeade165eccfbf66e.svg" alt="实验 03「决策树与集成树模型的性能比较」结果 1（图 2）" width="540" height="389" loading="eager" decoding="async"></p>
+</div>
+</div>
+<div id="computation-03-01-a7cf9a506ad9" class="cell markdown">
+<h4 id="computation-03-01-3-糖尿病回归">3. 糖尿病回归</h4>
+<h5 id="computation-03-01-31-数据划分">3.1 数据划分</h5>
+<p>使用两次随机划分得到 60% 的训练集、20% 的验证集和 20%
+的测试集。所有候选模型只在训练集上拟合，验证集用于选参。</p>
+</div>
+<div id="computation-03-01-7323cb7ad7c0" class="cell code" data-execution_count="9" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:30.209037Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:30.208962Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:30.215663Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:30.215264Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb14-1"><a href="#computation-03-01-cb14-1" aria-hidden="true" tabindex="-1"></a>diabetes <span class="op">=</span> load_diabetes(as_frame<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-03-01-cb14-2"><a href="#computation-03-01-cb14-2" aria-hidden="true" tabindex="-1"></a>X_regression <span class="op">=</span> diabetes.data</span>
+<span id="computation-03-01-cb14-3"><a href="#computation-03-01-cb14-3" aria-hidden="true" tabindex="-1"></a>y_regression <span class="op">=</span> diabetes.target.rename(<span class="st">&quot;disease progression&quot;</span>)</span>
+<span id="computation-03-01-cb14-4"><a href="#computation-03-01-cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb14-5"><a href="#computation-03-01-cb14-5" aria-hidden="true" tabindex="-1"></a>X_train, X_remaining, y_train, y_remaining <span class="op">=</span> train_test_split(</span>
+<span id="computation-03-01-cb14-6"><a href="#computation-03-01-cb14-6" aria-hidden="true" tabindex="-1"></a>    X_regression,</span>
+<span id="computation-03-01-cb14-7"><a href="#computation-03-01-cb14-7" aria-hidden="true" tabindex="-1"></a>    y_regression,</span>
+<span id="computation-03-01-cb14-8"><a href="#computation-03-01-cb14-8" aria-hidden="true" tabindex="-1"></a>    test_size<span class="op">=</span><span class="fl">0.40</span>,</span>
+<span id="computation-03-01-cb14-9"><a href="#computation-03-01-cb14-9" aria-hidden="true" tabindex="-1"></a>    random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb14-10"><a href="#computation-03-01-cb14-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb14-11"><a href="#computation-03-01-cb14-11" aria-hidden="true" tabindex="-1"></a>X_validation, X_regression_test, y_validation, y_regression_test <span class="op">=</span> (</span>
+<span id="computation-03-01-cb14-12"><a href="#computation-03-01-cb14-12" aria-hidden="true" tabindex="-1"></a>    train_test_split(</span>
+<span id="computation-03-01-cb14-13"><a href="#computation-03-01-cb14-13" aria-hidden="true" tabindex="-1"></a>        X_remaining,</span>
+<span id="computation-03-01-cb14-14"><a href="#computation-03-01-cb14-14" aria-hidden="true" tabindex="-1"></a>        y_remaining,</span>
+<span id="computation-03-01-cb14-15"><a href="#computation-03-01-cb14-15" aria-hidden="true" tabindex="-1"></a>        test_size<span class="op">=</span><span class="fl">0.50</span>,</span>
+<span id="computation-03-01-cb14-16"><a href="#computation-03-01-cb14-16" aria-hidden="true" tabindex="-1"></a>        random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb14-17"><a href="#computation-03-01-cb14-17" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb14-18"><a href="#computation-03-01-cb14-18" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb14-19"><a href="#computation-03-01-cb14-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb14-20"><a href="#computation-03-01-cb14-20" aria-hidden="true" tabindex="-1"></a>regression_split <span class="op">=</span> pd.DataFrame(</span>
+<span id="computation-03-01-cb14-21"><a href="#computation-03-01-cb14-21" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="computation-03-01-cb14-22"><a href="#computation-03-01-cb14-22" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;samples&quot;</span>: [</span>
+<span id="computation-03-01-cb14-23"><a href="#computation-03-01-cb14-23" aria-hidden="true" tabindex="-1"></a>            <span class="bu">len</span>(X_train),</span>
+<span id="computation-03-01-cb14-24"><a href="#computation-03-01-cb14-24" aria-hidden="true" tabindex="-1"></a>            <span class="bu">len</span>(X_validation),</span>
+<span id="computation-03-01-cb14-25"><a href="#computation-03-01-cb14-25" aria-hidden="true" tabindex="-1"></a>            <span class="bu">len</span>(X_regression_test),</span>
+<span id="computation-03-01-cb14-26"><a href="#computation-03-01-cb14-26" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="computation-03-01-cb14-27"><a href="#computation-03-01-cb14-27" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;proportion&quot;</span>: [</span>
+<span id="computation-03-01-cb14-28"><a href="#computation-03-01-cb14-28" aria-hidden="true" tabindex="-1"></a>            <span class="bu">len</span>(X_train) <span class="op">/</span> <span class="bu">len</span>(X_regression),</span>
+<span id="computation-03-01-cb14-29"><a href="#computation-03-01-cb14-29" aria-hidden="true" tabindex="-1"></a>            <span class="bu">len</span>(X_validation) <span class="op">/</span> <span class="bu">len</span>(X_regression),</span>
+<span id="computation-03-01-cb14-30"><a href="#computation-03-01-cb14-30" aria-hidden="true" tabindex="-1"></a>            <span class="bu">len</span>(X_regression_test) <span class="op">/</span> <span class="bu">len</span>(X_regression),</span>
+<span id="computation-03-01-cb14-31"><a href="#computation-03-01-cb14-31" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="computation-03-01-cb14-32"><a href="#computation-03-01-cb14-32" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;purpose&quot;</span>: [</span>
+<span id="computation-03-01-cb14-33"><a href="#computation-03-01-cb14-33" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;fit candidate models&quot;</span>,</span>
+<span id="computation-03-01-cb14-34"><a href="#computation-03-01-cb14-34" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;select hyperparameters&quot;</span>,</span>
+<span id="computation-03-01-cb14-35"><a href="#computation-03-01-cb14-35" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;final evaluation&quot;</span>,</span>
+<span id="computation-03-01-cb14-36"><a href="#computation-03-01-cb14-36" aria-hidden="true" tabindex="-1"></a>        ],</span>
+<span id="computation-03-01-cb14-37"><a href="#computation-03-01-cb14-37" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="computation-03-01-cb14-38"><a href="#computation-03-01-cb14-38" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span>[<span class="st">&quot;training&quot;</span>, <span class="st">&quot;validation&quot;</span>, <span class="st">&quot;test&quot;</span>],</span>
+<span id="computation-03-01-cb14-39"><a href="#computation-03-01-cb14-39" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="computation-03-01-cb14-40"><a href="#computation-03-01-cb14-40" aria-hidden="true" tabindex="-1"></a>display(regression_split.<span class="bu">round</span>({<span class="st">&quot;proportion&quot;</span>: <span class="dv">3</span>}))</span></code></pre></div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>samples</th>
+      <th>proportion</th>
+      <th>purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>training</th>
+      <td>265</td>
+      <td>0.600</td>
+      <td>fit candidate models</td>
+    </tr>
+    <tr>
+      <th>validation</th>
+      <td>88</td>
+      <td>0.199</td>
+      <td>select hyperparameters</td>
+    </tr>
+    <tr>
+      <th>test</th>
+      <td>89</td>
+      <td>0.201</td>
+      <td>final evaluation</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="computation-03-01-c5e07ca35ae2" class="cell code" data-execution_count="10" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:30.216715Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:30.216637Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:30.218235Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:30.217971Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb15-1"><a href="#computation-03-01-cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> regression_metrics(response, prediction):</span>
+<span id="computation-03-01-cb15-2"><a href="#computation-03-01-cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="computation-03-01-cb15-3"><a href="#computation-03-01-cb15-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;MAE&quot;</span>: mean_absolute_error(response, prediction),</span>
+<span id="computation-03-01-cb15-4"><a href="#computation-03-01-cb15-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;RMSE&quot;</span>: np.sqrt(mean_squared_error(response, prediction)),</span>
+<span id="computation-03-01-cb15-5"><a href="#computation-03-01-cb15-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;R2&quot;</span>: r2_score(response, prediction),</span>
+<span id="computation-03-01-cb15-6"><a href="#computation-03-01-cb15-6" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div>
+</div>
+<div id="computation-03-01-ff19b6d69000" class="cell markdown">
+<h5 id="computation-03-01-32-四种模型调参">3.2 四种模型调参</h5>
+<p>每组参数都只在训练集上拟合，然后在同一个验证集上计算 MAE、RMSE 与
+<span class="math inline"><em>R</em><sup>2</sup></span>。选择验证 RMSE
+最小的候选。</p>
+</div>
+<div id="computation-03-01-c0f629cb4c62" class="cell code" data-execution_count="11" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:30.219129Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:30.219067Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:38.026550Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:38.026058Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb16"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb16-1"><a href="#computation-03-01-cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tune_regressor(estimator, parameter_grid):</span>
+<span id="computation-03-01-cb16-2"><a href="#computation-03-01-cb16-2" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> []</span>
+<span id="computation-03-01-cb16-3"><a href="#computation-03-01-cb16-3" aria-hidden="true" tabindex="-1"></a>    fitted_candidates <span class="op">=</span> {}</span>
+<span id="computation-03-01-cb16-4"><a href="#computation-03-01-cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> candidate_id, parameters <span class="kw">in</span> <span class="bu">enumerate</span>(ParameterGrid(parameter_grid), start<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="computation-03-01-cb16-5"><a href="#computation-03-01-cb16-5" aria-hidden="true" tabindex="-1"></a>        candidate <span class="op">=</span> clone(estimator).set_params(<span class="op">**</span>parameters)</span>
+<span id="computation-03-01-cb16-6"><a href="#computation-03-01-cb16-6" aria-hidden="true" tabindex="-1"></a>        candidate.fit(X_train, y_train)</span>
+<span id="computation-03-01-cb16-7"><a href="#computation-03-01-cb16-7" aria-hidden="true" tabindex="-1"></a>        prediction <span class="op">=</span> candidate.predict(X_validation)</span>
+<span id="computation-03-01-cb16-8"><a href="#computation-03-01-cb16-8" aria-hidden="true" tabindex="-1"></a>        rows.append(</span>
+<span id="computation-03-01-cb16-9"><a href="#computation-03-01-cb16-9" aria-hidden="true" tabindex="-1"></a>            {</span>
+<span id="computation-03-01-cb16-10"><a href="#computation-03-01-cb16-10" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;candidate&quot;</span>: candidate_id,</span>
+<span id="computation-03-01-cb16-11"><a href="#computation-03-01-cb16-11" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;parameters&quot;</span>: parameters,</span>
+<span id="computation-03-01-cb16-12"><a href="#computation-03-01-cb16-12" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;parameters text&quot;</span>: parameter_text(parameters),</span>
+<span id="computation-03-01-cb16-13"><a href="#computation-03-01-cb16-13" aria-hidden="true" tabindex="-1"></a>                <span class="op">**</span>regression_metrics(y_validation, prediction),</span>
+<span id="computation-03-01-cb16-14"><a href="#computation-03-01-cb16-14" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="computation-03-01-cb16-15"><a href="#computation-03-01-cb16-15" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="computation-03-01-cb16-16"><a href="#computation-03-01-cb16-16" aria-hidden="true" tabindex="-1"></a>        fitted_candidates[candidate_id] <span class="op">=</span> candidate</span>
+<span id="computation-03-01-cb16-17"><a href="#computation-03-01-cb16-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb16-18"><a href="#computation-03-01-cb16-18" aria-hidden="true" tabindex="-1"></a>    results <span class="op">=</span> pd.DataFrame(rows)</span>
+<span id="computation-03-01-cb16-19"><a href="#computation-03-01-cb16-19" aria-hidden="true" tabindex="-1"></a>    selected <span class="op">=</span> results.loc[results[<span class="st">&quot;RMSE&quot;</span>].idxmin()]</span>
+<span id="computation-03-01-cb16-20"><a href="#computation-03-01-cb16-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> fitted_candidates[<span class="bu">int</span>(selected[<span class="st">&quot;candidate&quot;</span>])], selected, results</span>
+<span id="computation-03-01-cb16-21"><a href="#computation-03-01-cb16-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb16-22"><a href="#computation-03-01-cb16-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb16-23"><a href="#computation-03-01-cb16-23" aria-hidden="true" tabindex="-1"></a>regression_estimators <span class="op">=</span> {</span>
+<span id="computation-03-01-cb16-24"><a href="#computation-03-01-cb16-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Decision tree&quot;</span>: DecisionTreeRegressor(</span>
+<span id="computation-03-01-cb16-25"><a href="#computation-03-01-cb16-25" aria-hidden="true" tabindex="-1"></a>        random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb16-26"><a href="#computation-03-01-cb16-26" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="computation-03-01-cb16-27"><a href="#computation-03-01-cb16-27" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Random forest&quot;</span>: RandomForestRegressor(</span>
+<span id="computation-03-01-cb16-28"><a href="#computation-03-01-cb16-28" aria-hidden="true" tabindex="-1"></a>        random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb16-29"><a href="#computation-03-01-cb16-29" aria-hidden="true" tabindex="-1"></a>        n_jobs<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="computation-03-01-cb16-30"><a href="#computation-03-01-cb16-30" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="computation-03-01-cb16-31"><a href="#computation-03-01-cb16-31" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;GBDT&quot;</span>: GradientBoostingRegressor(</span>
+<span id="computation-03-01-cb16-32"><a href="#computation-03-01-cb16-32" aria-hidden="true" tabindex="-1"></a>        random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb16-33"><a href="#computation-03-01-cb16-33" aria-hidden="true" tabindex="-1"></a>        subsample<span class="op">=</span><span class="fl">0.8</span>,</span>
+<span id="computation-03-01-cb16-34"><a href="#computation-03-01-cb16-34" aria-hidden="true" tabindex="-1"></a>        loss<span class="op">=</span><span class="st">&quot;squared_error&quot;</span>,</span>
+<span id="computation-03-01-cb16-35"><a href="#computation-03-01-cb16-35" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="computation-03-01-cb16-36"><a href="#computation-03-01-cb16-36" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;XGBoost&quot;</span>: XGBRegressor(</span>
+<span id="computation-03-01-cb16-37"><a href="#computation-03-01-cb16-37" aria-hidden="true" tabindex="-1"></a>        objective<span class="op">=</span><span class="st">&quot;reg:squarederror&quot;</span>,</span>
+<span id="computation-03-01-cb16-38"><a href="#computation-03-01-cb16-38" aria-hidden="true" tabindex="-1"></a>        eval_metric<span class="op">=</span><span class="st">&quot;rmse&quot;</span>,</span>
+<span id="computation-03-01-cb16-39"><a href="#computation-03-01-cb16-39" aria-hidden="true" tabindex="-1"></a>        tree_method<span class="op">=</span><span class="st">&quot;hist&quot;</span>,</span>
+<span id="computation-03-01-cb16-40"><a href="#computation-03-01-cb16-40" aria-hidden="true" tabindex="-1"></a>        subsample<span class="op">=</span><span class="fl">0.8</span>,</span>
+<span id="computation-03-01-cb16-41"><a href="#computation-03-01-cb16-41" aria-hidden="true" tabindex="-1"></a>        colsample_bytree<span class="op">=</span><span class="fl">0.8</span>,</span>
+<span id="computation-03-01-cb16-42"><a href="#computation-03-01-cb16-42" aria-hidden="true" tabindex="-1"></a>        random_state<span class="op">=</span>RANDOM_STATE,</span>
+<span id="computation-03-01-cb16-43"><a href="#computation-03-01-cb16-43" aria-hidden="true" tabindex="-1"></a>        n_jobs<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="computation-03-01-cb16-44"><a href="#computation-03-01-cb16-44" aria-hidden="true" tabindex="-1"></a>        verbosity<span class="op">=</span><span class="dv">0</span>,</span>
+<span id="computation-03-01-cb16-45"><a href="#computation-03-01-cb16-45" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="computation-03-01-cb16-46"><a href="#computation-03-01-cb16-46" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="computation-03-01-cb16-47"><a href="#computation-03-01-cb16-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb16-48"><a href="#computation-03-01-cb16-48" aria-hidden="true" tabindex="-1"></a>regression_tuned_models <span class="op">=</span> {}</span>
+<span id="computation-03-01-cb16-49"><a href="#computation-03-01-cb16-49" aria-hidden="true" tabindex="-1"></a>regression_selected_rows <span class="op">=</span> {}</span>
+<span id="computation-03-01-cb16-50"><a href="#computation-03-01-cb16-50" aria-hidden="true" tabindex="-1"></a>regression_search_results <span class="op">=</span> {}</span>
+<span id="computation-03-01-cb16-51"><a href="#computation-03-01-cb16-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb16-52"><a href="#computation-03-01-cb16-52" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> model_name, estimator <span class="kw">in</span> regression_estimators.items():</span>
+<span id="computation-03-01-cb16-53"><a href="#computation-03-01-cb16-53" aria-hidden="true" tabindex="-1"></a>    fitted_model, selected, results <span class="op">=</span> tune_regressor(</span>
+<span id="computation-03-01-cb16-54"><a href="#computation-03-01-cb16-54" aria-hidden="true" tabindex="-1"></a>        estimator,</span>
+<span id="computation-03-01-cb16-55"><a href="#computation-03-01-cb16-55" aria-hidden="true" tabindex="-1"></a>        regression_parameter_grids[model_name],</span>
+<span id="computation-03-01-cb16-56"><a href="#computation-03-01-cb16-56" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb16-57"><a href="#computation-03-01-cb16-57" aria-hidden="true" tabindex="-1"></a>    regression_tuned_models[model_name] <span class="op">=</span> fitted_model</span>
+<span id="computation-03-01-cb16-58"><a href="#computation-03-01-cb16-58" aria-hidden="true" tabindex="-1"></a>    regression_selected_rows[model_name] <span class="op">=</span> selected</span>
+<span id="computation-03-01-cb16-59"><a href="#computation-03-01-cb16-59" aria-hidden="true" tabindex="-1"></a>    regression_search_results[model_name] <span class="op">=</span> results</span></code></pre></div>
+</div>
+<div id="computation-03-01-5f7e76c9c446" class="cell code" data-execution_count="12" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:38.027754Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:38.027687Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:38.038494Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:38.038108Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb17"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb17-1"><a href="#computation-03-01-cb17-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> model_name, results <span class="kw">in</span> regression_search_results.items():</span>
+<span id="computation-03-01-cb17-2"><a href="#computation-03-01-cb17-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>model_name<span class="sc">}</span><span class="ss">: top five candidates&quot;</span>)</span>
+<span id="computation-03-01-cb17-3"><a href="#computation-03-01-cb17-3" aria-hidden="true" tabindex="-1"></a>    top_candidates <span class="op">=</span> (</span>
+<span id="computation-03-01-cb17-4"><a href="#computation-03-01-cb17-4" aria-hidden="true" tabindex="-1"></a>        results.sort_values(</span>
+<span id="computation-03-01-cb17-5"><a href="#computation-03-01-cb17-5" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;RMSE&quot;</span>,</span>
+<span id="computation-03-01-cb17-6"><a href="#computation-03-01-cb17-6" aria-hidden="true" tabindex="-1"></a>            ascending<span class="op">=</span><span class="va">True</span>,</span>
+<span id="computation-03-01-cb17-7"><a href="#computation-03-01-cb17-7" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="computation-03-01-cb17-8"><a href="#computation-03-01-cb17-8" aria-hidden="true" tabindex="-1"></a>        .head(<span class="dv">5</span>)[[<span class="st">&quot;parameters text&quot;</span>, <span class="st">&quot;MAE&quot;</span>, <span class="st">&quot;RMSE&quot;</span>, <span class="st">&quot;R2&quot;</span>]]</span>
+<span id="computation-03-01-cb17-9"><a href="#computation-03-01-cb17-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb17-10"><a href="#computation-03-01-cb17-10" aria-hidden="true" tabindex="-1"></a>    display(top_candidates.<span class="bu">round</span>(<span class="dv">3</span>))</span>
+<span id="computation-03-01-cb17-11"><a href="#computation-03-01-cb17-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb17-12"><a href="#computation-03-01-cb17-12" aria-hidden="true" tabindex="-1"></a>regression_tuning_summary <span class="op">=</span> pd.DataFrame(</span>
+<span id="computation-03-01-cb17-13"><a href="#computation-03-01-cb17-13" aria-hidden="true" tabindex="-1"></a>    [</span>
+<span id="computation-03-01-cb17-14"><a href="#computation-03-01-cb17-14" aria-hidden="true" tabindex="-1"></a>        {</span>
+<span id="computation-03-01-cb17-15"><a href="#computation-03-01-cb17-15" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;model&quot;</span>: model_name,</span>
+<span id="computation-03-01-cb17-16"><a href="#computation-03-01-cb17-16" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;validation MAE&quot;</span>: selected[<span class="st">&quot;MAE&quot;</span>],</span>
+<span id="computation-03-01-cb17-17"><a href="#computation-03-01-cb17-17" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;validation RMSE&quot;</span>: selected[<span class="st">&quot;RMSE&quot;</span>],</span>
+<span id="computation-03-01-cb17-18"><a href="#computation-03-01-cb17-18" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;validation R2&quot;</span>: selected[<span class="st">&quot;R2&quot;</span>],</span>
+<span id="computation-03-01-cb17-19"><a href="#computation-03-01-cb17-19" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;selected parameters&quot;</span>: parameter_text(selected[<span class="st">&quot;parameters&quot;</span>]),</span>
+<span id="computation-03-01-cb17-20"><a href="#computation-03-01-cb17-20" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="computation-03-01-cb17-21"><a href="#computation-03-01-cb17-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> model_name, selected <span class="kw">in</span> regression_selected_rows.items()</span>
+<span id="computation-03-01-cb17-22"><a href="#computation-03-01-cb17-22" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="computation-03-01-cb17-23"><a href="#computation-03-01-cb17-23" aria-hidden="true" tabindex="-1"></a>).set_index(<span class="st">&quot;model&quot;</span>)</span>
+<span id="computation-03-01-cb17-24"><a href="#computation-03-01-cb17-24" aria-hidden="true" tabindex="-1"></a>display(regression_tuning_summary.<span class="bu">round</span>(<span class="dv">3</span>))</span>
+<span id="computation-03-01-cb17-25"><a href="#computation-03-01-cb17-25" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> model_name, selected <span class="kw">in</span> regression_selected_rows.items():</span>
+<span id="computation-03-01-cb17-26"><a href="#computation-03-01-cb17-26" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>model_name<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>parameter_text(selected[<span class="st">&#39;parameters&#39;</span>])<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<div class="output stream stdout">
+<pre><code>Decision tree: top five candidates
+</code></pre>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>parameters text</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>17</th>
+      <td>max_depth=3, min_samples_leaf=30</td>
+      <td>41.586</td>
+      <td>53.218</td>
+      <td>0.509</td>
+    </tr>
+    <tr>
+      <th>23</th>
+      <td>max_depth=4, min_samples_leaf=30</td>
+      <td>41.990</td>
+      <td>53.934</td>
+      <td>0.495</td>
+    </tr>
+    <tr>
+      <th>41</th>
+      <td>max_depth=8, min_samples_leaf=30</td>
+      <td>41.990</td>
+      <td>53.934</td>
+      <td>0.495</td>
+    </tr>
+    <tr>
+      <th>35</th>
+      <td>max_depth=6, min_samples_leaf=30</td>
+      <td>41.990</td>
+      <td>53.934</td>
+      <td>0.495</td>
+    </tr>
+    <tr>
+      <th>29</th>
+      <td>max_depth=5, min_samples_leaf=30</td>
+      <td>41.990</td>
+      <td>53.934</td>
+      <td>0.495</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output stream stdout">
+<pre><code>Random forest: top five candidates
+</code></pre>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>parameters text</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>2</th>
+      <td>max_depth=6, max_features=0.5, min_samples_lea...</td>
+      <td>41.677</td>
+      <td>51.664</td>
+      <td>0.537</td>
+    </tr>
+    <tr>
+      <th>14</th>
+      <td>max_depth=12, max_features=0.5, min_samples_le...</td>
+      <td>41.802</td>
+      <td>51.882</td>
+      <td>0.533</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>max_depth=6, max_features=0.5, min_samples_lea...</td>
+      <td>41.752</td>
+      <td>51.922</td>
+      <td>0.532</td>
+    </tr>
+    <tr>
+      <th>26</th>
+      <td>max_depth=None, max_features=0.5, min_samples_...</td>
+      <td>41.828</td>
+      <td>51.940</td>
+      <td>0.532</td>
+    </tr>
+    <tr>
+      <th>15</th>
+      <td>max_depth=12, max_features=0.5, min_samples_le...</td>
+      <td>41.986</td>
+      <td>52.033</td>
+      <td>0.530</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output stream stdout">
+<pre><code>GBDT: top five candidates
+</code></pre>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>parameters text</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>22</th>
+      <td>learning_rate=0.1, max_depth=1, min_samples_le...</td>
+      <td>39.344</td>
+      <td>50.285</td>
+      <td>0.561</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>learning_rate=0.03, max_depth=1, min_samples_l...</td>
+      <td>39.512</td>
+      <td>50.519</td>
+      <td>0.557</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>learning_rate=0.03, max_depth=1, min_samples_l...</td>
+      <td>39.548</td>
+      <td>50.526</td>
+      <td>0.557</td>
+    </tr>
+    <tr>
+      <th>18</th>
+      <td>learning_rate=0.1, max_depth=1, min_samples_le...</td>
+      <td>39.948</td>
+      <td>50.548</td>
+      <td>0.557</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>learning_rate=0.03, max_depth=1, min_samples_l...</td>
+      <td>39.549</td>
+      <td>50.555</td>
+      <td>0.557</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output stream stdout">
+<pre><code>XGBoost: top five candidates
+</code></pre>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>parameters text</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>20</th>
+      <td>learning_rate=0.1, max_depth=2, min_child_weig...</td>
+      <td>40.526</td>
+      <td>50.519</td>
+      <td>0.557</td>
+    </tr>
+    <tr>
+      <th>21</th>
+      <td>learning_rate=0.1, max_depth=2, min_child_weig...</td>
+      <td>40.325</td>
+      <td>50.526</td>
+      <td>0.557</td>
+    </tr>
+    <tr>
+      <th>17</th>
+      <td>learning_rate=0.1, max_depth=2, min_child_weig...</td>
+      <td>40.092</td>
+      <td>50.616</td>
+      <td>0.556</td>
+    </tr>
+    <tr>
+      <th>7</th>
+      <td>learning_rate=0.03, max_depth=2, min_child_wei...</td>
+      <td>39.965</td>
+      <td>50.621</td>
+      <td>0.556</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>learning_rate=0.03, max_depth=2, min_child_wei...</td>
+      <td>40.177</td>
+      <td>50.786</td>
+      <td>0.553</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>validation MAE</th>
+      <th>validation RMSE</th>
+      <th>validation R2</th>
+      <th>selected parameters</th>
+    </tr>
+    <tr>
+      <th>model</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Decision tree</th>
+      <td>41.586</td>
+      <td>53.218</td>
+      <td>0.509</td>
+      <td>max_depth=3, min_samples_leaf=30</td>
+    </tr>
+    <tr>
+      <th>Random forest</th>
+      <td>41.677</td>
+      <td>51.664</td>
+      <td>0.537</td>
+      <td>max_depth=6, max_features=0.5, min_samples_lea...</td>
+    </tr>
+    <tr>
+      <th>GBDT</th>
+      <td>39.344</td>
+      <td>50.285</td>
+      <td>0.561</td>
+      <td>learning_rate=0.1, max_depth=1, min_samples_le...</td>
+    </tr>
+    <tr>
+      <th>XGBoost</th>
+      <td>40.526</td>
+      <td>50.519</td>
+      <td>0.557</td>
+      <td>learning_rate=0.1, max_depth=2, min_child_weig...</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<div class="output stream stdout">
+<pre><code>Decision tree: max_depth=3, min_samples_leaf=30
+Random forest: max_depth=6, max_features=0.5, min_samples_leaf=3, n_estimators=200
+GBDT: learning_rate=0.1, max_depth=1, min_samples_leaf=20, n_estimators=100
+XGBoost: learning_rate=0.1, max_depth=2, min_child_weight=5, n_estimators=100, reg_lambda=1.0
+</code></pre>
+</div>
+</div>
+<div id="computation-03-01-b2b65e6a07e0" class="cell markdown">
+<h5 id="computation-03-01-33-独立测试集性能">3.3 独立测试集性能</h5>
+<p>全部参数确定后，统一在独立测试集上报告 MAE、RMSE 与 <span class="math inline"><em>R</em><sup>2</sup></span>。RMSE
+相对决策树的改善比例定义为：</p>
+<p><span class="math display">$$
+\frac{\operatorname{RMSE}_{\mathrm{tree}}-\operatorname{RMSE}_{\mathrm{model}}}
+{\operatorname{RMSE}_{\mathrm{tree}}}.
+$$</span></p>
+<p>正值表示测试 RMSE 低于决策树。</p>
+</div>
+<div id="computation-03-01-dc3a93eaa1d0" class="cell code" data-execution_count="13" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:38.039488Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:38.039426Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:38.050148Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:38.049808Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb23"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb23-1"><a href="#computation-03-01-cb23-1" aria-hidden="true" tabindex="-1"></a>regression_models <span class="op">=</span> regression_tuned_models</span>
+<span id="computation-03-01-cb23-2"><a href="#computation-03-01-cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb23-3"><a href="#computation-03-01-cb23-3" aria-hidden="true" tabindex="-1"></a>regression_rows <span class="op">=</span> []</span>
+<span id="computation-03-01-cb23-4"><a href="#computation-03-01-cb23-4" aria-hidden="true" tabindex="-1"></a>regression_predictions <span class="op">=</span> {}</span>
+<span id="computation-03-01-cb23-5"><a href="#computation-03-01-cb23-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> model_name, model <span class="kw">in</span> regression_models.items():</span>
+<span id="computation-03-01-cb23-6"><a href="#computation-03-01-cb23-6" aria-hidden="true" tabindex="-1"></a>    prediction <span class="op">=</span> model.predict(X_regression_test)</span>
+<span id="computation-03-01-cb23-7"><a href="#computation-03-01-cb23-7" aria-hidden="true" tabindex="-1"></a>    regression_predictions[model_name] <span class="op">=</span> prediction</span>
+<span id="computation-03-01-cb23-8"><a href="#computation-03-01-cb23-8" aria-hidden="true" tabindex="-1"></a>    regression_rows.append(</span>
+<span id="computation-03-01-cb23-9"><a href="#computation-03-01-cb23-9" aria-hidden="true" tabindex="-1"></a>        {</span>
+<span id="computation-03-01-cb23-10"><a href="#computation-03-01-cb23-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;model&quot;</span>: model_name,</span>
+<span id="computation-03-01-cb23-11"><a href="#computation-03-01-cb23-11" aria-hidden="true" tabindex="-1"></a>            <span class="op">**</span>regression_metrics(y_regression_test, prediction),</span>
+<span id="computation-03-01-cb23-12"><a href="#computation-03-01-cb23-12" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="computation-03-01-cb23-13"><a href="#computation-03-01-cb23-13" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb23-14"><a href="#computation-03-01-cb23-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb23-15"><a href="#computation-03-01-cb23-15" aria-hidden="true" tabindex="-1"></a>regression_test_comparison <span class="op">=</span> pd.DataFrame(regression_rows).set_index(<span class="st">&quot;model&quot;</span>)</span>
+<span id="computation-03-01-cb23-16"><a href="#computation-03-01-cb23-16" aria-hidden="true" tabindex="-1"></a>tree_rmse <span class="op">=</span> regression_test_comparison.loc[<span class="st">&quot;Decision tree&quot;</span>, <span class="st">&quot;RMSE&quot;</span>]</span>
+<span id="computation-03-01-cb23-17"><a href="#computation-03-01-cb23-17" aria-hidden="true" tabindex="-1"></a>regression_test_comparison[<span class="st">&quot;RMSE improvement over tree&quot;</span>] <span class="op">=</span> (</span>
+<span id="computation-03-01-cb23-18"><a href="#computation-03-01-cb23-18" aria-hidden="true" tabindex="-1"></a>    tree_rmse <span class="op">-</span> regression_test_comparison[<span class="st">&quot;RMSE&quot;</span>]</span>
+<span id="computation-03-01-cb23-19"><a href="#computation-03-01-cb23-19" aria-hidden="true" tabindex="-1"></a>) <span class="op">/</span> tree_rmse</span>
+<span id="computation-03-01-cb23-20"><a href="#computation-03-01-cb23-20" aria-hidden="true" tabindex="-1"></a>display(regression_test_comparison.<span class="bu">round</span>(<span class="dv">3</span>))</span></code></pre></div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R2</th>
+      <th>RMSE improvement over tree</th>
+    </tr>
+    <tr>
+      <th>model</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Decision tree</th>
+      <td>49.292</td>
+      <td>62.859</td>
+      <td>0.317</td>
+      <td>0.000</td>
+    </tr>
+    <tr>
+      <th>Random forest</th>
+      <td>45.040</td>
+      <td>55.459</td>
+      <td>0.468</td>
+      <td>0.118</td>
+    </tr>
+    <tr>
+      <th>GBDT</th>
+      <td>45.088</td>
+      <td>54.993</td>
+      <td>0.477</td>
+      <td>0.125</td>
+    </tr>
+    <tr>
+      <th>XGBoost</th>
+      <td>45.080</td>
+      <td>55.483</td>
+      <td>0.468</td>
+      <td>0.117</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="computation-03-01-cba16517764d" class="cell code" data-execution_count="14" data-execution="{&quot;iopub.execute_input&quot;:&quot;2026-08-09T12:52:38.051081Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-08-09T12:52:38.051027Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-08-09T12:52:38.212236Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-08-09T12:52:38.211885Z&quot;}">
+<div class="sourceCode" id="computation-03-01-cb24"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-03-01-cb24-1"><a href="#computation-03-01-cb24-1" aria-hidden="true" tabindex="-1"></a>plot_min <span class="op">=</span> <span class="bu">min</span>(</span>
+<span id="computation-03-01-cb24-2"><a href="#computation-03-01-cb24-2" aria-hidden="true" tabindex="-1"></a>    y_regression_test.<span class="bu">min</span>(),</span>
+<span id="computation-03-01-cb24-3"><a href="#computation-03-01-cb24-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>(prediction.<span class="bu">min</span>() <span class="cf">for</span> prediction <span class="kw">in</span> regression_predictions.values()),</span>
+<span id="computation-03-01-cb24-4"><a href="#computation-03-01-cb24-4" aria-hidden="true" tabindex="-1"></a>) <span class="op">-</span> <span class="dv">5</span></span>
+<span id="computation-03-01-cb24-5"><a href="#computation-03-01-cb24-5" aria-hidden="true" tabindex="-1"></a>plot_max <span class="op">=</span> <span class="bu">max</span>(</span>
+<span id="computation-03-01-cb24-6"><a href="#computation-03-01-cb24-6" aria-hidden="true" tabindex="-1"></a>    y_regression_test.<span class="bu">max</span>(),</span>
+<span id="computation-03-01-cb24-7"><a href="#computation-03-01-cb24-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>(prediction.<span class="bu">max</span>() <span class="cf">for</span> prediction <span class="kw">in</span> regression_predictions.values()),</span>
+<span id="computation-03-01-cb24-8"><a href="#computation-03-01-cb24-8" aria-hidden="true" tabindex="-1"></a>) <span class="op">+</span> <span class="dv">5</span></span>
+<span id="computation-03-01-cb24-9"><a href="#computation-03-01-cb24-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb24-10"><a href="#computation-03-01-cb24-10" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">10.2</span>, <span class="fl">8.4</span>), constrained_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-03-01-cb24-11"><a href="#computation-03-01-cb24-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (model_name, prediction) <span class="kw">in</span> <span class="bu">zip</span>(</span>
+<span id="computation-03-01-cb24-12"><a href="#computation-03-01-cb24-12" aria-hidden="true" tabindex="-1"></a>    axes.flat,</span>
+<span id="computation-03-01-cb24-13"><a href="#computation-03-01-cb24-13" aria-hidden="true" tabindex="-1"></a>    regression_predictions.items(),</span>
+<span id="computation-03-01-cb24-14"><a href="#computation-03-01-cb24-14" aria-hidden="true" tabindex="-1"></a>):</span>
+<span id="computation-03-01-cb24-15"><a href="#computation-03-01-cb24-15" aria-hidden="true" tabindex="-1"></a>    ax.scatter(</span>
+<span id="computation-03-01-cb24-16"><a href="#computation-03-01-cb24-16" aria-hidden="true" tabindex="-1"></a>        y_regression_test,</span>
+<span id="computation-03-01-cb24-17"><a href="#computation-03-01-cb24-17" aria-hidden="true" tabindex="-1"></a>        prediction,</span>
+<span id="computation-03-01-cb24-18"><a href="#computation-03-01-cb24-18" aria-hidden="true" tabindex="-1"></a>        s<span class="op">=</span><span class="dv">28</span>,</span>
+<span id="computation-03-01-cb24-19"><a href="#computation-03-01-cb24-19" aria-hidden="true" tabindex="-1"></a>        alpha<span class="op">=</span><span class="fl">0.72</span>,</span>
+<span id="computation-03-01-cb24-20"><a href="#computation-03-01-cb24-20" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>MODEL_COLORS[model_name],</span>
+<span id="computation-03-01-cb24-21"><a href="#computation-03-01-cb24-21" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb24-22"><a href="#computation-03-01-cb24-22" aria-hidden="true" tabindex="-1"></a>    ax.plot(</span>
+<span id="computation-03-01-cb24-23"><a href="#computation-03-01-cb24-23" aria-hidden="true" tabindex="-1"></a>        [plot_min, plot_max],</span>
+<span id="computation-03-01-cb24-24"><a href="#computation-03-01-cb24-24" aria-hidden="true" tabindex="-1"></a>        [plot_min, plot_max],</span>
+<span id="computation-03-01-cb24-25"><a href="#computation-03-01-cb24-25" aria-hidden="true" tabindex="-1"></a>        linestyle<span class="op">=</span><span class="st">&quot;--&quot;</span>,</span>
+<span id="computation-03-01-cb24-26"><a href="#computation-03-01-cb24-26" aria-hidden="true" tabindex="-1"></a>        linewidth<span class="op">=</span><span class="fl">1.4</span>,</span>
+<span id="computation-03-01-cb24-27"><a href="#computation-03-01-cb24-27" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span><span class="st">&quot;#111827&quot;</span>,</span>
+<span id="computation-03-01-cb24-28"><a href="#computation-03-01-cb24-28" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb24-29"><a href="#computation-03-01-cb24-29" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(</span>
+<span id="computation-03-01-cb24-30"><a href="#computation-03-01-cb24-30" aria-hidden="true" tabindex="-1"></a>        title<span class="op">=</span>model_name,</span>
+<span id="computation-03-01-cb24-31"><a href="#computation-03-01-cb24-31" aria-hidden="true" tabindex="-1"></a>        xlabel<span class="op">=</span><span class="st">&quot;Observed response&quot;</span>,</span>
+<span id="computation-03-01-cb24-32"><a href="#computation-03-01-cb24-32" aria-hidden="true" tabindex="-1"></a>        ylabel<span class="op">=</span><span class="st">&quot;Predicted response&quot;</span>,</span>
+<span id="computation-03-01-cb24-33"><a href="#computation-03-01-cb24-33" aria-hidden="true" tabindex="-1"></a>        xlim<span class="op">=</span>(plot_min, plot_max),</span>
+<span id="computation-03-01-cb24-34"><a href="#computation-03-01-cb24-34" aria-hidden="true" tabindex="-1"></a>        ylim<span class="op">=</span>(plot_min, plot_max),</span>
+<span id="computation-03-01-cb24-35"><a href="#computation-03-01-cb24-35" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb24-36"><a href="#computation-03-01-cb24-36" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="computation-03-01-cb24-37"><a href="#computation-03-01-cb24-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-03-01-cb24-38"><a href="#computation-03-01-cb24-38" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">12.2</span>, <span class="fl">4.2</span>), constrained_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-03-01-cb24-39"><a href="#computation-03-01-cb24-39" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, metric <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="st">&quot;MAE&quot;</span>, <span class="st">&quot;RMSE&quot;</span>, <span class="st">&quot;R2&quot;</span>]):</span>
+<span id="computation-03-01-cb24-40"><a href="#computation-03-01-cb24-40" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> regression_test_comparison[metric]</span>
+<span id="computation-03-01-cb24-41"><a href="#computation-03-01-cb24-41" aria-hidden="true" tabindex="-1"></a>    ax.bar(</span>
+<span id="computation-03-01-cb24-42"><a href="#computation-03-01-cb24-42" aria-hidden="true" tabindex="-1"></a>        values.index,</span>
+<span id="computation-03-01-cb24-43"><a href="#computation-03-01-cb24-43" aria-hidden="true" tabindex="-1"></a>        values,</span>
+<span id="computation-03-01-cb24-44"><a href="#computation-03-01-cb24-44" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>[MODEL_COLORS[name] <span class="cf">for</span> name <span class="kw">in</span> values.index],</span>
+<span id="computation-03-01-cb24-45"><a href="#computation-03-01-cb24-45" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="computation-03-01-cb24-46"><a href="#computation-03-01-cb24-46" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f&quot;Test </span><span class="sc">{</span>metric<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="computation-03-01-cb24-47"><a href="#computation-03-01-cb24-47" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(axis<span class="op">=</span><span class="st">&quot;x&quot;</span>, rotation<span class="op">=</span><span class="dv">30</span>)</span>
+<span id="computation-03-01-cb24-48"><a href="#computation-03-01-cb24-48" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<div class="output display_data">
+<p><img role="img" loading="lazy" src="../computation-images/42cbbca31233205a513585b7623ee010930e2b2b39cf4ca469ce332255398119.svg" alt="实验 03「决策树与集成树模型的性能比较」结果 1（图 3）" width="734" height="605" loading="eager" decoding="async"></p>
+</div>
+<div class="output display_data">
+<p><img role="img" loading="lazy" src="../computation-images/c19d2834a25c92d10c63f8142724e5ccc8102d93a3d4bc1c433154c1c35ecdb3.svg" alt="实验 03「决策树与集成树模型的性能比较」结果 1（图 4）" width="878" height="302" loading="eager" decoding="async"></p>
+</div>
+</div></div></section></article></section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="machine-learning--computation-case-02.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">回归树</span></a><a rel="next" href="machine-learning--computation-case-04.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">主成分分析</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

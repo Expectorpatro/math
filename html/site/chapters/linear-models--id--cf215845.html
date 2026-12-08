@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>13.5 线性回归模型</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/time-series.html" rel="next">
+<link href="../chapters/statistical-computing.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 13 章 线性模型 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:image" content="https://expectorpatro.github.io/math/_tikz/tikz-439a4359850e57dd2bc6.png">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta property="og:image:height" content="1054">
+<meta property="og:image:width" content="1991">
+<meta name="twitter:title" content="第 13 章 线性模型 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:image" content="https://expectorpatro.github.io/math/_tikz/tikz-439a4359850e57dd2bc6.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="linear-models.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/linear-models.html"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-id--0bc98e58" href="#id--0bc98e58" data-scroll-target="#id--0bc98e58">13.5.0.1 中心化与标准化处理</a></li><li><a class="nav-link" id="toc-id--d5be7a5c" href="#id--d5be7a5c" data-scroll-target="#id--d5be7a5c">13.5.1 显著性检验与复相关系数</a><ul><li><a class="nav-link" id="toc-id--82410e2a" href="#id--82410e2a" data-scroll-target="#id--82410e2a">13.5.1.1 显著性检验</a></li><li><a class="nav-link" id="toc-id--227f065d" href="#id--227f065d" data-scroll-target="#id--227f065d">13.5.1.2 复相关系数</a></li></ul></li><li><a class="nav-link" id="toc-id--61921f83" href="#id--61921f83" data-scroll-target="#id--61921f83">13.5.2 模型选择</a><ul><li><a class="nav-link" id="toc-rmsq-a913c3ff" href="#rmsq-a913c3ff" data-scroll-target="#rmsq-a913c3ff">13.5.2.1 RMSq准则</a></li><li><a class="nav-link" id="toc-cp-d1ffa075" href="#cp-d1ffa075" data-scroll-target="#cp-d1ffa075">13.5.2.2 Cp准则</a></li><li><a class="nav-link" id="toc-aic-ee578dfa" href="#aic-ee578dfa" data-scroll-target="#aic-ee578dfa">13.5.2.3 AIC准则</a></li><li><a class="nav-link" id="toc-id--7a805ede" href="#id--7a805ede" data-scroll-target="#id--7a805ede">13.5.2.4 模型选择方法</a></li></ul></li><li><a class="nav-link" id="toc-id--1651481a" href="#id--1651481a" data-scroll-target="#id--1651481a">13.5.3 回归诊断</a><ul><li><a class="nav-link" id="toc-id--485c534c" href="#id--485c534c" data-scroll-target="#id--485c534c">13.5.3.1 残差分析</a></li><li><a class="nav-link" id="toc-box-cox-e8ea3d19" href="#box-cox-e8ea3d19" data-scroll-target="#box-cox-e8ea3d19">13.5.3.2 Box-Cox变换</a></li><li><a class="nav-link" id="toc-id--97463e95" href="#id--97463e95" data-scroll-target="#id--97463e95">13.5.3.3 影响分析</a></li><li><a class="nav-link" id="toc-id--75eb9f6f" href="#id--75eb9f6f" data-scroll-target="#id--75eb9f6f">13.5.3.4 异常点检测</a></li></ul></li><li><a class="nav-link" id="toc-id--9234d331" href="#id--9234d331" data-scroll-target="#id--9234d331">13.5.4 复共线性与解决方案</a><ul><li><a class="nav-link" id="toc-id--bc6f1c4f" href="#id--bc6f1c4f" data-scroll-target="#id--bc6f1c4f">13.5.4.1 岭回归</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="linear-models.html">返回章首页</a></p><section id="id--cf215845" class="level2">
+<h2 class="anchored" data-anchor-id="id--cf215845"><span class="header-section-number">13.5</span> 线性回归模型</h2>
+<div id="model-LinearRegressionModel-8a993caf" class="definition theorem-block env-definition">
+<p><strong>Definition 13.15</strong>. 设因变量<span class="math inline">\(Y\)</span>和自变量<span class="math inline">\(X_1, X_2, \dots, X_{p-1}\)</span>满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlZPVxiZXRhXzArXGJldGFfMVhfMStcYmV0YV8yWF8yK1xjZG90cytcYmV0YV97cC0xfVhfe3AtMX0rZQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+Y=\beta_0+\beta_1X_1+\beta_2X_2+\cdots+\beta_{p-1}X_{p-1}+e
+\end{equation*}\]</span></p>
+<p>若对因变量<span class="math inline">\(Y\)</span>和自变量<span class="math inline">\(X_1, X_2, \dots, X_{p-1}\)</span>进行了<span class="math inline">\(n\)</span>次观察，得到<span class="math inline">\(n\)</span>组数据，它们满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5X2k9XGJldGFfMCtcYmV0YV8xeF97aTF9K1xiZXRhXzJ4X3tpMn0rXGNkb3RzK1xiZXRhX3twLTF9eF97aXAtMX0rXHZhcmVwc2lsb25faSxccXVhZCBpPTEsMixcZG90cyxuClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+y_i=\beta_0+\beta_1x_{i1}+\beta_2x_{i2}+\cdots+\beta_{p-1}x_{ip-1}+\varepsilon_i,\quad i=1,2,\dots,n
+\end{equation*}\]</span></p>
+<p>记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5PQoJCVxiZWdpbntwbWF0cml4fQoJCQl5XzEgXFwKCQkJeV8yIFxcCgkJCVx2ZG90cyBcXAoJCQl5X24KCQlcZW5ke3BtYXRyaXh9LFxxdWFkCgkJWD0KCQlcYmVnaW57cG1hdHJpeH0KCQkJMSAmIHhfezExfSAmIFxjZG90cyAmIHhfezFwLTF9IFxcCgkJCTEgJiB4X3syMX0gJiBcY2RvdHMgJiB4X3sycC0xfSBcXAoJCQlcdmRvdHMgJiBcdmRvdHMgJiBcZGRvdHMgJiBcdmRvdHMgXFwKCQkJMSAmIHhfe24xfSAmIFxjZG90cyAmIHhfe25wLTF9IFxcCgkJXGVuZHtwbWF0cml4fSxccXVhZAoJCVxiZXRhPQoJCVxiZWdpbntwbWF0cml4fQoJCQlcYmV0YV8wIFxcCgkJCVxiZXRhXzEgXFwKCQkJXHZkb3RzIFxcCgkJCVxiZXRhX3twLTF9CgkJXGVuZHtwbWF0cml4fSxccXVhZAoJCVx2YXJlcHNpbG9uPQoJCVxiZWdpbntwbWF0cml4fQoJCQlcdmFyZXBzaWxvbl8xIFxcCgkJCVx2YXJlcHNpbG9uXzIgXFwKCQkJXHZkb3RzIFxcCgkJCVx2YXJlcHNpbG9uX24KCQlcZW5ke3BtYXRyaXh9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=
+\begin{pmatrix}
+y_1 \\
+y_2 \\
+\vdots \\
+y_n
+\end{pmatrix},\quad
+X=
+\begin{pmatrix}
+1 &amp; x_{11} &amp; \cdots &amp; x_{1p-1} \\
+1 &amp; x_{21} &amp; \cdots &amp; x_{2p-1} \\
+\vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+1 &amp; x_{n1} &amp; \cdots &amp; x_{np-1} \\
+\end{pmatrix},\quad
+\beta=
+\begin{pmatrix}
+\beta_0 \\
+\beta_1 \\
+\vdots \\
+\beta_{p-1}
+\end{pmatrix},\quad
+\varepsilon=
+\begin{pmatrix}
+\varepsilon_1 \\
+\varepsilon_2 \\
+\vdots \\
+\varepsilon_n
+\end{pmatrix}
+\end{equation*}\]</span></p>
+<p>且假设<span class="math inline">\(\operatorname{rank}(X)=p,\;\operatorname{E}(\varepsilon)=\mathbf{0},\;\operatorname{Cov}(\varepsilon)=\sigma^2I_n\)</span>，则得到<a href="../chapters/glossary-l.html#term-LinearRegressionModel" class="term" title="linear regression model">线性回归模型<span class="term-english">（linear regression model）</span></a>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5PVhcYmV0YStcdmFyZXBzaWxvbixccXVhZFxvcGVyYXRvcm5hbWV7RX0oXHZhcmVwc2lsb24pPVxtYXRoYmZ7MH0sXHF1YWRcb3BlcmF0b3JuYW1le0Nvdn0oXHZhcmVwc2lsb24pPVxzaWdtYV4ySV9uClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=X\beta+\varepsilon,\quad\operatorname{E}(\varepsilon)=\mathbf{0},\quad\operatorname{Cov}(\varepsilon)=\sigma^2I_n
+\end{equation*}\]</span></p>
+<p>称<span class="math inline">\(\beta_0\)</span>为常数项，<span class="math inline">\(\beta_I=(\beta_1, \beta_2, \dots, \beta_{p-1})^{\top}\)</span>为回归系数。若记<span class="math inline">\(X=(\mathbf{1}_n,\tilde{X})\)</span>，其中<span class="math inline">\(\mathbf{1}_n\)</span>为由<span class="math inline">\(n\)</span>个<span class="math inline">\(1\)</span>构成的列向量，则线性回归模型可被改写为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5PVxiZXRhXzBcbWF0aGJmezF9X24rXHRpbGRle1h9XGJldGFfSStcdmFyZXBzaWxvbixccXVhZFxvcGVyYXRvcm5hbWV7RX0oXHZhcmVwc2lsb24pPVxtYXRoYmZ7MH0sXHF1YWRcb3BlcmF0b3JuYW1le0Nvdn0oXHZhcmVwc2lsb24pPVxzaWdtYV4ySV9uClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=\beta_0\mathbf{1}_n+\tilde{X}\beta_I+\varepsilon,\quad\operatorname{E}(\varepsilon)=\mathbf{0},\quad\operatorname{Cov}(\varepsilon)=\sigma^2I_n
+\end{equation*}\]</span></p>
+</div>
+<div id="model-NormalLinearRegressionModel-8d51a88e" class="definition theorem-block env-definition">
+<p><strong>Definition 13.16</strong>. 对于<a href="#model-LinearRegressionModel-8a993caf" class="textbook-cross-reference" data-reference-key="model:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定义 13.15">定义 13.15</a>，若<span class="math inline">\(\varepsilon\sim\operatorname{N}_n(\mathbf{0},\sigma^2I_n)\)</span>，则称此时的线性回归模型为<a href="../chapters/glossary-n.html#term-NormalLinearRegressionModel" class="term" title="normal linear regression model">正态线性回归模型<span class="term-english">（normal linear regression model）</span></a>。</p>
+</div>
+<section id="id--0bc98e58" class="level4">
+<h4 class="anchored" data-anchor-id="id--0bc98e58"><span class="header-section-number">13.5.0.1</span> 中心化与标准化处理</h4>
+<div id="model-CentralizedStandardizedLinearModel-cec82ac6" class="definition theorem-block env-definition">
+<p><strong>Definition 13.17</strong>. 对于<a href="#model-LinearRegressionModel-8a993caf" class="textbook-cross-reference" data-reference-key="model:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定义 13.15">定义 13.15</a>，记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3ZlcmxpbmV7eH1faj1cZnJhY3sxfXtufVxzdW1fe2k9MX1ee259eF97aWp9LFxxdWFkIHNfal4yPVxzdW1fe2k9MX1ee259KHhfe2lqfS1cb3ZlcmxpbmV7eH1faileMgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\overline{x}_j=\frac{1}{n}\sum_{i=1}^{n}x_{ij},\quad s_j^2=\sum_{i=1}^{n}(x_{ij}-\overline{x}_j)^2
+\end{equation*}\]</span></p>
+<p>称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJeV9pPVxhbHBoYV8wK1xhbHBoYV8xKHhfe2kxfS1cb3ZlcmxpbmV7eH1fMSkrXGFscGhhXzIoeF97aTJ9LVxvdmVybGluZXt4fV8yKStcY2RvdHMrXGFscGhhX3twLTF9KHhfe2lwLTF9LVxvdmVybGluZXt4fV97cC0xfSkrXHZhcmVwc2lsb25faSBcXAoJCXk9XGFscGhhXzBcbWF0aGJmezF9X24rXHRpbGRle1h9X2NcYWxwaGFfSStcdmFyZXBzaWxvbixccXVhZFxvcGVyYXRvcm5hbWV7RX0oXHZhcmVwc2lsb24pPVxtYXRoYmZ7MH0sXHF1YWRcb3BlcmF0b3JuYW1le0Nvdn0oXHZhcmVwc2lsb24pPVxzaWdtYV4ySV9uClxlbmR7Z2F0aGVyKn0="></span></p>
+<p><span class="math display">\[\begin{gather*}
+y_i=\alpha_0+\alpha_1(x_{i1}-\overline{x}_1)+\alpha_2(x_{i2}-\overline{x}_2)+\cdots+\alpha_{p-1}(x_{ip-1}-\overline{x}_{p-1})+\varepsilon_i \\
+y=\alpha_0\mathbf{1}_n+\tilde{X}_c\alpha_I+\varepsilon,\quad\operatorname{E}(\varepsilon)=\mathbf{0},\quad\operatorname{Cov}(\varepsilon)=\sigma^2I_n
+\end{gather*}\]</span></p>
+<p>为<a href="../chapters/glossary-c.html#term-CentralizedLinearRegressionModel" class="term" title="centralized linear regression model">中心化线性回归模型<span class="term-english">（centralized linear regression model）</span></a>，其中<span class="math inline">\(\tilde{X}_c=\left(I_n-\dfrac{1}{n}\mathbf{1}_n\mathbf{1}_n^{\top}\right)\tilde{X}\)</span>（请证明该结论）被称为<a href="../chapters/glossary-c.html#term-CentralizedDesignMatrix" class="term" title="centralized design matrix">中心化设计矩阵<span class="term-english">（centralized design matrix）</span></a>，第二行是第一行的矩阵表示。</p>
+<p>称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJeV9pPVxnYW1tYV8wK1xnYW1tYV8xXGZyYWN7eF97aTF9LVxvdmVybGluZXt4fV8xfXtzXzF9K1xnYW1tYV8yXGZyYWN7eF97aTJ9LVxvdmVybGluZXt4fV8yfXtzXzJ9K1xjZG90cytcZ2FtbWFfe3AtMX1cZnJhY3t4X3tpcC0xfS1cb3ZlcmxpbmV7eH1fe3AtMX19e3Nfe3AtMX19K1x2YXJlcHNpbG9uX2kgXFwKCQl5PVxnYW1tYV8wXG1hdGhiZnsxfV9uK1x0aWxkZXtYfV9zXGdhbW1hX0krXHZhcmVwc2lsb24sXHF1YWRcb3BlcmF0b3JuYW1le0V9KFx2YXJlcHNpbG9uKT1cbWF0aGJmezB9LFxxdWFkXG9wZXJhdG9ybmFtZXtDb3Z9KFx2YXJlcHNpbG9uKT1cc2lnbWFeMklfbgpcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+y_i=\gamma_0+\gamma_1\frac{x_{i1}-\overline{x}_1}{s_1}+\gamma_2\frac{x_{i2}-\overline{x}_2}{s_2}+\cdots+\gamma_{p-1}\frac{x_{ip-1}-\overline{x}_{p-1}}{s_{p-1}}+\varepsilon_i \\
+y=\gamma_0\mathbf{1}_n+\tilde{X}_s\gamma_I+\varepsilon,\quad\operatorname{E}(\varepsilon)=\mathbf{0},\quad\operatorname{Cov}(\varepsilon)=\sigma^2I_n
+\end{gather*}\]</span></p>
+<p>为<a href="../chapters/glossary-s.html#term-StandardizedLinearRegressionModel" class="term" title="standardized linear regression model">标准化线性回归模型<span class="term-english">（standardized linear regression model）</span></a>，其中<span class="math inline">\(\tilde{X}_s=\tilde{X}_c\operatorname{diag}\left\{\dfrac{1}{s_1},\dfrac{1}{s_2},\dots,\dfrac{1}{s_{p-1}}\right\}\)</span>（请证明该结论）被称为<a href="../chapters/glossary-s.html#term-StandardizedDesignMatrix" class="term" title="standardized design matrix">标准化设计矩阵<span class="term-english">（standardized design matrix）</span></a>，第二行是第一行的矩阵表示。</p>
+</div>
+<div id="theo-LinearRegressionModel-91fc5d84" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.11</strong>. 对于线性回归模型，设<span class="math inline">\(\hat{\beta}=(\hat{\beta}_0,\hat{\beta}_1, \hat{\beta}_2, \dots, \hat{\beta}_{p-1})\)</span>为正则方程的解，则有以下结论：</p>
+<ol type="1">
+<li><p><span class="math inline">\(X^{\top}X,\tilde{X}^{\top}\tilde{X},\tilde{X}_c^{\top}\tilde{X}_c\)</span>和<span class="math inline">\(\tilde{X}_s^{\top}\tilde{X}_s\)</span>都是正定阵，于是都可逆；</p></li>
+<li><p><span class="math inline">\(\mathbf{1}_n^{\top}\tilde{X}_c=\mathbf{1}_n^{\top}\tilde{X}_s=\mathbf{0}\)</span>；</p></li>
+<li><p><span class="math inline">\(\hat{\alpha}_0=\hat{\gamma}_0=\overline{y}=\hat{\beta}_0+\overline{x}^{\top}\hat{\beta}_I,\;\hat{\alpha}_I=(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\tilde{X}_c^{\top}y=\hat{\beta}_I,\;\hat{\gamma}_I=(\tilde{X}_s^{\top}\tilde{X}_s)^{-1}\tilde{X}_s^{\top}y=\operatorname{diag}\{s_1, s_2, \dots, s_{p-1}\}\hat{\alpha}_I(\hat{\beta}_I)\)</span>，即原经验回归方程、中心化后得到的经验回归方程与标准化后得到的经验回归方程是等价的，且有<span class="math inline">\(\tilde{X}_c\hat{\alpha}_I=\tilde{X}_s\hat{\gamma}_I\)</span>；</p></li>
+<li><p><span class="math inline">\(\operatorname{SSE}=\operatorname{SSE}_c=\operatorname{SSE}_s,\;\operatorname{SSE}_c=(y-\overline{y})^{\top}(y-\overline{y})-\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y,\;\operatorname{SSE}_s=(y-\overline{y})^{\top}(y-\overline{y})-\hat{\gamma}_I^{\top}\tilde{X}_s^{\top}y\)</span>，即<span class="math inline">\(\hat{\sigma}^2=\hat{\sigma}_c^2=\hat{\sigma}_s^2\)</span>；</p></li>
+<li><p><span class="math inline">\((n-1)R=\tilde{X}_s^{\top}\tilde{X}_s\)</span>，其中<span class="math inline">\(R\)</span>为回归自变量之间的样本相关系数矩阵；</p></li>
+<li><p><span class="math inline">\(\operatorname{Cov}(\hat{\beta})=\sigma^2(X^{\top}X)^{-1},\;\operatorname{Cov}(\hat{\beta}_I)=\operatorname{Cov}(\hat{\alpha}_I)\)</span>，且： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXG9wZXJhdG9ybmFtZXtDb3Z9KFxoYXR7XGFscGhhfSk9XHNpZ21hXjIKCQkJXGJlZ2lue3BtYXRyaXh9CgkJCQlcZGZyYWN7MX17bn0gJiBcbWF0aGJmezB9IFxcCgkJCQlcbWF0aGJmezB9ICYgKFx0aWxkZXtYfV9jXntcdG9wfVx0aWxkZXtYfV9jKV57LTF9CgkJCVxlbmR7cG1hdHJpeH0sXHF1YWQKCQkJXG9wZXJhdG9ybmFtZXtDb3Z9KFxoYXR7XGdhbW1hfSk9XHNpZ21hXjIKCQkJXGJlZ2lue3BtYXRyaXh9CgkJCQlcZGZyYWN7MX17bn0gJiBcbWF0aGJmezB9IFxcCgkJCQlcbWF0aGJmezB9ICYgKFx0aWxkZXtYfV9zXntcdG9wfVx0aWxkZXtYfV9zKV57LTF9CgkJCVxlbmR7cG1hdHJpeH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \operatorname{Cov}(\hat{\alpha})=\sigma^2
+                \begin{pmatrix}
+                    \dfrac{1}{n} &amp; \mathbf{0} \\
+                    \mathbf{0} &amp; (\tilde{X}_c^{\top}\tilde{X}_c)^{-1}
+                \end{pmatrix},\quad
+                \operatorname{Cov}(\hat{\gamma})=\sigma^2
+                \begin{pmatrix}
+                    \dfrac{1}{n} &amp; \mathbf{0} \\
+                    \mathbf{0} &amp; (\tilde{X}_s^{\top}\tilde{X}_s)^{-1}
+                \end{pmatrix}
+    \end{equation*}\]</span></p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由<a href="matrix--id--717ff1cc.html#theo-AATPositiveSemidefinite-1b4f6d1c" class="textbook-cross-reference" data-reference-key="theo:AATPositiveSemidefinite" data-reference-kind="ref+label" data-reference-title="定理 2.25">定理 2.25</a>可知<span class="math inline">\(X^{\top}X\)</span>是一个半正定阵。若存在不为零向量的<span class="math inline">\(\alpha\)</span>使得<span class="math inline">\(\alpha^{\top}X^{\top}X\alpha=0\)</span>，则有<span class="math inline">\(||X\alpha||=0\)</span>，即<span class="math inline">\(X\alpha=\mathbf{0}\)</span>。而<span class="math inline">\(\operatorname{rank}(X)=p\)</span>，所以<span class="math inline">\(\alpha=\mathbf{0}\)</span>，矛盾，于是<span class="math inline">\(X^{\top}X\)</span>是一个正定阵，由<a href="matrix--id--a6230beb.html#theo-PositiveDefinite-bcd1811a" class="textbook-cross-reference" data-reference-key="theo:PositiveDefinite" data-reference-kind="ref+label" data-reference-title="定理 2.17" data-reference-items="6" data-reference-hint="请查看第 6 项">定理 2.17(6)</a>可知它是可逆的。<span class="math inline">\(\tilde{X}^{\top}\tilde{X},\tilde{X}_c^{\top}\tilde{X}_c\)</span>和<span class="math inline">\(\tilde{X}_s^{\top}\tilde{X}_s\)</span>类似可得。</p>
+<p>(2)由定义即可得到。</p>
+<p>(3)由(1)，对于中心化模型，此时的正则方程变为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGJlZ2lue3BtYXRyaXh9CgkJCVxtYXRoYmZ7MX1fbiAmIFx0aWxkZXtYfV9jIFxcCgkJXGVuZHtwbWF0cml4fV57XHRvcH0KCQlcYmVnaW57cG1hdHJpeH0KCQkJXG1hdGhiZnsxfV9uICYgXHRpbGRle1h9X2MgXFwKCQlcZW5ke3BtYXRyaXh9XGFscGhhPQoJCVxiZWdpbntwbWF0cml4fQoJCQlcbWF0aGJmezF9X24gJiBcdGlsZGV7WH1fYyBcXAoJCVxlbmR7cG1hdHJpeH1ee1x0b3B9eSBcXAoJCVxiZWdpbntwbWF0cml4fQoJCQlcbWF0aGJmezF9X25ee1x0b3B9IFxcCgkJCVx0aWxkZXtYfV9jXntcdG9wfQoJCVxlbmR7cG1hdHJpeH0KCQlcYmVnaW57cG1hdHJpeH0KCQkJXG1hdGhiZnsxfV9uICYgXHRpbGRle1h9X2MgXFwKCQlcZW5ke3BtYXRyaXh9XGFscGhhPQoJCVxiZWdpbntwbWF0cml4fQoJCQlcbWF0aGJmezF9X24gJiBcdGlsZGV7WH1fYyBcXAoJCVxlbmR7cG1hdHJpeH1ee1x0b3B9eSBcXAoJCVxiZWdpbntwbWF0cml4fQoJCQluICYgXG1hdGhiZnswfSBcXAoJCQlcbWF0aGJmezB9ICYgXHRpbGRle1h9X2Nee1x0b3B9XHRpbGRle1h9X2MKCQlcZW5ke3BtYXRyaXh9XGFscGhhPQoJCVxiZWdpbntwbWF0cml4fQoJCQlcc3VtXGxpbWl0c197aT0xfV57bn15X2kgXFwKCQkJXHRpbGRle1h9X2Nee1x0b3B9eQoJCVxlbmR7cG1hdHJpeH0gXFwKCQlcYmVnaW57cG1hdHJpeH0KCQkJblxhbHBoYV8wICBcXAoJCQlcdGlsZGV7WH1fY157XHRvcH1cdGlsZGV7WH1fY1xhbHBoYV9JCgkJXGVuZHtwbWF0cml4fT0KCQlcYmVnaW57cG1hdHJpeH0KCQkJXHN1bVxsaW1pdHNfe2k9MX1ee259eV9pIFxcCgkJCVx0aWxkZXtYfV9jXntcdG9wfXkKCQlcZW5ke3BtYXRyaXh9ClxlbmR7Z2F0aGVyKn0="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\begin{pmatrix}
+\mathbf{1}_n &amp; \tilde{X}_c \\
+\end{pmatrix}^{\top}
+\begin{pmatrix}
+\mathbf{1}_n &amp; \tilde{X}_c \\
+\end{pmatrix}\alpha=
+\begin{pmatrix}
+\mathbf{1}_n &amp; \tilde{X}_c \\
+\end{pmatrix}^{\top}y \\
+\begin{pmatrix}
+\mathbf{1}_n^{\top} \\
+\tilde{X}_c^{\top}
+\end{pmatrix}
+\begin{pmatrix}
+\mathbf{1}_n &amp; \tilde{X}_c \\
+\end{pmatrix}\alpha=
+\begin{pmatrix}
+\mathbf{1}_n &amp; \tilde{X}_c \\
+\end{pmatrix}^{\top}y \\
+\begin{pmatrix}
+n &amp; \mathbf{0} \\
+\mathbf{0} &amp; \tilde{X}_c^{\top}\tilde{X}_c
+\end{pmatrix}\alpha=
+\begin{pmatrix}
+\sum\limits_{i=1}^{n}y_i \\
+\tilde{X}_c^{\top}y
+\end{pmatrix} \\
+\begin{pmatrix}
+n\alpha_0  \\
+\tilde{X}_c^{\top}\tilde{X}_c\alpha_I
+\end{pmatrix}=
+\begin{pmatrix}
+\sum\limits_{i=1}^{n}y_i \\
+\tilde{X}_c^{\top}y
+\end{pmatrix}
+\end{gather*}\]</span></p>
+<p>也即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaGF0e1xhbHBoYX1fMD1cb3ZlcmxpbmV7eX0sXHF1YWRcaGF0e1xhbHBoYX1fST0oXHRpbGRle1h9X2Nee1x0b3B9XHRpbGRle1h9X2MpXnstMX1cdGlsZGV7WH1fY157XHRvcH15ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{\alpha}_0=\overline{y},\quad\hat{\alpha}_I=(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\tilde{X}_c^{\top}y
+\end{equation*}\]</span></p>
+<p>同理可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaGF0e1xnYW1tYX1fMD1cb3ZlcmxpbmV7eX0sXHF1YWRcaGF0e1xnYW1tYX1fST0oXHRpbGRle1h9X3Nee1x0b3B9XHRpbGRle1h9X3MpXnstMX1cdGlsZGV7WH1fc157XHRvcH15ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{\gamma}_0=\overline{y},\quad\hat{\gamma}_I=(\tilde{X}_s^{\top}\tilde{X}_s)^{-1}\tilde{X}_s^{\top}y
+\end{equation*}\]</span></p>
+<p>由前述和<a href="matrix--id--a203004a.html#prop-Transpose-559e1e5a" class="textbook-cross-reference" data-reference-key="prop:Transpose" data-reference-kind="ref+label" data-reference-title="性质 2.1.2" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 2.1.2(4)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXHRpbGRle1h9X2Nee1x0b3B9XHRpbGRle1h9X2M9XHRpbGRle1h9XntcdG9wfVxsZWZ0KElfbi1cZGZyYWN7MX17bn1cbWF0aGJmezF9X25cbWF0aGJmezF9X25ee1x0b3B9XHJpZ2h0KV57XHRvcH1cdGlsZGV7WH1fYz1cdGlsZGV7WH1ee1x0b3B9XGxlZnQoSV9uLVxkZnJhY3sxfXtufVxtYXRoYmZ7MX1fblxtYXRoYmZ7MX1fbl57XHRvcH1ccmlnaHQpXHRpbGRle1h9X2MgXFwKCQk9Jlx0aWxkZXtYfV57XHRvcH1cdGlsZGV7WH1fYy1cdGlsZGV7WH1ee1x0b3B9XGZyYWN7MX17bn1cbWF0aGJmezF9X25cbWF0aGJmezF9X25ee1x0b3B9XHRpbGRle1h9X2M9XHRpbGRle1h9XntcdG9wfVx0aWxkZXtYfV9jPVx0aWxkZXtYfV57XHRvcH1cbGVmdChJX24tXGRmcmFjezF9e259XG1hdGhiZnsxfV9uXG1hdGhiZnsxfV9uXntcdG9wfVxyaWdodClcdGlsZGV7WH0gXFwKCQk9Jlx0aWxkZXtYfV57XHRvcH1cdGlsZGV7WH0tXGRmcmFjezF9e259XHRpbGRle1h9XntcdG9wfVxtYXRoYmZ7MX1fblxtYXRoYmZ7MX1fbl57XHRvcH1cdGlsZGV7WH09XHRpbGRle1h9XntcdG9wfVx0aWxkZXtYfS1cZGZyYWN7MX17bn1uXG92ZXJsaW5le3h9blxvdmVybGluZXt4fV57XHRvcH09XHRpbGRle1h9XntcdG9wfVx0aWxkZXtYfS1uXG92ZXJsaW5le3h9XG92ZXJsaW5le3h9XntcdG9wfQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\tilde{X}_c^{\top}\tilde{X}_c=\tilde{X}^{\top}\left(I_n-\dfrac{1}{n}\mathbf{1}_n\mathbf{1}_n^{\top}\right)^{\top}\tilde{X}_c=\tilde{X}^{\top}\left(I_n-\dfrac{1}{n}\mathbf{1}_n\mathbf{1}_n^{\top}\right)\tilde{X}_c \\
+=&amp;\tilde{X}^{\top}\tilde{X}_c-\tilde{X}^{\top}\frac{1}{n}\mathbf{1}_n\mathbf{1}_n^{\top}\tilde{X}_c=\tilde{X}^{\top}\tilde{X}_c=\tilde{X}^{\top}\left(I_n-\dfrac{1}{n}\mathbf{1}_n\mathbf{1}_n^{\top}\right)\tilde{X} \\
+=&amp;\tilde{X}^{\top}\tilde{X}-\dfrac{1}{n}\tilde{X}^{\top}\mathbf{1}_n\mathbf{1}_n^{\top}\tilde{X}=\tilde{X}^{\top}\tilde{X}-\dfrac{1}{n}n\overline{x}n\overline{x}^{\top}=\tilde{X}^{\top}\tilde{X}-n\overline{x}\overline{x}^{\top}
+\end{align*}\]</span></p>
+<p>于是根据<a href="matrix--id--a203004a.html#prop-InvertibleMatrix-8a0b4e00" class="textbook-cross-reference" data-reference-key="prop:InvertibleMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.10" data-reference-items="17" data-reference-hint="请查看第 17 项">性质 2.1.10(17)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGhhdHtcYmV0YX09KFhee1x0b3B9WCleey0xfVhee1x0b3B9eT0KCQlcYmVnaW57cG1hdHJpeH0KCQkJbiAmIFxtYXRoYmZ7MX1fe259XntcdG9wfVx0aWxkZXtYfSBcXAoJCQlcdGlsZGV7WH1ee1x0b3B9XG1hdGhiZnsxfV9uICYgXHRpbGRle1h9XntcdG9wfVx0aWxkZXtYfQoJCVxlbmR7cG1hdHJpeH1eey0xfQoJCVxiZWdpbntwbWF0cml4fQoJCQlcbWF0aGJmezF9X25ee1x0b3B9eSBcXAoJCQlcdGlsZGV7WH1ee1x0b3B9eQoJCVxlbmR7cG1hdHJpeH0gXFwKCQk9JgoJCVxiZWdpbntwbWF0cml4fQoJCQlcZGZyYWN7MX17bn0rXGRmcmFjezF9e259XG1hdGhiZnsxfV97bn1ee1x0b3B9XHRpbGRle1h9KCBcdGlsZGV7WH1ee1x0b3B9XHRpbGRle1h9LVx0aWxkZXtYfV57XHRvcH1cbWF0aGJmezF9X25cZGZyYWN7MX17bn1cbWF0aGJmezF9X3tufV57XHRvcH1cdGlsZGV7WH0pXnstMX1cdGlsZGV7WH1ee1x0b3B9XG1hdGhiZnsxfV9uXGRmcmFjezF9e259ICYgLVxkZnJhY3sxfXtufVxtYXRoYmZ7MX1fe259XntcdG9wfVx0aWxkZXtYfShcdGlsZGV7WH1ee1x0b3B9XHRpbGRle1h9LVx0aWxkZXtYfV57XHRvcH1cbWF0aGJmezF9X25cZGZyYWN7MX17bn1cbWF0aGJmezF9X3tufV57XHRvcH1cdGlsZGV7WH0pXnstMX0gXFwKCQkJLShcdGlsZGV7WH1ee1x0b3B9XHRpbGRle1h9LVx0aWxkZXtYfV57XHRvcH1cbWF0aGJmezF9X25cZGZyYWN7MX17bn1cbWF0aGJmezF9X3tufV57XHRvcH1cdGlsZGV7WH0pXnstMX1cdGlsZGV7WH1ee1x0b3B9XG1hdGhiZnsxfV9uXGRmcmFjezF9e259ICYgKFx0aWxkZXtYfV57XHRvcH1cdGlsZGV7WH0tXHRpbGRle1h9XntcdG9wfVxtYXRoYmZ7MX1fblxkZnJhY3sxfXtufVxtYXRoYmZ7MX1fe259XntcdG9wfVx0aWxkZXtYfSleey0xfQoJCVxlbmR7cG1hdHJpeH0KCQlcYmVnaW57cG1hdHJpeH0KCQkJXG1hdGhiZnsxfV9uXntcdG9wfXkgXFwKCQkJXHRpbGRle1h9XntcdG9wfXkKCQlcZW5ke3BtYXRyaXh9IFxcCgkJPSYKCQlcYmVnaW57cG1hdHJpeH0KCQkJXGRmcmFjezF9e259K1xvdmVybGluZXt4fV57XHRvcH0oXHRpbGRle1h9XntcdG9wfVx0aWxkZXtYfS1cb3ZlcmxpbmV7eH1uXG92ZXJsaW5le3h9XntcdG9wfSleey0xfVxvdmVybGluZXt4fSAmIC1cb3ZlcmxpbmV7eH1ee1x0b3B9KFx0aWxkZXtYfV57XHRvcH1cdGlsZGV7WH0tXG92ZXJsaW5le3h9blxvdmVybGluZXt4fV57XHRvcH0pXnstMX0gXFwKCQkJLShcdGlsZGV7WH1ee1x0b3B9XHRpbGRle1h9LVxvdmVybGluZXt4fW5cb3ZlcmxpbmV7eH1ee1x0b3B9KV57LTF9XG92ZXJsaW5le3h9ICYgKFx0aWxkZXtYfV57XHRvcH1cdGlsZGV7WH0tXG92ZXJsaW5le3h9blxvdmVybGluZXt4fV57XHRvcH0pXnstMX0KCQlcZW5ke3BtYXRyaXh9CgkJXGJlZ2lue3BtYXRyaXh9CgkJCVxtYXRoYmZ7MX1fbl57XHRvcH15IFxcCgkJCVx0aWxkZXtYfV57XHRvcH15CgkJXGVuZHtwbWF0cml4fSBcXAoJCT0mCgkJXGJlZ2lue3BtYXRyaXh9CgkJCVxkZnJhY3sxfXtufStcb3ZlcmxpbmV7eH1ee1x0b3B9KFx0aWxkZXtYfV9jXntcdG9wfVx0aWxkZXtYfV9jKV57LTF9XG92ZXJsaW5le3h9ICYgLVxvdmVybGluZXt4fV57XHRvcH0oXHRpbGRle1h9X2Nee1x0b3B9XHRpbGRle1h9X2MpXnstMX0gXFwKCQkJLShcdGlsZGV7WH1fY157XHRvcH1cdGlsZGV7WH1fYyleey0xfVxvdmVybGluZXt4fSAmIChcdGlsZGV7WH1fY157XHRvcH1cdGlsZGV7WH1fYyleey0xfQoJCVxlbmR7cG1hdHJpeH0KCQlcYmVnaW57cG1hdHJpeH0KCQkJXG1hdGhiZnsxfV9uXntcdG9wfXkgXFwKCQkJXHRpbGRle1h9XntcdG9wfXkKCQlcZW5ke3BtYXRyaXh9IFxcCgkJPSYKCQlcYmVnaW57cG1hdHJpeH0KCQlcb3ZlcmxpbmV7eX0rXG92ZXJsaW5le3h9XntcdG9wfShcdGlsZGV7WH1fY157XHRvcH1cdGlsZGV7WH1fYyleey0xfVxvdmVybGluZXt4fVxtYXRoYmZ7MX1fbl57XHRvcH15LVxvdmVybGluZXt4fV57XHRvcH0oXHRpbGRle1h9X2Nee1x0b3B9XHRpbGRle1h9X2MpXnstMX1cdGlsZGV7WH1ee1x0b3B9eSBcXAoJCS0oXHRpbGRle1h9X2Nee1x0b3B9XHRpbGRle1h9X2MpXnstMX1cb3ZlcmxpbmV7eH1cbWF0aGJmezF9X25ee1x0b3B9eSsoXHRpbGRle1h9X2Nee1x0b3B9XHRpbGRle1h9X2MpXnstMX1cdGlsZGV7WH1ee1x0b3B9eQoJCVxlbmR7cG1hdHJpeH0gXFwKCQk9JgoJCVxiZWdpbntwbWF0cml4fQoJCVxvdmVybGluZXt5fStcb3ZlcmxpbmV7eH1ee1x0b3B9KFx0aWxkZXtYfV9jXntcdG9wfVx0aWxkZXtYfV9jKV57LTF9KFxvdmVybGluZXt4fVxtYXRoYmZ7MX1fbl57XHRvcH0tXHRpbGRle1h9XntcdG9wfSl5IFxcCgkJKFx0aWxkZXtYfV9jXntcdG9wfVx0aWxkZXtYfV9jKV57LTF9KFx0aWxkZXtYfV57XHRvcH0tXG92ZXJsaW5le3h9XG1hdGhiZnsxfV9uXntcdG9wfSl5CgkJXGVuZHtwbWF0cml4fT0KCQlcYmVnaW57cG1hdHJpeH0KCQlcb3ZlcmxpbmV7eX0tXG92ZXJsaW5le3h9XntcdG9wfShcdGlsZGV7WH1fY157XHRvcH1cdGlsZGV7WH1fYyleey0xfVx0aWxkZXtYfV9jXntcdG9wfXkgXFwKCQkoXHRpbGRle1h9X2Nee1x0b3B9XHRpbGRle1h9X2MpXnstMX1cdGlsZGV7WH1fY157XHRvcH15CgkJXGVuZHtwbWF0cml4fQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\hat{\beta}=(X^{\top}X)^{-1}X^{\top}y=
+\begin{pmatrix}
+n &amp; \mathbf{1}_{n}^{\top}\tilde{X} \\
+\tilde{X}^{\top}\mathbf{1}_n &amp; \tilde{X}^{\top}\tilde{X}
+\end{pmatrix}^{-1}
+\begin{pmatrix}
+\mathbf{1}_n^{\top}y \\
+\tilde{X}^{\top}y
+\end{pmatrix} \\
+=&amp;
+\begin{pmatrix}
+\dfrac{1}{n}+\dfrac{1}{n}\mathbf{1}_{n}^{\top}\tilde{X}( \tilde{X}^{\top}\tilde{X}-\tilde{X}^{\top}\mathbf{1}_n\dfrac{1}{n}\mathbf{1}_{n}^{\top}\tilde{X})^{-1}\tilde{X}^{\top}\mathbf{1}_n\dfrac{1}{n} &amp; -\dfrac{1}{n}\mathbf{1}_{n}^{\top}\tilde{X}(\tilde{X}^{\top}\tilde{X}-\tilde{X}^{\top}\mathbf{1}_n\dfrac{1}{n}\mathbf{1}_{n}^{\top}\tilde{X})^{-1} \\
+-(\tilde{X}^{\top}\tilde{X}-\tilde{X}^{\top}\mathbf{1}_n\dfrac{1}{n}\mathbf{1}_{n}^{\top}\tilde{X})^{-1}\tilde{X}^{\top}\mathbf{1}_n\dfrac{1}{n} &amp; (\tilde{X}^{\top}\tilde{X}-\tilde{X}^{\top}\mathbf{1}_n\dfrac{1}{n}\mathbf{1}_{n}^{\top}\tilde{X})^{-1}
+\end{pmatrix}
+\begin{pmatrix}
+\mathbf{1}_n^{\top}y \\
+\tilde{X}^{\top}y
+\end{pmatrix} \\
+=&amp;
+\begin{pmatrix}
+\dfrac{1}{n}+\overline{x}^{\top}(\tilde{X}^{\top}\tilde{X}-\overline{x}n\overline{x}^{\top})^{-1}\overline{x} &amp; -\overline{x}^{\top}(\tilde{X}^{\top}\tilde{X}-\overline{x}n\overline{x}^{\top})^{-1} \\
+-(\tilde{X}^{\top}\tilde{X}-\overline{x}n\overline{x}^{\top})^{-1}\overline{x} &amp; (\tilde{X}^{\top}\tilde{X}-\overline{x}n\overline{x}^{\top})^{-1}
+\end{pmatrix}
+\begin{pmatrix}
+\mathbf{1}_n^{\top}y \\
+\tilde{X}^{\top}y
+\end{pmatrix} \\
+=&amp;
+\begin{pmatrix}
+\dfrac{1}{n}+\overline{x}^{\top}(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\overline{x} &amp; -\overline{x}^{\top}(\tilde{X}_c^{\top}\tilde{X}_c)^{-1} \\
+-(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\overline{x} &amp; (\tilde{X}_c^{\top}\tilde{X}_c)^{-1}
+\end{pmatrix}
+\begin{pmatrix}
+\mathbf{1}_n^{\top}y \\
+\tilde{X}^{\top}y
+\end{pmatrix} \\
+=&amp;
+\begin{pmatrix}
+\overline{y}+\overline{x}^{\top}(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\overline{x}\mathbf{1}_n^{\top}y-\overline{x}^{\top}(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\tilde{X}^{\top}y \\
+-(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\overline{x}\mathbf{1}_n^{\top}y+(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\tilde{X}^{\top}y
+\end{pmatrix} \\
+=&amp;
+\begin{pmatrix}
+\overline{y}+\overline{x}^{\top}(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}(\overline{x}\mathbf{1}_n^{\top}-\tilde{X}^{\top})y \\
+(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}(\tilde{X}^{\top}-\overline{x}\mathbf{1}_n^{\top})y
+\end{pmatrix}=
+\begin{pmatrix}
+\overline{y}-\overline{x}^{\top}(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\tilde{X}_c^{\top}y \\
+(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\tilde{X}_c^{\top}y
+\end{pmatrix}
+\end{align*}\]</span></p>
+<p>所以有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaGF0e1xiZXRhfV9JPVxoYXR7XGFscGhhfV9JLFxxdWFkXGhhdHtcYmV0YX1fMD1cb3ZlcmxpbmV7eX0tXG92ZXJsaW5le3h9XntcdG9wfVxoYXR7XGJldGF9X0kKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{\beta}_I=\hat{\alpha}_I,\quad\hat{\beta}_0=\overline{y}-\overline{x}^{\top}\hat{\beta}_I
+\end{equation*}\]</span></p>
+<p>由前述、<a href="matrix--id--a203004a.html#prop-Transpose-559e1e5a" class="textbook-cross-reference" data-reference-key="prop:Transpose" data-reference-kind="ref+label" data-reference-title="性质 2.1.2" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 2.1.2(4)</a>和<a href="matrix--id--a203004a.html#prop-InvertibleMatrix-8a0b4e00" class="textbook-cross-reference" data-reference-key="prop:InvertibleMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.10" data-reference-items="11" data-reference-hint="请查看第 11 项">性质 2.1.10(11)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcaGF0e1xnYW1tYX1fSSY9XGxlZnRbXGxlZnQoXHRpbGRle1h9X2Ncb3BlcmF0b3JuYW1le2RpYWd9XGxlZnRce1xkZnJhY3sxfXtzXzF9LFxkZnJhY3sxfXtzXzJ9LFxkb3RzLFxkZnJhY3sxfXtzX3twLTF9fVxyaWdodFx9XHJpZ2h0KV57XHRvcH1cdGlsZGV7WH1fY1xvcGVyYXRvcm5hbWV7ZGlhZ31cbGVmdFx7XGRmcmFjezF9e3NfMX0sXGRmcmFjezF9e3NfMn0sXGRvdHMsXGRmcmFjezF9e3Nfe3AtMX19XHJpZ2h0XH1ccmlnaHRdXnstMX0gXFwKCQkmXHF1YWRcY2RvdFxsZWZ0KFx0aWxkZXtYfV9jXG9wZXJhdG9ybmFtZXtkaWFnfVxsZWZ0XHtcZGZyYWN7MX17c18xfSxcZGZyYWN7MX17c18yfSxcZG90cyxcZGZyYWN7MX17c197cC0xfX1ccmlnaHRcfVxyaWdodClee1x0b3B9eSBcXAoJCSY9XGxlZnQoXG9wZXJhdG9ybmFtZXtkaWFnfVxsZWZ0XHtcZGZyYWN7MX17c18xfSxcZGZyYWN7MX17c18yfSxcZG90cyxcZGZyYWN7MX17c197cC0xfX1ccmlnaHRcfVx0aWxkZXtYfV9jXntcdG9wfVx0aWxkZXtYfV9jXG9wZXJhdG9ybmFtZXtkaWFnfVxsZWZ0XHtcZGZyYWN7MX17c18xfSxcZGZyYWN7MX17c18yfSxcZG90cyxcZGZyYWN7MX17c197cC0xfX1ccmlnaHRcfVxyaWdodCleey0xfSBcXAoJCSZccXVhZFxjZG90XG9wZXJhdG9ybmFtZXtkaWFnfVxsZWZ0XHtcZGZyYWN7MX17c18xfSxcZGZyYWN7MX17c18yfSxcZG90cyxcZGZyYWN7MX17c197cC0xfX1ccmlnaHRcfVx0aWxkZXtYfV9jXntcdG9wfXkgXFwKCQk9JlxvcGVyYXRvcm5hbWV7ZGlhZ31ce3NfMSwgc18yLCBcZG90cywgc197cC0xfVx9KFx0aWxkZXtYfV9jXntcdG9wfVx0aWxkZXtYfV9jKV57LTF9XG9wZXJhdG9ybmFtZXtkaWFnfVx7c18xLCBzXzIsIFxkb3RzLCBzX3twLTF9XH1cb3BlcmF0b3JuYW1le2RpYWd9XGxlZnRce1xkZnJhY3sxfXtzXzF9LFxkZnJhY3sxfXtzXzJ9LFxkb3RzLFxkZnJhY3sxfXtzX3twLTF9fVxyaWdodFx9XHRpbGRle1h9X2Nee1x0b3B9eSAgXFwKCQk9JlxvcGVyYXRvcm5hbWV7ZGlhZ31ce3NfMSwgc18yLCBcZG90cywgc197cC0xfVx9XGhhdHtcYWxwaGF9X0kKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+\hat{\gamma}_I&amp;=\left[\left(\tilde{X}_c\operatorname{diag}\left\{\dfrac{1}{s_1},\dfrac{1}{s_2},\dots,\dfrac{1}{s_{p-1}}\right\}\right)^{\top}\tilde{X}_c\operatorname{diag}\left\{\dfrac{1}{s_1},\dfrac{1}{s_2},\dots,\dfrac{1}{s_{p-1}}\right\}\right]^{-1} \\
+&amp;\quad\cdot\left(\tilde{X}_c\operatorname{diag}\left\{\dfrac{1}{s_1},\dfrac{1}{s_2},\dots,\dfrac{1}{s_{p-1}}\right\}\right)^{\top}y \\
+&amp;=\left(\operatorname{diag}\left\{\dfrac{1}{s_1},\dfrac{1}{s_2},\dots,\dfrac{1}{s_{p-1}}\right\}\tilde{X}_c^{\top}\tilde{X}_c\operatorname{diag}\left\{\dfrac{1}{s_1},\dfrac{1}{s_2},\dots,\dfrac{1}{s_{p-1}}\right\}\right)^{-1} \\
+&amp;\quad\cdot\operatorname{diag}\left\{\dfrac{1}{s_1},\dfrac{1}{s_2},\dots,\dfrac{1}{s_{p-1}}\right\}\tilde{X}_c^{\top}y \\
+=&amp;\operatorname{diag}\{s_1, s_2, \dots, s_{p-1}\}(\tilde{X}_c^{\top}\tilde{X}_c)^{-1}\operatorname{diag}\{s_1, s_2, \dots, s_{p-1}\}\operatorname{diag}\left\{\dfrac{1}{s_1},\dfrac{1}{s_2},\dots,\dfrac{1}{s_{p-1}}\right\}\tilde{X}_c^{\top}y  \\
+=&amp;\operatorname{diag}\{s_1, s_2, \dots, s_{p-1}\}\hat{\alpha}_I
+\end{align*}\]</span></p>
+<p>将上述结果代入经验回归方程即可得到三种方程的等价性，同时： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdGlsZGV7WH1fc1xoYXR7XGdhbW1hfV9JPVx0aWxkZXtYfV9jXG9wZXJhdG9ybmFtZXtkaWFnfVxsZWZ0XHtcZGZyYWN7MX17c18xfSxcZGZyYWN7MX17c18yfSxcZG90cyxcZGZyYWN7MX17c197cC0xfX1ccmlnaHRcfVxvcGVyYXRvcm5hbWV7ZGlhZ31ce3NfMSwgc18yLCBcZG90cywgc197cC0xfVx9XGhhdHtcYWxwaGF9X0k9XHRpbGRle1h9X2NcaGF0e1xhbHBoYX1fSQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tilde{X}_s\hat{\gamma}_I=\tilde{X}_c\operatorname{diag}\left\{\dfrac{1}{s_1},\dfrac{1}{s_2},\dots,\dfrac{1}{s_{p-1}}\right\}\operatorname{diag}\{s_1, s_2, \dots, s_{p-1}\}\hat{\alpha}_I=\tilde{X}_c\hat{\alpha}_I
+\end{equation*}\]</span></p>
+<p>(4)根据(3)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGJlZ2lue2FsaWduZWR9CgkJCSZcb3BlcmF0b3JuYW1le1NTRX1fYz18fHktXGhhdHtcYWxwaGF9XzBcbWF0aGJmezF9X24tXHRpbGRle1h9X2NcaGF0e1xhbHBoYX1fSXx8XjI9fHx5LVxoYXR7XGJldGF9XzBcbWF0aGJmezF9X24tXG92ZXJsaW5le3h9XntcdG9wfVxoYXR7XGJldGF9X0lcbWF0aGJmezF9X24tXHRpbGRle1h9X2NcaGF0e1xiZXRhfV9JfHxeMiBcXAoJCQk9Jnx8eS1caGF0e1xiZXRhfV8wXG1hdGhiZnsxfV9uLVxtYXRoYmZ7MX1fblxvdmVybGluZXt4fV57XHRvcH1caGF0e1xiZXRhfV9JLVx0aWxkZXtYfV9jXGhhdHtcYmV0YX1fSXx8XjI9fHx5LVxoYXR7XGJldGF9XzBcbWF0aGJmezF9X24tXHRpbGRle1h9XGhhdHtcYmV0YX1fSXx8XjI9fHx5LVhcaGF0e1xiZXRhfXx8XjI9XG9wZXJhdG9ybmFtZXtTU0V9CgkJXGVuZHthbGlnbmVkfSBcXAoJCVxvcGVyYXRvcm5hbWV7U1NFfV9zPXx8eS1caGF0e1xnYW1tYX1fMFxtYXRoYmZ7MX1fbi1cdGlsZGV7WH1fc1xoYXR7XGdhbW1hfV9JfHxeMj18fHktXGhhdHtcYWxwaGF9XzBcbWF0aGJmezF9X24tXHRpbGRle1h9X2NcaGF0e1xhbHBoYX1fSXx8XjI9XG9wZXJhdG9ybmFtZXtTU0V9X2MKXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\begin{aligned}
+&amp;\operatorname{SSE}_c=||y-\hat{\alpha}_0\mathbf{1}_n-\tilde{X}_c\hat{\alpha}_I||^2=||y-\hat{\beta}_0\mathbf{1}_n-\overline{x}^{\top}\hat{\beta}_I\mathbf{1}_n-\tilde{X}_c\hat{\beta}_I||^2 \\
+=&amp;||y-\hat{\beta}_0\mathbf{1}_n-\mathbf{1}_n\overline{x}^{\top}\hat{\beta}_I-\tilde{X}_c\hat{\beta}_I||^2=||y-\hat{\beta}_0\mathbf{1}_n-\tilde{X}\hat{\beta}_I||^2=||y-X\hat{\beta}||^2=\operatorname{SSE}
+\end{aligned} \\
+\operatorname{SSE}_s=||y-\hat{\gamma}_0\mathbf{1}_n-\tilde{X}_s\hat{\gamma}_I||^2=||y-\hat{\alpha}_0\mathbf{1}_n-\tilde{X}_c\hat{\alpha}_I||^2=\operatorname{SSE}_c
+\end{gather*}\]</span></p>
+<p>于是<span class="math inline">\(\operatorname{SSE}=\operatorname{SSE}_c=\operatorname{SSE}_s\)</span>，类似<a href="linear-models--id--9bf6a06f.html#prop-ehat-d0724140" class="textbook-cross-reference" data-reference-key="prop:ehat" data-reference-kind="ref+label" data-reference-title="性质 13.1.2" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 13.1.2(2)</a>可得中间两式，由<a href="linear-models--id--9bf6a06f.html#theo-VarianceOfErrorTerm-f7ac46aa" class="textbook-cross-reference" data-reference-key="theo:VarianceOfErrorTerm" data-reference-kind="ref+label" data-reference-title="定理 13.2">定理 13.2</a>可知后式成立。</p>
+<p>(5)注意到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGxlZnQoXGZyYWN7eF97MWl9LVxvdmVybGluZXt4fV9pfXtzX2l9LFxmcmFje3hfezJpfS1cb3ZlcmxpbmV7eH1faX17c19pfSxcZG90cyxcZnJhY3t4X3tuaX0tXG92ZXJsaW5le3h9X2l9e3NfaX1ccmlnaHQpXntcdG9wfVxsZWZ0KFxmcmFje3hfezFqfS1cb3ZlcmxpbmV7eH1fan17c19qfSxcZnJhY3t4X3syan0tXG92ZXJsaW5le3h9X2p9e3Nfan0sXGRvdHMsXGZyYWN7eF97bmp9LVxvdmVybGluZXt4fV9qfXtzX2p9XHJpZ2h0KSBcXAoJCT0mXGZyYWN7MX17c19pc19qfVxzdW1fe2s9MX1ee259KHhfe2tpfS1cb3ZlcmxpbmV7eH1faSkoeF97a2p9LVxvdmVybGluZXt4fV9qKT1cZnJhY3tuLTF9e3NfaXNfan1cZnJhY3sxfXtuLTF9XHN1bV97az0xfV57bn0oeF97a2l9LVxvdmVybGluZXt4fV9pKSh4X3tran0tXG92ZXJsaW5le3h9X2opIFxcCgkJPSYobi0xKVx3aWRlaGF0e1xvcGVyYXRvcm5hbWV7Q29ycn19KFx0aWxkZXtYfSkoaTtqKQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\left(\frac{x_{1i}-\overline{x}_i}{s_i},\frac{x_{2i}-\overline{x}_i}{s_i},\dots,\frac{x_{ni}-\overline{x}_i}{s_i}\right)^{\top}\left(\frac{x_{1j}-\overline{x}_j}{s_j},\frac{x_{2j}-\overline{x}_j}{s_j},\dots,\frac{x_{nj}-\overline{x}_j}{s_j}\right) \\
+=&amp;\frac{1}{s_is_j}\sum_{k=1}^{n}(x_{ki}-\overline{x}_i)(x_{kj}-\overline{x}_j)=\frac{n-1}{s_is_j}\frac{1}{n-1}\sum_{k=1}^{n}(x_{ki}-\overline{x}_i)(x_{kj}-\overline{x}_j) \\
+=&amp;(n-1)\widehat{\operatorname{Corr}}(\tilde{X})(i;j)
+\end{align*}\]</span></p>
+<p>(6)由<a href="linear-models--id--9bf6a06f.html#prop-EstimableFunction-31d7362e" class="textbook-cross-reference" data-reference-key="prop:EstimableFunction" data-reference-kind="ref+label" data-reference-title="性质 13.1.1" data-reference-items="5" data-reference-hint="请查看第 5 项">性质 13.1.1(5)</a>和<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.4.3(3)</a>可知<span class="math inline">\(I_p\operatorname{Cov}(\hat{\beta})I_p=\sigma^2(X^{\top}X)^{-1}\)</span>，即<span class="math inline">\(\operatorname{Cov}(\hat{\beta})=\sigma^2(X^{\top}X)^{-1}\)</span>。第二式由(3)第二式即可得到。后两式由对应的正则方程和<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.4.3(3)</a>即可得到。&nbsp;◻</p>
+</div>
+<div id="note-13-8" class="note theorem-block env-note">
+<p><strong>note 13.8</strong>. 由上述定理第三条又可以看出中心化和标准化能够使得常数项与回归系数的估计被分开，常数项的估计值直接就等于<span class="math inline">\(y\)</span>的均值，并且由上述定理第六条可知对于中心化或标准化模型，常数项与回归系数的估计是不相关的，于是在理论分析中我们可以只关注回归系数的估计。标准化模型的另一个优势是可以消除变量量纲的影响，使得回归系数的估计可直接反应各自变量对因变量预测的重要程度。</p>
+</div>
+</section>
+<section id="id--d5be7a5c" class="level3">
+<h3 class="anchored" data-anchor-id="id--d5be7a5c"><span class="header-section-number">13.5.1</span> 显著性检验与复相关系数</h3>
+<section id="id--82410e2a" class="level4">
+<h4 class="anchored" data-anchor-id="id--82410e2a"><span class="header-section-number">13.5.1.1</span> 显著性检验</h4>
+<div id="definition-13-18" class="definition theorem-block env-definition">
+<p><strong>Definition 13.18</strong>. 对于<a href="#model-NormalLinearRegressionModel-8d51a88e" class="textbook-cross-reference" data-reference-key="model:NormalLinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定义 13.16">定义 13.16</a>，称假设检验： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlIXzA6XGJldGFfMT1cYmV0YV8yPVxjZG90cz1cYmV0YV97cC0xfT0wLFxxdWFkIEhfMTpcdGV4dHvoh7PlsJHmnInkuIDkuKrlm57lvZLns7vmlbDkuI3kuLp9MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+H_0:\beta_1=\beta_2=\cdots=\beta_{p-1}=0,\quad H_1:\text{至少有一个回归系数不为}0
+\end{equation*}\]</span></p>
+<p>为<strong>回归方程的显著性检验</strong>。称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlIXzA6XGJldGFfaT0wLFxxdWFkIEhfMTpcYmV0YV9pXG5lMApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+H_0:\beta_i=0,\quad H_1:\beta_i\ne0
+\end{equation*}\]</span></p>
+<p>为<strong>回归系数<span class="math inline">\(\beta_i\)</span>的显著性检验</strong>。</p>
+</div>
+<div id="theo-LinearRegressionModelTSH-a8048f5a" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.12</strong>. 对于<a href="#model-NormalLinearRegressionModel-8d51a88e" class="textbook-cross-reference" data-reference-key="model:NormalLinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定义 13.16">定义 13.16</a>，回归方程的显著性检验的统计量和拒绝域为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJRj1cZnJhY3tcaGF0e1xiZXRhfV9JXntcdG9wfVx0aWxkZXtYfV57XHRvcH1cbGVmdChJX24tXGZyYWN7MX17bn1cbWF0aGJmezF9X25cbWF0aGJmezF9X25ee1x0b3B9XHJpZ2h0KXkvKHAtMSl9e1xvcGVyYXRvcm5hbWV7U1NFfS8obi1wKX0sXHF1YWQgXHtGOkY+XG9wZXJhdG9ybmFtZXtGfV97cC0xLG4tcH0oMS1cYWxwaGEpXH0gXFwKCQlGPVxmcmFje1xoYXR7XGFscGhhfV9JXntcdG9wfVx0aWxkZXtYfV9jXntcdG9wfXkvKHAtMSl9e1xvcGVyYXRvcm5hbWV7U1NFfV9jLyhuLXApfSxccXVhZCBce0Y6Rj5cb3BlcmF0b3JuYW1le0Z9X3twLTEsbi1wfSgxLVxhbHBoYSlcfSBcXAoJCUY9XGZyYWN7XGhhdHtcZ2FtbWF9X0lee1x0b3B9XHRpbGRle1h9X3Nee1x0b3B9eS8ocC0xKX17XG9wZXJhdG9ybmFtZXtTU0V9X3MvKG4tcCl9LFxxdWFkIFx7RjpGPlxvcGVyYXRvcm5hbWV7Rn1fe3AtMSxuLXB9KDEtXGFscGhhKVx9ClxlbmR7Z2F0aGVyKn0="></span></p>
+<p><span class="math display">\[\begin{gather*}
+F=\frac{\hat{\beta}_I^{\top}\tilde{X}^{\top}\left(I_n-\frac{1}{n}\mathbf{1}_n\mathbf{1}_n^{\top}\right)y/(p-1)}{\operatorname{SSE}/(n-p)},\quad \{F:F&gt;\operatorname{F}_{p-1,n-p}(1-\alpha)\} \\
+F=\frac{\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y/(p-1)}{\operatorname{SSE}_c/(n-p)},\quad \{F:F&gt;\operatorname{F}_{p-1,n-p}(1-\alpha)\} \\
+F=\frac{\hat{\gamma}_I^{\top}\tilde{X}_s^{\top}y/(p-1)}{\operatorname{SSE}_s/(n-p)},\quad \{F:F&gt;\operatorname{F}_{p-1,n-p}(1-\alpha)\}
+\end{gather*}\]</span></p>
+<p>回归系数<span class="math inline">\(\beta_i\)</span>的显著性检验的统计量和拒绝域为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJdD1cZnJhY3tcaGF0e1xiZXRhfV9pfXtcc3FydHtjX3tpaX19XGhhdHtcc2lnbWF9fSxccXVhZFxsZWZ0XHt0Onx0fD5cb3BlcmF0b3JuYW1le3R9X3tuLXB9XGxlZnQoMS1cZnJhY3tcYWxwaGF9ezJ9XHJpZ2h0KVxyaWdodFx9ClxlbmR7Z2F0aGVyKn0="></span></p>
+<p><span class="math display">\[\begin{gather*}
+t=\frac{\hat{\beta}_i}{\sqrt{c_{ii}}\hat{\sigma}},\quad\left\{t:|t|&gt;\operatorname{t}_{n-p}\left(1-\frac{\alpha}{2}\right)\right\}
+\end{gather*}\]</span></p>
+<p>其中<span class="math inline">\((X^{\top}X)^{-1}=(c_{ij})\)</span>，另外两种情况下的统计量和拒绝域与上式类似。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)可以发现此时的假设检验即为在<a href="linear-models--id--b32833db.html#theo-NormalLinearModelHypothesisTesting-645780c8" class="textbook-cross-reference" data-reference-key="theo:NormalLinearModelHypothesisTesting" data-reference-kind="ref+label" data-reference-title="定理 13.6">定理 13.6</a>中取<span class="math inline">\(A=(\mathbf{0},I_{p-1}),\;b=\mathbf{0}\)</span>时的情况。原假设下模型变为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5X2k9XGFscGhhXzArXHZhcmVwc2lsb25faSxccXVhZCBpPTEsMixcZG90cyxuClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+y_i=\alpha_0+\varepsilon_i,\quad i=1,2,\dots,n
+\end{equation*}\]</span></p>
+<p>此时设计阵为<span class="math inline">\(\mathbf{1}_n\)</span>，正则方程为<span class="math inline">\(n\hat{\alpha}_0=n\overline{y}\)</span>，<span class="math inline">\(\hat{\alpha}=\overline{y}\)</span>，由<a href="linear-models--id--9bf6a06f.html#prop-SSEA0Calculate-035bf9a0" class="textbook-cross-reference" data-reference-key="prop:SSEA0Calculate" data-reference-kind="ref+label" data-reference-title="性质 13.1.3">性质 13.1.3</a>可得<span class="math inline">\(\operatorname{SSE}_A=y^{\top}y-\overline{y}\mathbf{1}_n^{\top}y=y^{\top}y-\overline{y}n\overline{y}=y^{\top}y-n\overline{y}^2\)</span>。备择假设下根据<a href="#theo-LinearRegressionModel-91fc5d84" class="textbook-cross-reference" data-reference-key="theo:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定理 13.11" data-reference-items="3" data-reference-hint="请查看第 3 项">定理 13.11(3)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1NTRX1fYz15XntcdG9wfXktXGhhdHtcYWxwaGF9XntcdG9wfVhfY157XHRvcH15PXlee1x0b3B9eS1caGF0e1xhbHBoYX1fMG5cb3ZlcmxpbmV7eX0tXGhhdHtcYWxwaGF9X0lee1x0b3B9XHRpbGRle1h9X2Nee1x0b3B9eT15XntcdG9wfXktblxvdmVybGluZXt5fV4yLVxoYXR7XGFscGhhfV9JXntcdG9wfVx0aWxkZXtYfV9jXntcdG9wfXkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{SSE}_c=y^{\top}y-\hat{\alpha}^{\top}X_c^{\top}y=y^{\top}y-\hat{\alpha}_0n\overline{y}-\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y=y^{\top}y-n\overline{y}^2-\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y
+\end{equation*}\]</span></p>
+<p>于是有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1NTRX1fQS1cb3BlcmF0b3JuYW1le1NTRX1fYz15XntcdG9wfXktblxvdmVybGluZXt5fV4yLSh5XntcdG9wfXktblxvdmVybGluZXt5fV4yLVxoYXR7XGFscGhhfV9JXntcdG9wfVx0aWxkZXtYfV9jXntcdG9wfXkpPVxoYXR7XGFscGhhfV9JXntcdG9wfVx0aWxkZXtYfV9jXntcdG9wfXkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{SSE}_A-\operatorname{SSE}_c=y^{\top}y-n\overline{y}^2-(y^{\top}y-n\overline{y}^2-\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y)=\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y
+\end{equation*}\]</span></p>
+<p>由<a href="linear-models--id--b32833db.html#theo-NormalLinearModelHypothesisTesting-645780c8" class="textbook-cross-reference" data-reference-key="theo:NormalLinearModelHypothesisTesting" data-reference-kind="ref+label" data-reference-title="定理 13.6" data-reference-items="5" data-reference-hint="请查看第 5 项">定理 13.6(5)</a>即可得出第二式。由<span class="math inline">\(\tilde{X}_c=\left(I_n-\dfrac{1}{n}\mathbf{1}_n\mathbf{1}_n^{\top}\right)\tilde{X}\)</span>和<a href="#theo-LinearRegressionModel-91fc5d84" class="textbook-cross-reference" data-reference-key="theo:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定理 13.11" data-reference-items="3|4" data-reference-hint="请查看第 3、4 项">定理 13.11(3)(4)</a>即可得剩下两式。</p>
+<p>(2)仿照<a href="linear-models--id--b32833db.html#prop-NormalLinearModel-6e0f5257" class="textbook-cross-reference" data-reference-key="prop:NormalLinearModel" data-reference-kind="ref+label" data-reference-title="性质 13.2.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 13.2.1(2)</a>的证明过程可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaGF0e1xiZXRhfVxzaW1cb3BlcmF0b3JuYW1le059X3BbXGJldGEsXHNpZ21hXjIoWF57XHRvcH1YKV57LTF9XQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{\beta}\sim\operatorname{N}_p[\beta,\sigma^2(X^{\top}X)^{-1}]
+\end{equation*}\]</span></p>
+<p>记<span class="math inline">\((X^{\top}X)^{-1}=(c_{ij})\)</span>，由<a href="probability-basics--id--87bacc6c.html#prop-MultiNormal-b0900be1" class="textbook-cross-reference" data-reference-key="prop:MultiNormal" data-reference-kind="ref+label" data-reference-title="性质 6.5.8" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.5.8(3)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaGF0e1xiZXRhfV9pXHNpbVxvcGVyYXRvcm5hbWV7Tn0oXGJldGFfaSxcc2lnbWFeMmNfe2lpfSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{\beta}_i\sim\operatorname{N}(\beta_i,\sigma^2c_{ii})
+\end{equation*}\]</span></p>
+<p>所以当<span class="math inline">\(H_0\)</span>成立时有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tcaGF0e1xiZXRhfV9pfXtcc2lnbWFcc3FydHtjX3tpaX19fVxzaW1cb3BlcmF0b3JuYW1le059KDAsMSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\hat{\beta}_i}{\sigma\sqrt{c_{ii}}}\sim\operatorname{N}(0,1)
+\end{equation*}\]</span></p>
+<p>由<a href="linear-models--id--b32833db.html#prop-NormalLinearModel-6e0f5257" class="textbook-cross-reference" data-reference-key="prop:NormalLinearModel" data-reference-kind="ref+label" data-reference-title="性质 13.2.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 13.2.1(2)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3sobi1wKVxoYXR7XHNpZ21hfV4yfXtcc2lnbWFeMn1cc2ltXGNoaV97bi1wfV4yClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{(n-p)\hat{\sigma}^2}{\sigma^2}\sim\chi_{n-p}^2
+\end{equation*}\]</span></p>
+<p>所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tcaGF0e1xiZXRhfV9pfXtcc2lnbWFcc3FydHtjX3tpaX19fVxCaWcvXHNxcnR7XGZyYWN7KG4tcClcaGF0e1xzaWdtYX1eMn17XHNpZ21hXjIobi1wKX19PVxmcmFje1xoYXR7XGJldGF9X2l9e1xzcXJ0e2Nfe2lpfX1caGF0e1xzaWdtYX19XHNpbSB0X3tuLXB9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\hat{\beta}_i}{\sigma\sqrt{c_{ii}}}\Big/\sqrt{\frac{(n-p)\hat{\sigma}^2}{\sigma^2(n-p)}}=\frac{\hat{\beta}_i}{\sqrt{c_{ii}}\hat{\sigma}}\sim t_{n-p}
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+</section>
+<section id="id--227f065d" class="level4">
+<h4 class="anchored" data-anchor-id="id--227f065d"><span class="header-section-number">13.5.1.2</span> 复相关系数</h4>
+<div id="note-13-9" class="note theorem-block env-note">
+<p><strong>note 13.9</strong>. 复相关系数度量的是回归自变量和因变量之间的最大相关系数<span class="todo-note todo-info" role="note">以后给出证明并联系多元统计中的典型相关分析，修改前述复相关系数的叙述与此处的叙述</span>，由前述，当选用中心化模型或者标准化模型后我们可以把常数项剥离出去，这样就可以只剩下因变量与回归自变量了。由<a href="matrix--id--a203004a.html#prop-Trace-e3d6427f" class="textbook-cross-reference" data-reference-key="prop:Trace" data-reference-kind="ref+label" data-reference-title="性质 2.1.5" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 2.1.5(4)</a>和<a href="#theo-LinearRegressionModel-91fc5d84" class="textbook-cross-reference" data-reference-key="theo:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定理 13.11" data-reference-items="3" data-reference-hint="请查看第 3 项">定理 13.11(3)</a>可知此时的回归平方和应该修改为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1JTU30oXGJldGEpPVxoYXR7XGJldGF9X0lee1x0b3B9XHRpbGRle1h9XntcdG9wfSh5LVxvdmVybGluZXt5fSk9XGhhdHtcYmV0YX1fSV57XHRvcH1cdGlsZGV7WH1ee1x0b3B9XGxlZnQoSV9uLVxmcmFjezF9e259XG1hdGhiZnsxfV9uXG1hdGhiZnsxfV9uXntcdG9wfVxyaWdodCl5PVxoYXR7XGFscGhhfV9JXntcdG9wfVx0aWxkZXtYfV9jXntcdG9wfXk9XGhhdHtcZ2FtbWF9X0lee1x0b3B9XHRpbGRle1h9X3Nee1x0b3B9eQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{RSS}(\beta)=\hat{\beta}_I^{\top}\tilde{X}^{\top}(y-\overline{y})=\hat{\beta}_I^{\top}\tilde{X}^{\top}\left(I_n-\frac{1}{n}\mathbf{1}_n\mathbf{1}_n^{\top}\right)y=\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y=\hat{\gamma}_I^{\top}\tilde{X}_s^{\top}y
+\end{equation*}\]</span></p>
+<p>总平方和为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1JTU31fe1x0ZXh0e+aAu319PSh5LVxvdmVybGluZXt5fSlee1x0b3B9KHktXG92ZXJsaW5le3l9KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{RSS}_{\text{总}}=(y-\overline{y})^{\top}(y-\overline{y})
+\end{equation*}\]</span></p>
+<p>由<a href="matrix--id--a203004a.html#prop-Trace-e3d6427f" class="textbook-cross-reference" data-reference-key="prop:Trace" data-reference-kind="ref+label" data-reference-title="性质 2.1.5" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 2.1.5(4)</a>和<a href="#theo-LinearRegressionModel-91fc5d84" class="textbook-cross-reference" data-reference-key="theo:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定理 13.11" data-reference-items="3" data-reference-hint="请查看第 3 项">定理 13.11(3)</a>可得线性回归模型的复相关系数公式为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlSXjI9XGZyYWN7XGhhdHtcYWxwaGF9X0lee1x0b3B9XHRpbGRle1h9X2Nee1x0b3B9eX17KHktXG92ZXJsaW5le3l9KV57XHRvcH0oeS1cb3ZlcmxpbmV7eX0pfT1cZnJhY3tcaGF0e1xnYW1tYX1fSV57XHRvcH1cdGlsZGV7WH1fc157XHRvcH15fXsoeS1cb3ZlcmxpbmV7eX0pXntcdG9wfSh5LVxvdmVybGluZXt5fSl9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+R^2=\frac{\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y}{(y-\overline{y})^{\top}(y-\overline{y})}=\frac{\hat{\gamma}_I^{\top}\tilde{X}_s^{\top}y}{(y-\overline{y})^{\top}(y-\overline{y})}
+\end{equation*}\]</span></p>
+<p><span class="todo-note todo-info" role="note">补充调整后<span class="math inline">\(R^2\)</span></span></p>
+</div>
+<div id="theo-LinearRegressionModelFR2-4ea581a6" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.13</strong>. 对于<a href="#model-CentralizedStandardizedLinearModel-cec82ac6" class="textbook-cross-reference" data-reference-key="model:CentralizedStandardizedLinearModel" data-reference-kind="ref+label" data-reference-title="定义 13.17">定义 13.17</a>，回归方程的显著性检验的统计量<span class="math inline">\(F\)</span>与复相关系数<span class="math inline">\(R^2\)</span>有如下关系： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlGPVxmcmFje1JeMn17MS1SXjJ9XGZyYWN7bi1wfXtwLTF9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+F=\frac{R^2}{1-R^2}\frac{n-p}{p-1}
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="#theo-LinearRegressionModelTSH-a8048f5a" class="textbook-cross-reference" data-reference-key="theo:LinearRegressionModelTSH" data-reference-kind="ref+label" data-reference-title="定理 13.12" data-reference-items="1" data-reference-hint="请查看第 1 项">定理 13.12(1)</a>中<span class="math inline">\(\operatorname{SSE}_c\)</span>的公式可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlGJj1cZnJhY3tcaGF0e1xhbHBoYX1fSV57XHRvcH1cdGlsZGV7WH1fY157XHRvcH15LyhwLTEpfXtcb3BlcmF0b3JuYW1le1NTRX1fYy8obi1wKX09XGZyYWN7XGhhdHtcYWxwaGF9X0lee1x0b3B9XHRpbGRle1h9X2Nee1x0b3B9eS9bXG9wZXJhdG9ybmFtZXtSU1N9X3tcdGV4dHvmgLt9fShwLTEpXX17Wyh5LVxvdmVybGluZXt5fSlee1x0b3B9KHktXG92ZXJsaW5le3l9KS1caGF0e1xhbHBoYX1fSV57XHRvcH1cdGlsZGV7WH1fY157XHRvcH15XS9bXG9wZXJhdG9ybmFtZXtSU1N9X3tcdGV4dHvmgLt9fShuLXApXX0gXFwKCQkmPVxmcmFje1JeMi8ocC0xKX17KDEtUl4yKS8obi1wKX09XGZyYWN7Ul4yfXsxLVJeMn1cZnJhY3tuLXB9e3AtMX0KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+F&amp;=\frac{\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y/(p-1)}{\operatorname{SSE}_c/(n-p)}=\frac{\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y/[\operatorname{RSS}_{\text{总}}(p-1)]}{[(y-\overline{y})^{\top}(y-\overline{y})-\hat{\alpha}_I^{\top}\tilde{X}_c^{\top}y]/[\operatorname{RSS}_{\text{总}}(n-p)]} \\
+&amp;=\frac{R^2/(p-1)}{(1-R^2)/(n-p)}=\frac{R^2}{1-R^2}\frac{n-p}{p-1}
+\end{align*}\]</span></p>
+<p>类似可得标准化模型时的结果。&nbsp;◻</p>
+</div>
+</section>
+</section>
+<section id="id--61921f83" class="level3">
+<h3 class="anchored" data-anchor-id="id--61921f83"><span class="header-section-number">13.5.2</span> 模型选择</h3>
+<div id="theorem-13-14" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.14</strong>. 当全模型正确时：</p>
+<ol type="1">
+<li><p>剔除一部分自变量后，可使得剩余的那部分自变量的回归系数的LSE的方差减小，但此时的估计一般为有偏估计。若被剔除的自变量对因变量影响较小，则可使得剩余的那部分自变量的回归系数的LSE的MSE减小；</p></li>
+<li><p>若用选模型作预测，预测一般是有偏的，但预测偏差的方差减小。若被剔除的自变量对因变量影响较小，则可使得预测的MSE减小。</p></li>
+</ol>
+</div>
+<section id="rmsq-a913c3ff" class="level4">
+<h4 class="anchored" data-anchor-id="rmsq-a913c3ff"><span class="header-section-number">13.5.2.1</span> RMSq准则</h4>
+</section>
+<section id="cp-d1ffa075" class="level4">
+<h4 class="anchored" data-anchor-id="cp-d1ffa075"><span class="header-section-number">13.5.2.2</span> Cp准则</h4>
+</section>
+<section id="aic-ee578dfa" class="level4">
+<h4 class="anchored" data-anchor-id="aic-ee578dfa"><span class="header-section-number">13.5.2.3</span> AIC准则</h4>
+</section>
+<section id="id--7a805ede" class="level4">
+<h4 class="anchored" data-anchor-id="id--7a805ede"><span class="header-section-number">13.5.2.4</span> 模型选择方法</h4>
+<div id="method-13-1" class="method theorem-block env-method">
+<p><strong>Method 13.1</strong>. <strong>（Best subset selection）</strong></p>
+<p>对所有可能的自变量组合拟合线性回归模型并选定一个模型指标，选择指标最优的变量组合。</p>
+</div>
+<div id="method-13-2" class="method theorem-block env-method">
+<p><strong>Method 13.2</strong>. <strong>（Forward Selection）</strong></p>
+<p>从不包含任何自变量的模型开始，选择与因变量相关系数的绝对值最大且引入模型后能够通过回归系数的显著性检验的自变量，将之添加入模型中，迭代至终止条件，如达到最大自变量个数或没有自变量能够通过回归系数的显著性检验等。</p>
+</div>
+<div id="method-13-3" class="method theorem-block env-method">
+<p><strong>Method 13.3</strong>. <strong>（Backward Selection）</strong></p>
+<p>从全模型开始，选择回归系数的显著性检验中<span class="math inline">\(t\)</span>统计量绝对值最小的变量，若它显著，则终止，认为最优模型为全模型；若它不显著，则删除该变量。迭代至终止条件，如达到最小自变量个数或所有剩余的自变量都能够通过回归系数的显著性检验。</p>
+</div>
+<div id="method-13-4" class="method theorem-block env-method">
+<p><strong>Method 13.4</strong>. <strong>（Stepwise）</strong></p>
+<p>从不包含任何自变量的模型开始，选择与因变量相关系数的绝对值最大且引入模型后能够通过回归系数的显著性检验的自变量，将之添加入模型中。在剩余自变量中选择与因变量相关系数的绝对值最大且引入模型后能够通过回归系数的显著性检验的自变量，将之添加入模型中。对这两个自变量进行回归系数的显著性检验，删除不显著的变量，再从排除这两个自变量后剩余的自变量中按照前述规则添加一个自变量，然后按照前述规则删除相应的变量。迭代至终止条件。</p>
+</div>
+</section>
+</section>
+<section id="id--1651481a" class="level3">
+<h3 class="anchored" data-anchor-id="id--1651481a"><span class="header-section-number">13.5.3</span> 回归诊断</h3>
+<section id="id--485c534c" class="level4">
+<h4 class="anchored" data-anchor-id="id--485c534c"><span class="header-section-number">13.5.3.1</span> 残差分析</h4>
+<div id="definition-13-19" class="definition theorem-block env-definition">
+<p><strong>Definition 13.19</strong>. 称以某种残差为纵坐标、其它量为横坐标的散点图为<a href="../chapters/glossary-r.html#term-ResidualPlot" class="term" title="residual plot">残差图<span class="term-english">（residual plot）</span></a>。</p>
+</div>
+<div id="definition-13-20" class="definition theorem-block env-definition">
+<p><strong>Definition 13.20</strong>. 当模型为<a href="#model-NormalLinearRegressionModel-8d51a88e" class="textbook-cross-reference" data-reference-key="model:NormalLinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定义 13.16">定义 13.16</a>时，将： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlyX2k9XGZyYWN7XGhhdHtcdmFyZXBzaWxvbn1faX17XHNxcnR7XGhhdHtcc2lnbWF9XjIoMS1wX3tpaX0pfX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+r_i=\frac{\hat{\varepsilon}_i}{\sqrt{\hat{\sigma}^2(1-p_{ii})}}
+\end{equation*}\]</span></p>
+<p>称为<a href="../chapters/glossary-s.html#term-StudentizedResidual" class="term" title="studentized residual">学生化残差<span class="term-english">（studentized residual）</span></a>。由<a href="linear-models--id--9bf6a06f.html#prop-ehat-d0724140" class="textbook-cross-reference" data-reference-key="prop:ehat" data-reference-kind="ref+label" data-reference-title="性质 13.1.2" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 13.1.2(1)</a>可知它相当于是对<span class="math inline">\(\hat{\varepsilon}\)</span>进行标准化然后用<span class="math inline">\(\sigma^2\)</span>的估计<span class="math inline">\(\hat{\sigma}^2\)</span>进行替换后得到的值。</p>
+</div>
+<div id="note-13-10" class="note theorem-block env-note">
+<p><strong>note 13.10</strong>. 应用上可以近似地认为<span class="math inline">\(r_i\)</span>相互独立且服从<span class="math inline">\(\operatorname{N}(0,1)\)</span>。若将<span class="math inline">\(\hat{\varepsilon}\)</span>与<span class="math inline">\(\hat{y}\)</span>画作二维散点图，以<span class="math inline">\(\hat{y}\)</span>为横坐标、<span class="math inline">\(r_i\)</span>为纵坐标，点的纵坐标应大致分布于<span class="math inline">\([-2,2]\)</span>，且由<a href="linear-models--id--9bf6a06f.html#prop-ehat-d0724140" class="textbook-cross-reference" data-reference-key="prop:ehat" data-reference-kind="ref+label" data-reference-title="性质 13.1.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 13.1.2(3)</a>和<a href="probability-basics--id--87bacc6c.html#prop-MultiNormal-b0900be1" class="textbook-cross-reference" data-reference-key="prop:MultiNormal" data-reference-kind="ref+label" data-reference-title="性质 6.5.8" data-reference-items="2|8" data-reference-hint="请查看第 2、8 项">性质 6.5.8(2)(8)</a>可得这些点不应呈现出任何趋势（<span class="math inline">\(\hat{y}\)</span>与<span class="math inline">\(\hat{\varepsilon}_i\)</span>独立）。若不满足上述现象，则此时模型有问题，可能是漏掉了重要的回归自变量，也可能是数据不满足<a href="#model-NormalLinearRegressionModel-8d51a88e" class="textbook-cross-reference" data-reference-key="model:NormalLinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定义 13.16">定义 13.16</a>中的假设。在数据不满足<a href="#model-NormalLinearRegressionModel-8d51a88e" class="textbook-cross-reference" data-reference-key="model:NormalLinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定义 13.16">定义 13.16</a>中的假设时，一个解决方案是对<span class="math inline">\(y\)</span>实施变换，使得变换后得到的向量与回归自变量之间存在线性相关关系，同时让误差也符合假设，一个在<span class="math inline">\(y\)</span>值全部为正数时使用广泛的变换就是下述的Box-Cox变换。</p>
+</div>
+</section>
+<section id="box-cox-e8ea3d19" class="level4">
+<h4 class="anchored" data-anchor-id="box-cox-e8ea3d19"><span class="header-section-number">13.5.3.2</span> Box-Cox变换</h4>
+<div id="definition-13-21" class="definition theorem-block env-definition">
+<p><strong>Definition 13.21</strong>. Box-Cox变换是对各分量都为正数的<span class="math inline">\(y\)</span>进行如下变换： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5X2leeyhcbGFtYmRhKX09CgkJXGJlZ2lue2Nhc2VzfQoJCQlcZGZyYWN7eV9pXntcbGFtYmRhfS0xfXtcbGFtYmRhfSwmXGxhbWJkYVxuZTAgXFwKCQkJXGxuIHlfaSwmXGxhbWJkYT0wCgkJXGVuZHtjYXNlc30KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+y_i^{(\lambda)}=
+\begin{cases}
+\dfrac{y_i^{\lambda}-1}{\lambda},&amp;\lambda\ne0 \\
+\ln y_i,&amp;\lambda=0
+\end{cases}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\lambda\)</span>是一个待定的变换参数。</p>
+</div>
+<div id="note-13-11" class="note theorem-block env-note">
+<p><strong>note 13.11</strong>. 可以看出Box-Cox变换是一个变换族，包括了对数变换、平方根变换和倒数变换等。确定<span class="math inline">\(\lambda\)</span>的值的方式为极大似然估计法，选择<span class="math inline">\(\lambda\)</span>值使得<span class="math inline">\(y^{(\lambda)}\sim\operatorname{N}(X\beta,\sigma^2I_n)\)</span>最有可能发生，这一方法的选择是很直观的。实际操作时若<span class="math inline">\(y\)</span>有分量非正，可通过平移将其变换为全部为正值的情况，然后再进行Box-Cox变换。下面解释实际计算。</p>
+<p>对于固定的<span class="math inline">\(\lambda\)</span>，<span class="math inline">\(\beta\)</span>和<span class="math inline">\(\sigma^2\)</span>的似然函数为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlMKFxiZXRhLFxzaWdtYV4yLFxsYW1iZGEpPVxmcmFjezF9eygyXHBpKV57XGZyYWN7bn17Mn19KFxzaWdtYV4yKV5cZnJhY3tufXsyfX1cZXhwXGxlZnQoLVxmcmFjezF9ezJcc2lnbWFeMn18fHleeyhcbGFtYmRhKX0tWFxiZXRhfHxeMlxyaWdodCl8XG1hdGhiZntKfXwKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+L(\beta,\sigma^2,\lambda)=\frac{1}{(2\pi)^{\frac{n}{2}}(\sigma^2)^\frac{n}{2}}\exp\left(-\frac{1}{2\sigma^2}||y^{(\lambda)}-X\beta||^2\right)|\mathbf{J}|
+\end{equation*}\]</span></p>
+<p><span class="math inline">\(\mathbf{J}\)</span>为变换的Jacobi行列式： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbWF0aGJme0p9PVxsZWZ0fFxmcmFje1xtYXRob3B7fVwhXG1hdGhybXtkfXlfaV57KFxsYW1iZGEpfX17XG1hdGhvcHt9XCFcbWF0aHJte2R9eV9pfVxyaWdodHw9XHByb2Rfe2k9MX1ee259eV9pXntcbGFtYmRhLTF9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathbf{J}=\left|\frac{\mathop{}\!\mathrm{d}y_i^{(\lambda)}}{\mathop{}\!\mathrm{d}y_i}\right|=\prod_{i=1}^{n}y_i^{\lambda-1}
+\end{equation*}\]</span></p>
+<p>由<a href="linear-models--id--b32833db.html#prop-NormalLinearModel-6e0f5257" class="textbook-cross-reference" data-reference-key="prop:NormalLinearModel" data-reference-kind="ref+label" data-reference-title="性质 13.2.1" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 13.2.1(1)</a>可知此时<span class="math inline">\(\beta\)</span>和<span class="math inline">\(\sigma^2\)</span>的极大似然估计为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaGF0e1xiZXRhfShcbGFtYmRhKT0oWF57XHRvcH1YKV57LTF9WF57XHRvcH15XnsoXGxhbWJkYSl9LFxxdWFkXGhhdHtcc2lnbWF9XjIoXGxhbWJkYSk9XGZyYWN7MX17bn1cb3BlcmF0b3JuYW1le1NTRX0oXGxhbWJkYSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{\beta}(\lambda)=(X^{\top}X)^{-1}X^{\top}y^{(\lambda)},\quad\hat{\sigma}^2(\lambda)=\frac{1}{n}\operatorname{SSE}(\lambda)
+\end{equation*}\]</span></p>
+<p>对应的对数似然函数最大值为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbG4gTF97XHRleHR7bWF4fX0oXGxhbWJkYSk9LVxmcmFje259ezJ9XGxuMlxwaS1cZnJhY3tufXsyfVxsblxmcmFje1xvcGVyYXRvcm5hbWV7U1NFfShcbGFtYmRhKX17bn0tXGZyYWN7MX17Mn1cZnJhY3tufXtcb3BlcmF0b3JuYW1le1NTRX0oXGxhbWJkYSl9XG9wZXJhdG9ybmFtZXtTU0V9KFxsYW1iZGEpK1xsblxtYXRoYmZ7Sn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\ln L_{\text{max}}(\lambda)=-\frac{n}{2}\ln2\pi-\frac{n}{2}\ln\frac{\operatorname{SSE}(\lambda)}{n}-\frac{1}{2}\frac{n}{\operatorname{SSE}(\lambda)}\operatorname{SSE}(\lambda)+\ln\mathbf{J}
+\end{equation*}\]</span></p>
+<p>由<a href="linear-models--id--9bf6a06f.html#prop-ehat-d0724140" class="textbook-cross-reference" data-reference-key="prop:ehat" data-reference-kind="ref+label" data-reference-title="性质 13.1.2" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 13.1.2(2)</a>可知略去与<span class="math inline">\(\lambda\)</span>无关的项之后的对数似然函数最大值为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcbG4gTF97XHRleHR7bWF4fX0oXGxhbWJkYSkmPS1cZnJhY3tufXsyfVxsbiBcb3BlcmF0b3JuYW1le1NTRX0oXGxhbWJkYSkrXHN1bV97aT0xfV57bn1cbG4geV9pXntcbGFtYmRhLTF9PS1cZnJhY3tufXsyfVxsblx7W3leeyhcbGFtYmRhKX1dXntcdG9wfShJX24tUF9YKXleeyhcbGFtYmRhKX1cfStcZnJhY3tufXsyfVxsblxtYXRoYmZ7Sn1ee1xmcmFjezJ9e259fSBcXAoJCSY9LVxmcmFje259ezJ9XGxuXGxlZnRce1xmcmFje1t5XnsoXGxhbWJkYSl9XV57XHRvcH19e1xtYXRoYmZ7Sn1ee1xmcmFjezF9e259fX0oSV9uLVBfWClcZnJhY3t5XnsoXGxhbWJkYSl9fXtcbWF0aGJme0p9XntcZnJhY3sxfXtufX19XHJpZ2h0XH0KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+\ln L_{\text{max}}(\lambda)&amp;=-\frac{n}{2}\ln \operatorname{SSE}(\lambda)+\sum_{i=1}^{n}\ln y_i^{\lambda-1}=-\frac{n}{2}\ln\{[y^{(\lambda)}]^{\top}(I_n-P_X)y^{(\lambda)}\}+\frac{n}{2}\ln\mathbf{J}^{\frac{2}{n}} \\
+&amp;=-\frac{n}{2}\ln\left\{\frac{[y^{(\lambda)}]^{\top}}{\mathbf{J}^{\frac{1}{n}}}(I_n-P_X)\frac{y^{(\lambda)}}{\mathbf{J}^{\frac{1}{n}}}\right\}
+\end{align*}\]</span></p>
+<p>可以看出<span class="math inline">\(-\dfrac{n}{2}\)</span>也可略去，因为对数函数是单调函数，所以它也可以略去，于是只需解： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbGFtYmRhPVx1bmRlcnNldHtcbGFtYmRhfXtcYXJnXG1pbn1cZnJhY3tbeV57KFxsYW1iZGEpfV1ee1x0b3B9fXtcbWF0aGJme0p9XntcZnJhY3sxfXtufX19KElfbi1QX1gpXGZyYWN7eV57KFxsYW1iZGEpfX17XG1hdGhiZntKfV57XGZyYWN7MX17bn19fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\lambda=\underset{\lambda}{\arg\min}\frac{[y^{(\lambda)}]^{\top}}{\mathbf{J}^{\frac{1}{n}}}(I_n-P_X)\frac{y^{(\lambda)}}{\mathbf{J}^{\frac{1}{n}}}
+\end{equation*}\]</span></p>
+<p>记<span class="math inline">\(z^{(\lambda)}=\dfrac{y^{(\lambda)}}{\mathbf{J}^{\frac{1}{n}}}\)</span>，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl6X2leeyhcbGFtYmRhKX09CgkJXGJlZ2lue2Nhc2VzfQoJCQlcZGZyYWN7eV9pXntcbGFtYmRhfS0xfXtcbGFtYmRhXGxlZnQoXHByb2RcbGltaXRzX3tpPTF9XntufXlfaVxyaWdodClee1xmcmFje1xsYW1iZGEtMX17bn19fSwmXGxhbWJkYVxuZTAgXFwKCQkJXGRmcmFje1xsbiB5X2l9e1xsZWZ0KFxwcm9kXGxpbWl0c197aT0xfV57bn15X2lccmlnaHQpXntcZnJhY3tcbGFtYmRhLTF9e259fX0sJlxsYW1iZGE9MAoJCVxlbmR7Y2FzZXN9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+z_i^{(\lambda)}=
+\begin{cases}
+\dfrac{y_i^{\lambda}-1}{\lambda\left(\prod\limits_{i=1}^{n}y_i\right)^{\frac{\lambda-1}{n}}},&amp;\lambda\ne0 \\
+\dfrac{\ln y_i}{\left(\prod\limits_{i=1}^{n}y_i\right)^{\frac{\lambda-1}{n}}},&amp;\lambda=0
+\end{cases}
+\end{equation*}\]</span></p>
+<p><span class="math inline">\(\lambda\)</span>的解析表达式一般来讲很难得到，但我们可以求解数值解，即对不同的<span class="math inline">\(\lambda\)</span>计算<span class="math inline">\(z^{(\lambda)}\)</span>和<span class="math inline">\(I_n-P_X\)</span>。为了便于计算机计算，可预先计算的量为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlJX24tUF9YLFxxdWFkXHNxcnRbbl17XHByb2RcbGltaXRzX3tpPTF9XntufXlfaX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+I_n-P_X,\quad\sqrt[n]{\prod\limits_{i=1}^{n}y_i}
+\end{equation*}\]</span></p>
+</div>
+<div id="source-alg-BoxCox-a64e1a9f" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 13.1</span> <span class="algorithm-title">Box-Cox 变换的计算机求解</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> 观测向量 <span class="math inline">\(y = (y_1,\dots,y_n)^{\top}\)</span>，设计矩阵 <span class="math inline">\(X\)</span>，候选参数集合 <span class="math inline">\(\Lambda\)</span></p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> 最优参数 <span class="math inline">\(\hat{\lambda}\)</span>和变换后的向量<span class="math inline">\(y^{(\lambda)}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="1">
+<p><strong>预处理:</strong> 若存在 <span class="math inline">\(y_i \le 0\)</span>，则对 <span class="math inline">\(y\)</span> 作平移: <span class="math inline">\(y \gets y + c\)</span>，其中 <span class="math inline">\(c &gt; -\min(y_i)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="2">
+<p><strong>计算预备量:</strong></p>
+</div>
+<div class="algorithm-line algorithm-statex algorithm-depth-0" data-depth="0">
+<p>) <span class="math inline">\(I_n - P_X\)</span></p>
+</div>
+<div class="algorithm-line algorithm-statex algorithm-depth-0" data-depth="0">
+<p>) 几何平均数 <span class="math inline">\(g = \sqrt[n]{\prod\limits_{i=1}^n y_i}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-0" data-depth="0" data-line="3">
+<p><strong>for</strong> <span class="math inline">\(\lambda \in \Lambda\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="4">
+<p><strong>if</strong> <span class="math inline">\(\lambda \ne 0\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="5">
+<p>计算变换向量<span class="math inline">\(z^{(\lambda)}\)</span>，其中： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJel9pXnsoXGxhbWJkYSl9PVxkZnJhY3t5X2leXGxhbWJkYS0xfXtcbGFtYmRhIGdee1xsYW1iZGEtMX19LFw7aT0xLDIsXGRvdHMsbgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+z_i^{(\lambda)}=\dfrac{y_i^\lambda-1}{\lambda g^{\lambda-1}},\;i=1,2,\dots,n
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-else algorithm-depth-1" data-depth="1" data-line="6">
+<p><strong>else</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="7">
+<p>计算变换向量<span class="math inline">\(z^{(\lambda)}\)</span>，其中： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJel9pXnsoXGxhbWJkYSl9PVxkZnJhY3tcbG4geV9pfXtnXntcbGFtYmRhLTF9fSxcO2k9MSwyLFxkb3RzLG4KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+z_i^{(\lambda)}=\dfrac{\ln y_i}{g^{\lambda-1}},\;i=1,2,\dots,n
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="8">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="9">
+<p>计算误差平方和: <span class="display-math-copy-marker" data-source-tex="XG9wZXJhdG9ybmFtZXtTU0V9KFxsYW1iZGEpID0gW3peeyhcbGFtYmRhKX1dXntcdG9wfSAoSV9uIC0gUF9YKSB6XnsoXGxhbWJkYSl9"></span></p>
+<p><span class="math display">\[
+\operatorname{SSE}(\lambda) = [z^{(\lambda)}]^{\top} (I_n - P_X) z^{(\lambda)}
+\]</span></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-0" data-depth="0" data-line="10">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="11">
+<p><strong>选择最优参数:</strong> <span class="display-math-copy-marker" data-source-tex="XGhhdHtcbGFtYmRhfSA9IFx1bmRlcnNldHtcbGFtYmRhIFxpbiBcTGFtYmRhfXtcYXJnXG1pbn1cb3BlcmF0b3JuYW1le1NTRX0oXGxhbWJkYSk="></span></p>
+<p><span class="math display">\[
+\hat{\lambda} = \underset{\lambda \in \Lambda}{\arg\min}\operatorname{SSE}(\lambda)
+\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="12">
+<p><strong>return</strong> <span class="math inline">\(\hat{\lambda}, \; y^{(\hat{\lambda})}\)</span></p>
+</div>
+</div>
+</div>
+</section>
+<section id="id--97463e95" class="level4">
+<h4 class="anchored" data-anchor-id="id--97463e95"><span class="header-section-number">13.5.3.3</span> 影响分析</h4>
+<p>影响分析即为探查对估计或预测有较大影响的数据。</p>
+<div id="definition-13-22" class="definition theorem-block env-definition">
+<p><strong>Definition 13.22</strong>. 定义第<span class="math inline">\(i\)</span>个样本<strong>Cook统计量</strong>为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlEX2k9XGZyYWN7KFxoYXR7XGJldGF9LVxoYXR7XGJldGF9X3soaSl9KV57XHRvcH1YXntcdG9wfVgoXGhhdHtcYmV0YX0tXGhhdHtcYmV0YX1feyhpKX0pfXtwXGhhdHtcc2lnbWF9XjJ9LFxxdWFkIGk9MSwyLFxkb3RzLG4KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+D_i=\frac{(\hat{\beta}-\hat{\beta}_{(i)})^{\top}X^{\top}X(\hat{\beta}-\hat{\beta}_{(i)})}{p\hat{\sigma}^2},\quad i=1,2,\dots,n
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\hat{\beta}_{(i)}\)</span>表示删除第<span class="math inline">\(i\)</span>个样本后拟合得到的回归系数。</p>
+</div>
+<div id="note-13-12" class="note theorem-block env-note">
+<p><strong>note 13.12</strong>. 从<a href="linear-models--id--b32833db.html#theo-NormalLinearModelConfidenceEllipsoid-93704881" class="textbook-cross-reference" data-reference-key="theo:NormalLinearModelConfidenceEllipsoid" data-reference-kind="ref+label" data-reference-title="定理 13.7">定理 13.7</a>可以看出： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbGVmdFx7XGJldGE6XGZyYWN7KFxoYXR7XGJldGF9LVxiZXRhKVhee1x0b3B9WChcaGF0e1xiZXRhfS1cYmV0YSl9e3BcaGF0e1xzaWdtYX1eMn1cbGVxc2xhbnRcb3BlcmF0b3JuYW1le0Z9X3twLG4tcH0oXGFscGhhKVxyaWdodFx9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\left\{\beta:\frac{(\hat{\beta}-\beta)X^{\top}X(\hat{\beta}-\beta)}{p\hat{\sigma}^2}\leqslant\operatorname{F}_{p,n-p}(\alpha)\right\}
+\end{equation*}\]</span></p>
+<p>是拒绝假设<span class="math inline">\(\beta_0=\beta_1=\cdots=\beta_{p-1}=0\)</span>后<span class="math inline">\(\beta\)</span>置信水平为<span class="math inline">\(1-\alpha\)</span>的置信椭球。当<span class="math inline">\(\beta\)</span>被换为<span class="math inline">\(\hat{\beta}_{(i)}\)</span>时，<span class="math inline">\(D_i\)</span>的值就对应着<span class="math inline">\(\hat{\beta}_{(i)}\)</span>在<span class="math inline">\(\hat{\beta}\)</span>置信椭球上的置信水平，<span class="math inline">\(D_i\)</span>的值越大，<span class="math inline">\(\alpha\)</span>就越大，置信水平就越小，也就是说<span class="math inline">\(D_i\)</span>越大<span class="math inline">\(\hat{\beta}_{(i)}\)</span>对应在<span class="math inline">\(\hat{\beta}\)</span>的置信水平越小的置信椭球，加入第<span class="math inline">\(i\)</span>个样本后得到的<span class="math inline">\(\hat{\beta}\)</span>对应的置信水平越大，这往往代表着<span class="math inline">\(\hat{\beta}\)</span>离样本中心越远（置信水平越大往往置信域越大，而置信域中心的点一般是均值的估计），即第<span class="math inline">\(i\)</span>个样本对估计或预测造成的影响越大。</p>
+<p>上述公式的一个问题是需要计算<span class="math inline">\(n+1\)</span>次回归的结果，下面的结论给出了一个非常便捷的Cook统计量的计算公式。</p>
+</div>
+<div id="theo-CookStatistic-3f64bb31" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.15</strong>. <span class="math inline">\(D_i\)</span>有如下计算公式： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlEX2k9XGZyYWN7MX17cH1cbGVmdChcZnJhY3twX3tpaX19ezEtcF97aWl9fVxyaWdodClyX2leMixccXVhZCBpPTEsMixcZG90cyxuClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+D_i=\frac{1}{p}\left(\frac{p_{ii}}{1-p_{ii}}\right)r_i^2,\quad i=1,2,\dots,n
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(r_i\)</span>是学生化残差，<span class="math inline">\(p_{ii}\)</span>是矩阵<span class="math inline">\(P_X\)</span>的第<span class="math inline">\(i\)</span>个主对角元。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>注意到恒等式（两边同乘<span class="math inline">\(A-uv^{\top}\)</span>即可）： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoQS11dl57XHRvcH0pXnstMX09QV57LTF9K1xmcmFje0Feey0xfXV2XntcdG9wfUFeey0xfX17MS11XntcdG9wfUFeey0xfXZ9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(A-uv^{\top})^{-1}=A^{-1}+\frac{A^{-1}uv^{\top}A^{-1}}{1-u^{\top}A^{-1}v}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(A\in M_{n}(K)\)</span>且可逆，<span class="math inline">\(u,v\in M_{n\times 1}(K)\)</span>。记<span class="math inline">\(X_{(i)}\)</span>为去除第<span class="math inline">\(i\)</span>个样本后的设计阵，<span class="math inline">\(x_i^{\top}\)</span>为<span class="math inline">\(X\)</span>的第<span class="math inline">\(i\)</span>行，由<a href="matrix--id--a203004a.html#prop-MatrixMultiplication-aa2049af" class="textbook-cross-reference" data-reference-key="prop:MatrixMultiplication" data-reference-kind="ref+label" data-reference-title="性质 2.1.1" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 2.1.1(1)</a>的第四种理解可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoWF97KGkpfV57XHRvcH1YX3soaSl9KV57LTF9PShYXntcdG9wfVgteF9peF9pXntcdG9wfSleey0xfT0oWF57XHRvcH1YKV57LTF9K1xmcmFjeyhYXntcdG9wfVgpXnstMX14X2l4X2lee1x0b3B9KFhee1x0b3B9WCleey0xfX17MS1wX3tpaX19ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(X_{(i)}^{\top}X_{(i)})^{-1}=(X^{\top}X-x_ix_i^{\top})^{-1}=(X^{\top}X)^{-1}+\frac{(X^{\top}X)^{-1}x_ix_i^{\top}(X^{\top}X)^{-1}}{1-p_{ii}}
+\end{equation*}\]</span></p>
+<p>将上式两边同乘<span class="math inline">\(X^{\top}y\)</span>，记<span class="math inline">\(y_{(i)}\)</span>为<span class="math inline">\(y\)</span>去掉第<span class="math inline">\(i\)</span>个分量后的向量，利用<span class="math inline">\(X^{\top}y=X_{(i)}^{\top}y_{(i)}+y_ix_i\)</span>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJKFhfeyhpKX1ee1x0b3B9WF97KGkpfSleey0xfVhee1x0b3B9eT0oWF57XHRvcH1YKV57LTF9WF57XHRvcH15K1xmcmFjeyhYXntcdG9wfVgpXnstMX14X2l4X2lee1x0b3B9KFhee1x0b3B9WCleey0xfVhee1x0b3B9eX17MS1wX3tpaX19IFxcCgkJKFhfeyhpKX1ee1x0b3B9WF97KGkpfSleey0xfVhfeyhpKX1ee1x0b3B9eV97KGkpfSsoWF97KGkpfV57XHRvcH1YX3soaSl9KV57LTF9eV9peF9pPVxoYXR7XGJldGF9K1xmcmFjeyhYXntcdG9wfVgpXnstMX14X2l4X2lee1x0b3B9XGhhdHtcYmV0YX19ezEtcF97aWl9fSBcXAoJCVxoYXR7XGJldGF9X3soaSl9KyhYX3soaSl9XntcdG9wfVhfeyhpKX0pXnstMX15X2l4X2k9XGhhdHtcYmV0YX0rXGZyYWN7KFhee1x0b3B9WCleey0xfXhfaXhfaV57XHRvcH1caGF0e1xiZXRhfX17MS1wX3tpaX19ClxlbmR7Z2F0aGVyKn0="></span></p>
+<p><span class="math display">\[\begin{gather*}
+(X_{(i)}^{\top}X_{(i)})^{-1}X^{\top}y=(X^{\top}X)^{-1}X^{\top}y+\frac{(X^{\top}X)^{-1}x_ix_i^{\top}(X^{\top}X)^{-1}X^{\top}y}{1-p_{ii}} \\
+(X_{(i)}^{\top}X_{(i)})^{-1}X_{(i)}^{\top}y_{(i)}+(X_{(i)}^{\top}X_{(i)})^{-1}y_ix_i=\hat{\beta}+\frac{(X^{\top}X)^{-1}x_ix_i^{\top}\hat{\beta}}{1-p_{ii}} \\
+\hat{\beta}_{(i)}+(X_{(i)}^{\top}X_{(i)})^{-1}y_ix_i=\hat{\beta}+\frac{(X^{\top}X)^{-1}x_ix_i^{\top}\hat{\beta}}{1-p_{ii}}
+\end{gather*}\]</span></p>
+<p>再将原式两边同乘<span class="math inline">\(x_i\)</span>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmKFhfeyhpKX1ee1x0b3B9WF97KGkpfSleey0xfXhfaT0oWF57XHRvcH1YKV57LTF9eF9pK1xmcmFjeyhYXntcdG9wfVgpXnstMX14X2l4X2lee1x0b3B9KFhee1x0b3B9WCleey0xfXhfaX17MS1wX3tpaX19IFxcCgkJPSZcZnJhY3soMS1wX3tpaX0pKFhee1x0b3B9WCleey0xfXhfaSsoWF57XHRvcH1YKV57LTF9eF9peF9pXntcdG9wfShYXntcdG9wfVgpXnstMX14X2l9ezEtcF97aWl9fSBcXAoJCT0mXGZyYWN7WzEteF9pXntcdG9wfShYXntcdG9wfVgpXnstMX14X2ldKFhee1x0b3B9WCleey0xfXhfaSsoWF57XHRvcH1YKV57LTF9eF9peF9pXntcdG9wfShYXntcdG9wfVgpXnstMX14X2l9ezEtcF97aWl9fSBcXAoJCT0mXGZyYWN7KFhee1x0b3B9WCleey0xfXhfaS14X2lee1x0b3B9KFhee1x0b3B9WCleey0xfXhfaShYXntcdG9wfVgpXnstMX14X2krKFhee1x0b3B9WCleey0xfXhfaXhfaV57XHRvcH0oWF57XHRvcH1YKV57LTF9eF9pfXsxLXBfe2lpfX09XGZyYWN7KFhee1x0b3B9WCleey0xfXhfaX17MS1wX3tpaX19ClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;(X_{(i)}^{\top}X_{(i)})^{-1}x_i=(X^{\top}X)^{-1}x_i+\frac{(X^{\top}X)^{-1}x_ix_i^{\top}(X^{\top}X)^{-1}x_i}{1-p_{ii}} \\
+=&amp;\frac{(1-p_{ii})(X^{\top}X)^{-1}x_i+(X^{\top}X)^{-1}x_ix_i^{\top}(X^{\top}X)^{-1}x_i}{1-p_{ii}} \\
+=&amp;\frac{[1-x_i^{\top}(X^{\top}X)^{-1}x_i](X^{\top}X)^{-1}x_i+(X^{\top}X)^{-1}x_ix_i^{\top}(X^{\top}X)^{-1}x_i}{1-p_{ii}} \\
+=&amp;\frac{(X^{\top}X)^{-1}x_i-x_i^{\top}(X^{\top}X)^{-1}x_i(X^{\top}X)^{-1}x_i+(X^{\top}X)^{-1}x_ix_i^{\top}(X^{\top}X)^{-1}x_i}{1-p_{ii}}=\frac{(X^{\top}X)^{-1}x_i}{1-p_{ii}}
+\end{align*}\]</span></p>
+<p>代入到上一组公式中可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXGhhdHtcYmV0YX1feyhpKX0rXGZyYWN7KFhee1x0b3B9WCleey0xfXhfaXlfaX17MS1wX3tpaX19PVxoYXR7XGJldGF9K1xmcmFjeyhYXntcdG9wfVgpXnstMX14X2l4X2lee1x0b3B9XGhhdHtcYmV0YX19ezEtcF97aWl9fSBcXAoJCVxoYXR7XGJldGF9X3soaSl9K1xmcmFjeyhYXntcdG9wfVgpXnstMX14X2l5X2l9ezEtcF97aWl9fT1caGF0e1xiZXRhfStcZnJhY3soWF57XHRvcH1YKV57LTF9eF9pXGhhdHt5fV9pfXsxLXBfe2lpfX0gXFwKCQlcaGF0e1xiZXRhfS1caGF0e1xiZXRhfV97KGkpfT1cZnJhY3soWF57XHRvcH1YKV57LTF9eF9pKHlfaS1caGF0e3l9X2kpfXsxLXBfe2lpfX09XGZyYWN7KFhee1x0b3B9WCleey0xfXhfaVxoYXR7XHZhcmVwc2lsb259X2l9ezEtcF97aWl9fQpcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+\hat{\beta}_{(i)}+\frac{(X^{\top}X)^{-1}x_iy_i}{1-p_{ii}}=\hat{\beta}+\frac{(X^{\top}X)^{-1}x_ix_i^{\top}\hat{\beta}}{1-p_{ii}} \\
+\hat{\beta}_{(i)}+\frac{(X^{\top}X)^{-1}x_iy_i}{1-p_{ii}}=\hat{\beta}+\frac{(X^{\top}X)^{-1}x_i\hat{y}_i}{1-p_{ii}} \\
+\hat{\beta}-\hat{\beta}_{(i)}=\frac{(X^{\top}X)^{-1}x_i(y_i-\hat{y}_i)}{1-p_{ii}}=\frac{(X^{\top}X)^{-1}x_i\hat{\varepsilon}_i}{1-p_{ii}}
+\end{gather*}\]</span></p>
+<p>将上式代入到Cook统计量的定义中，由<a href="matrix--id--a203004a.html#prop-Transpose-559e1e5a" class="textbook-cross-reference" data-reference-key="prop:Transpose" data-reference-kind="ref+label" data-reference-title="性质 2.1.2" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 2.1.2(4)</a>和<a href="matrix--id--a203004a.html#prop-InvertibleMatrix-8a0b4e00" class="textbook-cross-reference" data-reference-key="prop:InvertibleMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.10" data-reference-items="12" data-reference-hint="请查看第 12 项">性质 2.1.10(12)</a>可得到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmRF9pPVxsZWZ0W1xmcmFjeyhYXntcdG9wfVgpXnstMX14X2lcaGF0e1x2YXJlcHNpbG9ufV9pfXsxLXBfe2lpfX1ccmlnaHRdXntcdG9wfShYXntcdG9wfVgpXGxlZnRbXGZyYWN7KFhee1x0b3B9WCl4X2lcaGF0e1x2YXJlcHNpbG9ufV9pfXsxLXBfe2lpfX1ccmlnaHRdXGZyYWN7MX17cFxoYXR7XHNpZ21hfV4yfSBcXAoJCT0mXGZyYWN7MX17cH1cZnJhY3t4X2lee1x0b3B9KFhee1x0b3B9WCleey0xfVhee1x0b3B9WChYXntcdG9wfVgpXnstMX14X2l9ezEtcF97aWl9fVxmcmFje1xoYXR7XHZhcmVwc2lsb259X2leMn17XGhhdHtcc2lnbWF9XjIoMS1wX3tpaX0pfSBcXAoJCT0mXGZyYWN7MX17cH1cZnJhY3t4X2lee1x0b3B9KFhee1x0b3B9WCleey0xfXhfaX17MS1wX3tpaX19cl9pXjI9XGZyYWN7MX17cH1cZnJhY3twX3tpaX19ezEtcF97aWl9fXJfaV4yClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;D_i=\left[\frac{(X^{\top}X)^{-1}x_i\hat{\varepsilon}_i}{1-p_{ii}}\right]^{\top}(X^{\top}X)\left[\frac{(X^{\top}X)x_i\hat{\varepsilon}_i}{1-p_{ii}}\right]\frac{1}{p\hat{\sigma}^2} \\
+=&amp;\frac{1}{p}\frac{x_i^{\top}(X^{\top}X)^{-1}X^{\top}X(X^{\top}X)^{-1}x_i}{1-p_{ii}}\frac{\hat{\varepsilon}_i^2}{\hat{\sigma}^2(1-p_{ii})} \\
+=&amp;\frac{1}{p}\frac{x_i^{\top}(X^{\top}X)^{-1}x_i}{1-p_{ii}}r_i^2=\frac{1}{p}\frac{p_{ii}}{1-p_{ii}}r_i^2
+\end{align*}\]</span></p>
+<p>◻</p>
+</div>
+</section>
+<section id="id--75eb9f6f" class="level4">
+<h4 class="anchored" data-anchor-id="id--75eb9f6f"><span class="header-section-number">13.5.3.4</span> 异常点检测</h4>
+<div id="note-13-13" class="note theorem-block env-note">
+<p><strong>note 13.13</strong>. 异常点检测即检测数据中是否存在某一个点不符合该组数据的模式，直观上来想一个残差值或学生化残差值较大的点是一个异常点，从建模的角度来看，异常点的特征构成不同于其它点，由此我们引入下述的均值漂移线性回归模型。判断一个点是不是异常点应是一个假设检验问题，我们需要找到一种方法来进行这种检验。我们只讨论数据中最多仅有一个异常点的情况，由于异常点会使得回归方程变形，所以多个异常点的识别是一个很复杂的问题。</p>
+</div>
+<div id="model-MeanShiftLinearRegressionModel-f01ec0af" class="definition theorem-block env-definition">
+<p><strong>Definition 13.23</strong>. 称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5PShYLGRfaikoXGJldGFee1x0b3B9LFxldGEpXntcdG9wfSxccXVhZFx2YXJlcHNpbG9uXHNpbVxvcGVyYXRvcm5hbWV7Tn1fbihcbWF0aGJmezB9LFxzaWdtYV4ySV9uKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=(X,d_j)(\beta^{\top},\eta)^{\top},\quad\varepsilon\sim\operatorname{N}_n(\mathbf{0},\sigma^2I_n)
+\end{equation*}\]</span></p>
+<p>为<a href="../chapters/glossary-m.html#term-MeanShiftLinearRegressionModel" class="term" title="mean shift linear regression model">均值漂移线性回归模型<span class="term-english">（mean shift linear regression model）</span></a>，其中<span class="math inline">\(d_j\)</span>为第<span class="math inline">\(j\)</span>个分量为<span class="math inline">\(1\)</span>其余分量为<span class="math inline">\(0\)</span>的<span class="math inline">\(n\)</span>维向量，<span class="math inline">\((X,d_j)\)</span>列满秩。</p>
+</div>
+<div id="theo-MeanShiftLinearRegressionModel-53e08206" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 13.16</strong>. 对于<a href="#model-MeanShiftLinearRegressionModel-f01ec0af" class="textbook-cross-reference" data-reference-key="model:MeanShiftLinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定义 13.23">定义 13.23</a>，有：</p>
+<ol type="1">
+<li><p><span class="math inline">\(\beta\)</span>的LSE<span class="math inline">\(\beta^{\star}\)</span>和<span class="math inline">\(\eta\)</span>的LSE<span class="math inline">\(\eta^{\star}\)</span>分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGJldGFee1xzdGFyfT1caGF0e1xiZXRhfV97KGopfSxccXVhZFxldGFee1xzdGFyfT1cZnJhY3tcaGF0e1x2YXJlcHNpbG9ufV9qfXsxLXBfe2pqfX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \beta^{\star}=\hat{\beta}_{(j)},\quad\eta^{\star}=\frac{\hat{\varepsilon}_j}{1-p_{jj}}
+    \end{equation*}\]</span></p>
+<p><span class="math inline">\(\hat{\beta}_{(j)}\)</span>为<a href="#model-LinearRegressionModel-8a993caf" class="textbook-cross-reference" data-reference-key="model:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定义 13.15">定义 13.15</a>去除第<span class="math inline">\(j\)</span>组数据后得到的<span class="math inline">\(\beta\)</span>的LSE，<span class="math inline">\(p_{ii}\)</span>是矩阵<span class="math inline">\(P_X\)</span>的第<span class="math inline">\(i\)</span>个主对角元。；</p></li>
+<li><p>对于假设检验问题<span class="math inline">\(H_0:\eta=0,\;H_1:\eta\ne0\)</span>，检验统计量和拒绝域为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJRj1cZnJhY3sobi1wLTEpcl9qXjJ9e24tcC1yX2peMn0sXHF1YWRce0Y7Rj5cb3BlcmF0b3JuYW1le0Z9X3sxLG4tcC0xfSgxLVxhbHBoYSlcfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                F=\frac{(n-p-1)r_j^2}{n-p-r_j^2},\quad\{F;F&gt;\operatorname{F}_{1,n-p-1}(1-\alpha)\}
+    \end{equation*}\]</span></p>
+<p>或： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJdD1cbGVmdFtcZnJhY3sobi1wLTEpcl9qXjJ9e24tcC1yX2peMn1ccmlnaHRdXntcZnJhY3sxfXsyfX0sXHF1YWRce3Q6fHR8PlxvcGVyYXRvcm5hbWV7dH1fe24tcC0xfVxsZWZ0KDEtXGZyYWN7XGFscGhhfXsyfVxyaWdodClcfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                t=\left[\frac{(n-p-1)r_j^2}{n-p-r_j^2}\right]^{\frac{1}{2}},\quad\{t:|t|&gt;\operatorname{t}_{n-p-1}\left(1-\frac{\alpha}{2}\right)\}
+    \end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(r_i\)</span>是学生化残差。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由<a href="#theo-LinearRegressionModel-91fc5d84" class="textbook-cross-reference" data-reference-key="theo:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定理 13.11" data-reference-items="1" data-reference-hint="请查看第 1 项">定理 13.11(1)</a>可知<span class="math inline">\((X,d_j)^{\top}(X,d_j)\)</span>可逆，于是此时的正则方程变为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmVnaW57cG1hdHJpeH0KCQkJXGJldGFee1xzdGFyfSBcXAoJCQlcZXRhXntcc3Rhcn0KCQlcZW5ke3BtYXRyaXh9PVsoWCxkX2opXntcdG9wfShYLGRfaildXnstMX0oWCxkX2opXntcdG9wfXk9CgkJXGJlZ2lue3BtYXRyaXh9CgkJCVhee1x0b3B9WCAmIHhfaiBcXAoJCQl4X2pee1x0b3B9ICYgMQoJCVxlbmR7cG1hdHJpeH1eey0xfQoJCVxiZWdpbntwbWF0cml4fQoJCQlYXntcdG9wfXkgXFwKCQkJeV9qCgkJXGVuZHtwbWF0cml4fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\begin{pmatrix}
+\beta^{\star} \\
+\eta^{\star}
+\end{pmatrix}=[(X,d_j)^{\top}(X,d_j)]^{-1}(X,d_j)^{\top}y=
+\begin{pmatrix}
+X^{\top}X &amp; x_j \\
+x_j^{\top} &amp; 1
+\end{pmatrix}^{-1}
+\begin{pmatrix}
+X^{\top}y \\
+y_j
+\end{pmatrix}
+\end{equation*}\]</span></p>
+<p>由<a href="#theo-LinearRegressionModel-91fc5d84" class="textbook-cross-reference" data-reference-key="theo:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定理 13.11" data-reference-items="1" data-reference-hint="请查看第 1 项">定理 13.11(1)</a>可知<span class="math inline">\(X^{\top}X\)</span>可逆，设<span class="math inline">\(x_j^{\top}\)</span>为<span class="math inline">\(X\)</span>的第<span class="math inline">\(j\)</span>行，于是根据<a href="matrix--id--a203004a.html#prop-InvertibleMatrix-8a0b4e00" class="textbook-cross-reference" data-reference-key="prop:InvertibleMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.10" data-reference-items="17" data-reference-hint="请查看第 17 项">性质 2.1.10(17)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCSZcYmVnaW57cG1hdHJpeH0KCQlcYmV0YV57XHN0YXJ9IFxcCgkJXGV0YV57XHN0YXJ9CglcZW5ke3BtYXRyaXh9IFxcCgk9JlxiZWdpbntwbWF0cml4fQoJCShYXntcdG9wfVgpXnstMX0rKFhee1x0b3B9WCleey0xfXhfalsxLXhfal57XHRvcH0oWF57XHRvcH1YKV57LTF9eF9qXV57LTF9eF9qXntcdG9wfShYXntcdG9wfVgpXnstMX0gJiAtKFhee1x0b3B9WCleey0xfXhfalsxLXhfal57XHRvcH0oWF57XHRvcH1YKV57LTF9eF9qXV57LTF9IFxcCgkJLVsxLXhfal57XHRvcH0oWF57XHRvcH1YKV57LTF9eF9qXV57LTF9eF9qXntcdG9wfShYXntcdG9wfVgpXnstMX0gJiBbMS14X2pee1x0b3B9KFhee1x0b3B9WCleey0xfXhfal1eey0xfQoJXGVuZHtwbWF0cml4fQoJXGJlZ2lue3BtYXRyaXh9CgkJWF57XHRvcH15IFxcCgkJeV9qCglcZW5ke3BtYXRyaXh9IFxcCgk9JgoJXGJlZ2lue3BtYXRyaXh9CgkJKFhee1x0b3B9WCleey0xfVhee1x0b3B9eSsoWF57XHRvcH1YKV57LTF9eF9qWzEteF9qXntcdG9wfShYXntcdG9wfVgpXnstMX14X2pdXnstMX14X2pee1x0b3B9KFhee1x0b3B9WCleey0xfVhee1x0b3B9eS0oWF57XHRvcH1YKV57LTF9eF9qWzEteF9qXntcdG9wfShYXntcdG9wfVgpXnstMX14X2pdXnstMX15X2ogXFwKCQktWzEteF9qXntcdG9wfShYXntcdG9wfVgpXnstMX14X2pdXnstMX14X2pee1x0b3B9KFhee1x0b3B9WCleey0xfVhee1x0b3B9eStbMS14X2pee1x0b3B9KFhee1x0b3B9WCleey0xfXhfal1eey0xfXlfagoJXGVuZHtwbWF0cml4fSBcXAoJPSYKCVxiZWdpbntwbWF0cml4fQoJCVxoYXR7XGJldGF9KyhYXntcdG9wfVgpXnstMX14X2pcZGZyYWN7MX17MS1wX3tqan19eF9qXntcdG9wfVxoYXR7XGJldGF9LShYXntcdG9wfVgpXnstMX14X2pcZGZyYWN7MX17MS1wX3tqan19eV9qIFxcCgkJLVxkZnJhY3sxfXsxLXBfe2pqfX14X2pee1x0b3B9XGhhdHtcYmV0YX0rXGRmcmFjezF9ezEtcF97amp9fXlfagoJXGVuZHtwbWF0cml4fSBcXAoJPSYKCVxiZWdpbntwbWF0cml4fQoJCVxoYXR7XGJldGF9K1xkZnJhY3sxfXsxLXBfe2pqfX0oWF57XHRvcH1YKV57LTF9eF9qXGhhdHt5fV9qLVxkZnJhY3sxfXsxLXBfe2pqfX0oWF57XHRvcH1YKV57LTF9eF9qeV9qIFxcCgkJLVxkZnJhY3sxfXsxLXBfe2pqfX1caGF0e3l9X2orXGRmcmFjezF9ezEtcF97amp9fXlfagoJXGVuZHtwbWF0cml4fSBcXAoJPSYKCVxiZWdpbntwbWF0cml4fQoJCVxoYXR7XGJldGF9LVxkZnJhY3sxfXsxLXBfe2pqfX0oWF57XHRvcH1YKV57LTF9eF9qXGhhdHtcdmFyZXBzaWxvbn1faiBcXAoJCVxkZnJhY3tcaGF0e1x2YXJlcHNpbG9ufV9qfXsxLXBfe2pqfX0KCVxlbmR7cG1hdHJpeH0KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\begin{pmatrix}
+\beta^{\star} \\
+\eta^{\star}
+\end{pmatrix} \\
+=&amp;\begin{pmatrix}
+(X^{\top}X)^{-1}+(X^{\top}X)^{-1}x_j[1-x_j^{\top}(X^{\top}X)^{-1}x_j]^{-1}x_j^{\top}(X^{\top}X)^{-1} &amp; -(X^{\top}X)^{-1}x_j[1-x_j^{\top}(X^{\top}X)^{-1}x_j]^{-1} \\
+-[1-x_j^{\top}(X^{\top}X)^{-1}x_j]^{-1}x_j^{\top}(X^{\top}X)^{-1} &amp; [1-x_j^{\top}(X^{\top}X)^{-1}x_j]^{-1}
+\end{pmatrix}
+\begin{pmatrix}
+X^{\top}y \\
+y_j
+\end{pmatrix} \\
+=&amp;
+\begin{pmatrix}
+(X^{\top}X)^{-1}X^{\top}y+(X^{\top}X)^{-1}x_j[1-x_j^{\top}(X^{\top}X)^{-1}x_j]^{-1}x_j^{\top}(X^{\top}X)^{-1}X^{\top}y-(X^{\top}X)^{-1}x_j[1-x_j^{\top}(X^{\top}X)^{-1}x_j]^{-1}y_j \\
+-[1-x_j^{\top}(X^{\top}X)^{-1}x_j]^{-1}x_j^{\top}(X^{\top}X)^{-1}X^{\top}y+[1-x_j^{\top}(X^{\top}X)^{-1}x_j]^{-1}y_j
+\end{pmatrix} \\
+=&amp;
+\begin{pmatrix}
+\hat{\beta}+(X^{\top}X)^{-1}x_j\dfrac{1}{1-p_{jj}}x_j^{\top}\hat{\beta}-(X^{\top}X)^{-1}x_j\dfrac{1}{1-p_{jj}}y_j \\
+-\dfrac{1}{1-p_{jj}}x_j^{\top}\hat{\beta}+\dfrac{1}{1-p_{jj}}y_j
+\end{pmatrix} \\
+=&amp;
+\begin{pmatrix}
+\hat{\beta}+\dfrac{1}{1-p_{jj}}(X^{\top}X)^{-1}x_j\hat{y}_j-\dfrac{1}{1-p_{jj}}(X^{\top}X)^{-1}x_jy_j \\
+-\dfrac{1}{1-p_{jj}}\hat{y}_j+\dfrac{1}{1-p_{jj}}y_j
+\end{pmatrix} \\
+=&amp;
+\begin{pmatrix}
+\hat{\beta}-\dfrac{1}{1-p_{jj}}(X^{\top}X)^{-1}x_j\hat{\varepsilon}_j \\
+\dfrac{\hat{\varepsilon}_j}{1-p_{jj}}
+\end{pmatrix}
+\end{align*}\]</span></p>
+<p>由<a href="#theo-CookStatistic-3f64bb31" class="textbook-cross-reference" data-reference-key="theo:CookStatistic" data-reference-kind="ref+label" data-reference-title="定理 13.15">定理 13.15</a>证明中倒数第二组公式即可得出结论。</p>
+<p>(2)可以发现此时的假设检验问题即为在<a href="linear-models--id--b32833db.html#theo-NormalLinearModelHypothesisTesting-645780c8" class="textbook-cross-reference" data-reference-key="theo:NormalLinearModelHypothesisTesting" data-reference-kind="ref+label" data-reference-title="定理 13.6">定理 13.6</a>中取： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlBPQoJCVxiZWdpbntwbWF0cml4fQoJCQlcbWF0aGJmezB9ICYgXG1hdGhiZnswfSBcXAoJCQlcbWF0aGJmezB9ICYgMQoJCVxlbmR7cG1hdHJpeH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+A=
+\begin{pmatrix}
+\mathbf{0} &amp; \mathbf{0} \\
+\mathbf{0} &amp; 1
+\end{pmatrix}
+\end{equation*}\]</span></p>
+<p>和<span class="math inline">\(b=\mathbf{0}\)</span>时的情况，此时<span class="math inline">\(\operatorname{SSE}_A=y^{\top}y-\hat{\beta}^{\top}X^{\top}y\)</span>，由(1)、<a href="matrix--id--a203004a.html#prop-Transpose-559e1e5a" class="textbook-cross-reference" data-reference-key="prop:Transpose" data-reference-kind="ref+label" data-reference-title="性质 2.1.2" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 2.1.2(4)</a>、<a href="matrix--id--a203004a.html#prop-InvertibleMatrix-8a0b4e00" class="textbook-cross-reference" data-reference-key="prop:InvertibleMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.10" data-reference-items="12" data-reference-hint="请查看第 12 项">性质 2.1.10(12)</a>、<a href="linear-models--id--9bf6a06f.html#prop-SSEA0Calculate-035bf9a0" class="textbook-cross-reference" data-reference-key="prop:SSEA0Calculate" data-reference-kind="ref+label" data-reference-title="性质 13.1.3">性质 13.1.3</a>和<a href="linear-models--id--9bf6a06f.html#theo-VarianceOfErrorTerm-f7ac46aa" class="textbook-cross-reference" data-reference-key="theo:VarianceOfErrorTerm" data-reference-kind="ref+label" data-reference-title="定理 13.2">定理 13.2</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtTU0V9PXlee1x0b3B9eS1cQmlnKChcYmV0YV57XHN0YXJ9KV57XHRvcH0sXGV0YV57XHN0YXJ9XEJpZykoWCxkX2opXntcdG9wfXk9eV57XHRvcH15LShcYmV0YV57XHN0YXJ9KV57XHRvcH1YXntcdG9wfXktXGV0YV57XHN0YXJ9ZF9qXntcdG9wfXkgXFwKCQk9Jnlee1x0b3B9eS1cbGVmdFtcaGF0e1xiZXRhfS1cZnJhY3sxfXsxLXBfe2pqfX0oWF57XHRvcH1YKV57LTF9eF9qXGhhdHtcdmFyZXBzaWxvbn1falxyaWdodF1ee1x0b3B9WF57XHRvcH15LVxmcmFje1xoYXR7XHZhcmVwc2lsb259X2p9ezEtcF97amp9fXlfaiBcXAoJCT0meV57XHRvcH15LVxoYXR7XGJldGF9XntcdG9wfVhee1x0b3B9eStcZnJhY3tcaGF0e1x2YXJlcHNpbG9ufV9qfXsxLXBfe2pqfX14X2pee1x0b3B9KFhee1x0b3B9WCleey0xfVhee1x0b3B9eS1cZnJhY3tcaGF0e1x2YXJlcHNpbG9ufV9qfXsxLXBfe2pqfX15X2ogXFwKCQk9Jnlee1x0b3B9eS1caGF0e1xiZXRhfV57XHRvcH1YXntcdG9wfXkrXGZyYWN7XGhhdHtcdmFyZXBzaWxvbn1fan17MS1wX3tqan19eF9qXntcdG9wfVxoYXR7XGJldGF9LVxmcmFje1xoYXR7XHZhcmVwc2lsb259X2p9ezEtcF97amp9fXlfaiBcXAoJCT0meV57XHRvcH15LVxoYXR7XGJldGF9XntcdG9wfVhee1x0b3B9eStcZnJhY3tcaGF0e1x2YXJlcHNpbG9ufV9qfXsxLXBfe2pqfX1caGF0e3l9X2otXGZyYWN7XGhhdHtcdmFyZXBzaWxvbn1fan17MS1wX3tqan19eV9qIFxcCgkJPSZ5XntcdG9wfXktXGhhdHtcYmV0YX1ee1x0b3B9WF57XHRvcH15LVxmcmFje1xoYXR7XHZhcmVwc2lsb259X2peMn17MS1wX3tqan19PShuLXApXGhhdHtcc2lnbWF9XjItXGZyYWN7XGhhdHtcdmFyZXBzaWxvbn1fal4yfXsxLXBfe2pqfX0KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{SSE}=y^{\top}y-\Big((\beta^{\star})^{\top},\eta^{\star}\Big)(X,d_j)^{\top}y=y^{\top}y-(\beta^{\star})^{\top}X^{\top}y-\eta^{\star}d_j^{\top}y \\
+=&amp;y^{\top}y-\left[\hat{\beta}-\frac{1}{1-p_{jj}}(X^{\top}X)^{-1}x_j\hat{\varepsilon}_j\right]^{\top}X^{\top}y-\frac{\hat{\varepsilon}_j}{1-p_{jj}}y_j \\
+=&amp;y^{\top}y-\hat{\beta}^{\top}X^{\top}y+\frac{\hat{\varepsilon}_j}{1-p_{jj}}x_j^{\top}(X^{\top}X)^{-1}X^{\top}y-\frac{\hat{\varepsilon}_j}{1-p_{jj}}y_j \\
+=&amp;y^{\top}y-\hat{\beta}^{\top}X^{\top}y+\frac{\hat{\varepsilon}_j}{1-p_{jj}}x_j^{\top}\hat{\beta}-\frac{\hat{\varepsilon}_j}{1-p_{jj}}y_j \\
+=&amp;y^{\top}y-\hat{\beta}^{\top}X^{\top}y+\frac{\hat{\varepsilon}_j}{1-p_{jj}}\hat{y}_j-\frac{\hat{\varepsilon}_j}{1-p_{jj}}y_j \\
+=&amp;y^{\top}y-\hat{\beta}^{\top}X^{\top}y-\frac{\hat{\varepsilon}_j^2}{1-p_{jj}}=(n-p)\hat{\sigma}^2-\frac{\hat{\varepsilon}_j^2}{1-p_{jj}}
+\end{align*}\]</span></p>
+<p>于是可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le1NTRX1fQS1cb3BlcmF0b3JuYW1le1NTRX09eV57XHRvcH15LVxoYXR7XGJldGF9XntcdG9wfVhee1x0b3B9eS15XntcdG9wfXkrXGhhdHtcYmV0YX1ee1x0b3B9WF57XHRvcH15K1xmcmFje1xoYXR7XHZhcmVwc2lsb259X2peMn17MS1wX3tqan19PVxmcmFje1xoYXR7XHZhcmVwc2lsb259X2peMn17MS1wX3tqan19ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{SSE}_A-\operatorname{SSE}=y^{\top}y-\hat{\beta}^{\top}X^{\top}y-y^{\top}y+\hat{\beta}^{\top}X^{\top}y+\frac{\hat{\varepsilon}_j^2}{1-p_{jj}}=\frac{\hat{\varepsilon}_j^2}{1-p_{jj}}
+\end{equation*}\]</span></p>
+<p>由<a href="linear-models--id--b32833db.html#theo-NormalLinearModelHypothesisTesting-645780c8" class="textbook-cross-reference" data-reference-key="theo:NormalLinearModelHypothesisTesting" data-reference-kind="ref+label" data-reference-title="定理 13.6" data-reference-items="4" data-reference-hint="请查看第 4 项">定理 13.6(4)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZnJhY3tcb3BlcmF0b3JuYW1le1NTRX1fQS1cb3BlcmF0b3JuYW1le1NTRX19e1xvcGVyYXRvcm5hbWV7U1NFfS8obi1wLTEpfT1cZGZyYWN7XGRmcmFjeyhuLXAtMSlcaGF0e1x2YXJlcHNpbG9ufV9qXjJ9ezEtcF97amp9fX17KG4tcClcaGF0e1xzaWdtYX1eMi1cZGZyYWN7XGhhdHtcdmFyZXBzaWxvbn1fal4yfXsxLXBfe2pqfX19PVxkZnJhY3tcZGZyYWN7KG4tcC0xKVxoYXR7XHZhcmVwc2lsb259X2peMn17XGhhdHtcc2lnbWF9XjIoMS1wX3tqan0pfX17bi1wLVxkZnJhY3tcaGF0e1x2YXJlcHNpbG9ufV9qXjJ9e1xoYXR7XHNpZ21hfV4yKDEtcF97amp9KX19PVxmcmFjeyhuLXAtMSlyX2peMn17bi1wLXJfal4yfVxzaW1cb3BlcmF0b3JuYW1le0Z9X3sxLG4tcC0xfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{\operatorname{SSE}_A-\operatorname{SSE}}{\operatorname{SSE}/(n-p-1)}=\dfrac{\dfrac{(n-p-1)\hat{\varepsilon}_j^2}{1-p_{jj}}}{(n-p)\hat{\sigma}^2-\dfrac{\hat{\varepsilon}_j^2}{1-p_{jj}}}=\dfrac{\dfrac{(n-p-1)\hat{\varepsilon}_j^2}{\hat{\sigma}^2(1-p_{jj})}}{n-p-\dfrac{\hat{\varepsilon}_j^2}{\hat{\sigma}^2(1-p_{jj})}}=\frac{(n-p-1)r_j^2}{n-p-r_j^2}\sim\operatorname{F}_{1,n-p-1}
+\end{equation*}\]</span></p>
+<p>拒绝域为<span class="math inline">\(\{F;F&gt;\operatorname{F}_{1,n-p-1}(1-\alpha)\}\)</span>。由<a href="probability-basics--id--87bacc6c.html#prop-FDistribution-24679470" class="textbook-cross-reference" data-reference-key="prop:FDistribution" data-reference-kind="ref+label" data-reference-title="性质 6.5.10" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 6.5.10(2)</a>可得<span class="math inline">\(t\)</span>检验时的情况。&nbsp;◻</p>
+</div>
+</section>
+</section>
+<section id="id--9234d331" class="level3">
+<h3 class="anchored" data-anchor-id="id--9234d331"><span class="header-section-number">13.5.4</span> 复共线性与解决方案</h3>
+<div id="note-13-14" class="note theorem-block env-note">
+<p><strong>note 13.14</strong>. 由<a href="#theo-LinearRegressionModel-91fc5d84" class="textbook-cross-reference" data-reference-key="theo:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定理 13.11" data-reference-items="1" data-reference-hint="请查看第 1 项">定理 13.11(1)</a>可知<span class="math inline">\(X^{\top}X\)</span>正定且可逆，于是存在正交矩阵<span class="math inline">\(Q\)</span>和<span class="math inline">\(\lambda_1, \lambda_2, \dots, \lambda_{p}\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlYXntcdG9wfVg9UV57XHRvcH1cb3BlcmF0b3JuYW1le2RpYWd9XHtcbGFtYmRhXzEsIFxsYW1iZGFfMiwgXGRvdHMsIFxsYW1iZGFfe3B9XH1RClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+X^{\top}X=Q^{\top}\operatorname{diag}\{\lambda_1, \lambda_2, \dots, \lambda_{p}\}Q
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\lambda_i&gt;0\)</span>。由<a href="probability-basics--id--e4f15a84.html#prop-MSE-f485b1be" class="textbook-cross-reference" data-reference-key="prop:MSE" data-reference-kind="ref+label" data-reference-title="性质 6.4.4" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.4.4(1)</a>、<a href="linear-models--id--9bf6a06f.html#prop-EstimableFunction-31d7362e" class="textbook-cross-reference" data-reference-key="prop:EstimableFunction" data-reference-kind="ref+label" data-reference-title="性质 13.1.1" data-reference-items="4|5" data-reference-hint="请查看第 4、5 项">性质 13.1.1(4)(5)</a>、<a href="matrix--id--a203004a.html#prop-Trace-e3d6427f" class="textbook-cross-reference" data-reference-key="prop:Trace" data-reference-kind="ref+label" data-reference-title="性质 2.1.5" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 2.1.5(2)</a>、<a href="matrix--id--a203004a.html#prop-InvertibleMatrix-8a0b4e00" class="textbook-cross-reference" data-reference-key="prop:InvertibleMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.10" data-reference-items="11" data-reference-hint="请查看第 11 项">性质 2.1.10(11)</a>、<a href="matrix--id--a203004a.html#prop-OrthogonalUnitaryMatrix-79113684" class="textbook-cross-reference" data-reference-key="prop:OrthogonalUnitaryMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.11" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 2.1.11(1)</a>和<a href="matrix--id--a203004a.html#prop-Trace-e3d6427f" class="textbook-cross-reference" data-reference-key="prop:Trace" data-reference-kind="ref+label" data-reference-title="性质 2.1.5" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 2.1.5(3)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le01TRX0oXGhhdHtcYmV0YX0pJj1cb3BlcmF0b3JuYW1le3RyfVtcc2lnbWFeMihYXntcdG9wfVgpXnstMX1dPVxzaWdtYV4yXG9wZXJhdG9ybmFtZXt0cn0oWF57XHRvcH1YKV57LTF9PVxzaWdtYV4yXG9wZXJhdG9ybmFtZXt0cn0KCQlcbGVmdChRXntcdG9wfVxvcGVyYXRvcm5hbWV7ZGlhZ31cbGVmdFx7XGZyYWN7MX17XGxhbWJkYV8xfSxcZnJhY3sxfXtcbGFtYmRhXzJ9LFxkb3RzLFxmcmFjezF9e1xsYW1iZGFfe3B9fVxyaWdodFx9UVxyaWdodCkgXFwKCQkmPVxzaWdtYV4yXG9wZXJhdG9ybmFtZXt0cn0KCQlcbGVmdChcb3BlcmF0b3JuYW1le2RpYWd9XGxlZnRce1xmcmFjezF9e1xsYW1iZGFfMX0sXGZyYWN7MX17XGxhbWJkYV8yfSxcZG90cyxcZnJhY3sxfXtcbGFtYmRhX3twfX1ccmlnaHRcfVFRXntcdG9wfVxyaWdodCk9XHNpZ21hXjJcc3VtX3tpPTF9XntwfVxmcmFjezF9e1xsYW1iZGFfaX0KXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{MSE}(\hat{\beta})&amp;=\operatorname{tr}[\sigma^2(X^{\top}X)^{-1}]=\sigma^2\operatorname{tr}(X^{\top}X)^{-1}=\sigma^2\operatorname{tr}
+\left(Q^{\top}\operatorname{diag}\left\{\frac{1}{\lambda_1},\frac{1}{\lambda_2},\dots,\frac{1}{\lambda_{p}}\right\}Q\right) \\
+&amp;=\sigma^2\operatorname{tr}
+\left(\operatorname{diag}\left\{\frac{1}{\lambda_1},\frac{1}{\lambda_2},\dots,\frac{1}{\lambda_{p}}\right\}QQ^{\top}\right)=\sigma^2\sum_{i=1}^{p}\frac{1}{\lambda_i}
+\end{align*}\]</span></p>
+<p>当<span class="math inline">\(X^{\top}X\)</span>的一个特征根很小的时候，会导致<span class="math inline">\(\operatorname{MSE}(\hat{\beta})=\operatorname{tr}\operatorname{Cov}(\hat{\beta})\)</span>很大。</p>
+<p>从另一个角度来看，由<a href="probability-basics--id--e4f15a84.html#prop-MSE-f485b1be" class="textbook-cross-reference" data-reference-key="prop:MSE" data-reference-kind="ref+label" data-reference-title="性质 6.4.4" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 6.4.4(2)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0V9KFxoYXR7XGJldGF9XntcdG9wfVxoYXR7XGJldGF9KT1cYmV0YV57XHRvcH1cYmV0YStcc2lnbWFeMlxzdW1fe2k9MX1ee3B9XGZyYWN7MX17XGxhbWJkYV9pfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{E}(\hat{\beta}^{\top}\hat{\beta})=\beta^{\top}\beta+\sigma^2\sum_{i=1}^{p}\frac{1}{\lambda_i}
+\end{equation*}\]</span></p>
+<p>当<span class="math inline">\(X^{\top}X\)</span>的一个特征根很小的时候，会导致<span class="math inline">\(\operatorname{E}(\hat{\beta}^{\top}\hat{\beta})\)</span>比<span class="math inline">\(\beta^{\top}\beta\)</span>大很多，也就是<span class="math inline">\(\hat{\beta}\)</span>的平均长度比<span class="math inline">\(\beta\)</span>大很多。</p>
+<p>综上所述，当<span class="math inline">\(X^{\top}X\)</span>的一个特征根很小的时候，线性回归模型的最小二乘估计不再是一个好的估计。此时的模型到底出了什么问题？</p>
+<p>设<span class="math inline">\(\lambda\)</span>是<span class="math inline">\(X^{\top}X\)</span>的一个特征值，<span class="math inline">\(\alpha\)</span>是其对应的特征向量。若<span class="math inline">\(\lambda\approx0\)</span>，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJWF57XHRvcH1YXGFscGhhPVxsYW1iZGFcYWxwaGFcYXBwcm94XG1hdGhiZnswfSBcXAoJCVxhbHBoYV57XHRvcH1YXntcdG9wfVhcYWxwaGE9XGxhbWJkYVxhbHBoYV57XHRvcH1cYWxwaGFcYXBwcm94MApcZW5ke2dhdGhlcip9"></span></p>
+<p><span class="math display">\[\begin{gather*}
+X^{\top}X\alpha=\lambda\alpha\approx\mathbf{0} \\
+\alpha^{\top}X^{\top}X\alpha=\lambda\alpha^{\top}\alpha\approx0
+\end{gather*}\]</span></p>
+<p>也即<span class="math inline">\(||X\alpha||\approx0\)</span>，<span class="math inline">\(X\alpha\approx\mathbf{0}\)</span>，这等价于<span class="math inline">\(X\)</span>的各列之间存在近似的线性相关关系，我们称之为<a href="../chapters/glossary-m.html#term-Multicollinearity" class="term" title="multicollinearity">复共线性<span class="term-english">（multicollinearity）</span></a>关系。</p>
+<p>度量复共线性严重程度的一个重要量是<span class="math inline">\(X^{\top}X\)</span>的条件数<span class="todo-note todo-info" role="note">数值分析条件数</span>：</p>
+<ol type="1">
+<li><p><span class="math inline">\(k&lt;100\)</span>：复共线性程度很小；</p></li>
+<li><p><span class="math inline">\(100\leqslant k\leqslant1000\)</span>：存在中等程度或较强的复共线性；</p></li>
+<li><p><span class="math inline">\(k&gt;1000\)</span>：存在严重的复共线性。</p></li>
+</ol>
+<p>另一个可以度量复共线性严重程度的指标为<a href="../chapters/glossary-v.html#term-VIF" class="term" title="variation inflation factor, VIF">方差膨胀因子<span class="term-english">（variation inflation factor, VIF）</span></a>：定义<span class="math inline">\(\beta_i\)</span>的方差膨胀因子为<span class="math inline">\((X^{\top}X)^{-1}(i,i)\)</span>，于是方差膨胀因子越大<span class="math inline">\(\operatorname{MSE}(\hat{\beta})\)</span>越大。还可以证明<span class="todo-note todo-info" role="note">VIF等于<span class="math inline">\(1-R^2\)</span>的倒数</span>。</p>
+</div>
+<section id="id--bc6f1c4f" class="level4">
+<h4 class="anchored" data-anchor-id="id--bc6f1c4f"><span class="header-section-number">13.5.4.1</span> 岭回归</h4>
+<div id="note-13-15" class="note theorem-block env-note">
+<p><strong>note 13.15</strong>. 由前述，复共线性程度严重时会导致<span class="math inline">\(\hat{\beta}\)</span>的平均长度比<span class="math inline">\(\beta\)</span>大很多，为了缓解这一问题，根据<span class="todo-note todo-info" role="note">花书模型空间与正则项</span>，可以将最小二乘法的目标函数<span class="math inline">\(||y-X\beta||^2\)</span>修改为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlRKFxiZXRhKT18fHktWFxiZXRhfHxeMitcbGFtYmRhfHxcYmV0YXx8XjIKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+Q(\beta)=||y-X\beta||^2+\lambda||\beta||^2
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\lambda\)</span>为正则强度。类似<a href="linear-models--id--9bf6a06f.html#theo-LSELinearModel-635d45cc" class="textbook-cross-reference" data-reference-key="theo:LSELinearModel" data-reference-kind="ref+label" data-reference-title="定理 13.1">定理 13.1</a>可知此时的正则方程为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkoWF57XHRvcH1YK1xsYW1iZGEgSV97cH0pXGJldGE9WF57XHRvcH15ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+(X^{\top}X+\lambda I_{p})\beta=X^{\top}y
+\end{equation*}\]</span></p>
+<p>显然<span class="math inline">\(X^{\top}X+\lambda I_{p}\)</span>是一个实对称阵，由<span class="todo-note todo-info" role="note">矩阵多项式的特征值</span>和<a href="#theo-LinearRegressionModel-91fc5d84" class="textbook-cross-reference" data-reference-key="theo:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定理 13.11" data-reference-items="1" data-reference-hint="请查看第 1 项">定理 13.11(1)</a>可知它还是一个正定阵，根据<a href="matrix--id--a6230beb.html#theo-PositiveDefinite-bcd1811a" class="textbook-cross-reference" data-reference-key="theo:PositiveDefinite" data-reference-kind="ref+label" data-reference-title="定理 2.17" data-reference-items="6" data-reference-hint="请查看第 6 项">定理 2.17(6)</a>可得<span class="math inline">\(X^{\top}X+\lambda I_{p}\)</span>可逆，于是<span class="math inline">\(\beta\)</span>的估计值<span class="math inline">\(\hat{\beta}(\lambda)=(X^{\top}X+\lambda I_{p})^{-1}X^{\top}y\)</span>。</p>
+<p>从这个结果来看，修改后的目标函数将会选择长度更小的估计，同时也增大了<span class="math inline">\(X^{\top}X\)</span>的特征值，从而缓解复共线性问题。显然此时的<span class="math inline">\(\hat{\beta}\)</span>已经不再是<span class="math inline">\(\beta\)</span>的无偏估计，从<a href="probability-basics--id--e4f15a84.html#prop-MSE-f485b1be" class="textbook-cross-reference" data-reference-key="prop:MSE" data-reference-kind="ref+label" data-reference-title="性质 6.4.4" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.4.4(1)</a>可知，它有可能会选择均方误差更小的估计。</p>
+</div>
+<div id="definition-13-24" class="definition theorem-block env-definition">
+<p><strong>Definition 13.24</strong>. 对于<a href="#model-CentralizedStandardizedLinearModel-cec82ac6" class="textbook-cross-reference" data-reference-key="model:CentralizedStandardizedLinearModel" data-reference-kind="ref+label" data-reference-title="定义 13.17">定义 13.17</a>，称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaGF0e1xiZXRhfShcbGFtYmRhKT0oWF57XHRvcH1YK1xsYW1iZGEgSV9wKV57LTF9WF57XHRvcH15ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{\beta}(\lambda)=(X^{\top}X+\lambda I_p)^{-1}X^{\top}y
+\end{equation*}\]</span></p>
+<p>为<span class="math inline">\(\beta\)</span>的<a href="../chapters/glossary-r.html#term-RidgeEstimate" class="term" title="ridge estimate">岭估计<span class="term-english">（ridge estimate）</span></a>。由<a href="#theo-LinearRegressionModel-91fc5d84" class="textbook-cross-reference" data-reference-key="theo:LinearRegressionModel" data-reference-kind="ref+label" data-reference-title="定理 13.11" data-reference-items="1" data-reference-hint="请查看第 1 项">定理 13.11(1)</a>，存在正交矩阵<span class="math inline">\(Q\)</span>和<span class="math inline">\(\lambda_1, \lambda_2, \dots, \lambda_{p}\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcdGlsZGV7WH1ee1x0b3B9XHRpbGRle1h9PVFee1x0b3B9XG9wZXJhdG9ybmFtZXtkaWFnfVx7XGxhbWJkYV8xLCBcbGFtYmRhXzIsIFxkb3RzLCBcbGFtYmRhX3twLTF9XH1RClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tilde{X}^{\top}\tilde{X}=Q^{\top}\operatorname{diag}\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\}Q
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\lambda_i&gt;0\)</span>。记<span class="math inline">\(Y=\tilde{X}Q^{\top},\;\delta_I=Q\beta_I\)</span>，于是模型可改写为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl5PVxiZXRhXzBcbWF0aGJmezF9X24rWVxkZWx0YV9JK1x2YXJlcHNpbG9uLFxxdWFkXG9wZXJhdG9ybmFtZXtFfShcdmFyZXBzaWxvbik9XG1hdGhiZnswfSxccXVhZFxvcGVyYXRvcm5hbWV7Q292fShcdmFyZXBzaWxvbik9XHNpZ21hXjJJX24KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+y=\beta_0\mathbf{1}_n+Y\delta_I+\varepsilon,\quad\operatorname{E}(\varepsilon)=\mathbf{0},\quad\operatorname{Cov}(\varepsilon)=\sigma^2I_n
+\end{equation*}\]</span></p>
+<p>称上述形式为<strong>典则形式</strong>（canonical form），<span class="math inline">\(\delta\)</span>为<strong>典则回归系数</strong>。</p>
+</div>
+<div id="prop-RidgeEstimate-32052d95" class="property theorem-block env-property">
+<p><strong>Property 13.5.1</strong>. 中心化模型的岭估计具有如下性质：</p>
+<ol type="1">
+<li><p><span class="math inline">\(\hat{\alpha}_0=\overline{y},\;\hat{\delta}(\lambda)=Q\hat{\alpha}_I(\lambda)=\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}Y^{\top}y,\;\operatorname{Cov}[\hat{\delta}(\lambda)]=\sigma^2\operatorname{diag}\left\{\dfrac{\lambda_1}{(\lambda_1+\lambda)^2},\dfrac{\lambda_2}{(\lambda_2+\lambda)^2},\dots,\dfrac{\lambda_{p-1}}{(\lambda_{p-1}+\lambda)^2}\right\}\)</span>；</p></li>
+<li><p><span class="math inline">\(\operatorname{MSE}[\hat{\delta}(\lambda)]=\operatorname{MSE}[\hat{\alpha}_I(\lambda)]\)</span>；</p></li>
+<li><p>存在<span class="math inline">\(\lambda&gt;0\)</span>使得<span class="math inline">\(\operatorname{MSE}[\hat{\delta}(\lambda)]&lt;\operatorname{MSE}(\hat{\delta})\)</span>；</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)显然<span class="math inline">\(Y=\tilde{X}_cQ^{\top}\)</span>也是中心化的，所以第一式成立。由正则方程、<a href="matrix--id--a203004a.html#prop-Transpose-559e1e5a" class="textbook-cross-reference" data-reference-key="prop:Transpose" data-reference-kind="ref+label" data-reference-title="性质 2.1.2" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 2.1.2(4)</a>、<a href="matrix--id--a203004a.html#prop-InvertibleMatrix-8a0b4e00" class="textbook-cross-reference" data-reference-key="prop:InvertibleMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.10" data-reference-items="11" data-reference-hint="请查看第 11 项">性质 2.1.10(11)</a>和<a href="matrix--id--a203004a.html#prop-OrthogonalUnitaryMatrix-79113684" class="textbook-cross-reference" data-reference-key="prop:OrthogonalUnitaryMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.11" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 2.1.11(1)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGhhdHtcZGVsdGF9KFxsYW1iZGEpPShZXntcdG9wfVkrXGxhbWJkYSBJX3twLTF9KV57LTF9WV57XHRvcH15PShRXHRpbGRle1h9X2Nee1x0b3B9XHRpbGRle1h9X2NRXntcdG9wfStcbGFtYmRhIFFJX3twLTF9UV57XHRvcH0pXnstMX1RXHRpbGRle1h9X2Nee1x0b3B9eSBcXAoJCT0mUShcdGlsZGV7WH1fY157XHRvcH1cdGlsZGV7WH1fYytcbGFtYmRhIElfe3AtMX0pXnstMX1RXntcdG9wfVFcdGlsZGV7WH1fY157XHRvcH15PVEoXHRpbGRle1h9X2Nee1x0b3B9XHRpbGRle1h9X2MrXGxhbWJkYSBJX3twLTF9KV57LTF9XHRpbGRle1h9X2Nee1x0b3B9eT1RXGhhdHtcYWxwaGF9X0koXGxhbWJkYSkKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\hat{\delta}(\lambda)=(Y^{\top}Y+\lambda I_{p-1})^{-1}Y^{\top}y=(Q\tilde{X}_c^{\top}\tilde{X}_cQ^{\top}+\lambda QI_{p-1}Q^{\top})^{-1}Q\tilde{X}_c^{\top}y \\
+=&amp;Q(\tilde{X}_c^{\top}\tilde{X}_c+\lambda I_{p-1})^{-1}Q^{\top}Q\tilde{X}_c^{\top}y=Q(\tilde{X}_c^{\top}\tilde{X}_c+\lambda I_{p-1})^{-1}\tilde{X}_c^{\top}y=Q\hat{\alpha}_I(\lambda)
+\end{align*}\]</span></p>
+<p>注意到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlZXntcdG9wfVk9UVx0aWxkZXtYfV9jXntcdG9wfVx0aWxkZXtYfV9jUV57XHRvcH09XG9wZXJhdG9ybmFtZXtkaWFnfVx7XGxhbWJkYV8xLCBcbGFtYmRhXzIsIFxkb3RzLCBcbGFtYmRhX3twLTF9XH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+Y^{\top}Y=Q\tilde{X}_c^{\top}\tilde{X}_cQ^{\top}=\operatorname{diag}\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\}
+\end{equation*}\]</span></p>
+<p>所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcaGF0e1xkZWx0YX0oXGxhbWJkYSk9XGxlZnQoXG9wZXJhdG9ybmFtZXtkaWFnfVxsZWZ0XHtcbGFtYmRhXzEsIFxsYW1iZGFfMiwgXGRvdHMsIFxsYW1iZGFfe3AtMX1ccmlnaHRcfStcbGFtYmRhIElfe3AtMX1ccmlnaHQpXnstMX1ZXntcdG9wfXkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{\delta}(\lambda)=\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}Y^{\top}y
+\end{equation*}\]</span></p>
+<p>根据<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.4.3(3)</a>和<a href="matrix--id--a203004a.html#prop-InvertibleMatrix-8a0b4e00" class="textbook-cross-reference" data-reference-key="prop:InvertibleMatrix" data-reference-kind="ref+label" data-reference-title="性质 2.1.10" data-reference-items="12" data-reference-hint="请查看第 12 项">性质 2.1.10(12)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtDb3Z9W1xoYXR7XGRlbHRhfShcbGFtYmRhKV09XG9wZXJhdG9ybmFtZXtDb3Z9W1xsZWZ0KFxvcGVyYXRvcm5hbWV7ZGlhZ31cbGVmdFx7XGxhbWJkYV8xLCBcbGFtYmRhXzIsIFxkb3RzLCBcbGFtYmRhX3twLTF9XHJpZ2h0XH0rXGxhbWJkYSBJX3twLTF9XHJpZ2h0KV57LTF9WV57XHRvcH15XSBcXAoJCT0mXGxlZnQoXG9wZXJhdG9ybmFtZXtkaWFnfVxsZWZ0XHtcbGFtYmRhXzEsIFxsYW1iZGFfMiwgXGRvdHMsIFxsYW1iZGFfe3AtMX1ccmlnaHRcfStcbGFtYmRhIElfe3AtMX1ccmlnaHQpXnstMX1ZXntcdG9wfVxzaWdtYV4ySV9uW1xsZWZ0KFxvcGVyYXRvcm5hbWV7ZGlhZ31cbGVmdFx7XGxhbWJkYV8xLCBcbGFtYmRhXzIsIFxkb3RzLCBcbGFtYmRhX3twLTF9XHJpZ2h0XH0rXGxhbWJkYSBJX3twLTF9XHJpZ2h0KV57LTF9WV57XHRvcH1dXntcdG9wfSBcXAoJCT0mXHNpZ21hXjJcbGVmdChcb3BlcmF0b3JuYW1le2RpYWd9XGxlZnRce1xsYW1iZGFfMSwgXGxhbWJkYV8yLCBcZG90cywgXGxhbWJkYV97cC0xfVxyaWdodFx9K1xsYW1iZGEgSV97cC0xfVxyaWdodCleey0xfVlee1x0b3B9WVxsZWZ0KFxvcGVyYXRvcm5hbWV7ZGlhZ31cbGVmdFx7XGxhbWJkYV8xLCBcbGFtYmRhXzIsIFxkb3RzLCBcbGFtYmRhX3twLTF9XHJpZ2h0XH0rXGxhbWJkYSBJX3twLTF9XHJpZ2h0KV57LTF9IFxcCgkJPSZcc2lnbWFeMlxsZWZ0KFxvcGVyYXRvcm5hbWV7ZGlhZ31cbGVmdFx7XGxhbWJkYV8xLCBcbGFtYmRhXzIsIFxkb3RzLCBcbGFtYmRhX3twLTF9XHJpZ2h0XH0rXGxhbWJkYSBJX3twLTF9XHJpZ2h0KV57LTF9XG9wZXJhdG9ybmFtZXtkaWFnfVx7XGxhbWJkYV8xLCBcbGFtYmRhXzIsIFxkb3RzLCBcbGFtYmRhX3twLTF9XH0gXFwKCQkmXGNkb3RcbGVmdChcb3BlcmF0b3JuYW1le2RpYWd9XGxlZnRce1xsYW1iZGFfMSwgXGxhbWJkYV8yLCBcZG90cywgXGxhbWJkYV97cC0xfVxyaWdodFx9K1xsYW1iZGEgSV97cC0xfVxyaWdodCleey0xfSBcXAoJCT0mXHNpZ21hXjJcb3BlcmF0b3JuYW1le2RpYWd9XGxlZnRce1xmcmFje1xsYW1iZGFfMX17KFxsYW1iZGFfMStcbGFtYmRhKV4yfSxcZnJhY3tcbGFtYmRhXzJ9eyhcbGFtYmRhXzIrXGxhbWJkYSleMn0sXGRvdHMsXGZyYWN7XGxhbWJkYV97cC0xfX17KFxsYW1iZGFfe3AtMX0rXGxhbWJkYSleMn1ccmlnaHRcfQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{Cov}[\hat{\delta}(\lambda)]=\operatorname{Cov}[\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}Y^{\top}y] \\
+=&amp;\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}Y^{\top}\sigma^2I_n[\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}Y^{\top}]^{\top} \\
+=&amp;\sigma^2\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}Y^{\top}Y\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1} \\
+=&amp;\sigma^2\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}\operatorname{diag}\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\} \\
+&amp;\cdot\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1} \\
+=&amp;\sigma^2\operatorname{diag}\left\{\frac{\lambda_1}{(\lambda_1+\lambda)^2},\frac{\lambda_2}{(\lambda_2+\lambda)^2},\dots,\frac{\lambda_{p-1}}{(\lambda_{p-1}+\lambda)^2}\right\}
+\end{align*}\]</span></p>
+<p>(2)由(1)、<a href="probability-basics--id--e4f15a84.html#prop-MSE-f485b1be" class="textbook-cross-reference" data-reference-key="prop:MSE" data-reference-kind="ref+label" data-reference-title="性质 6.4.4" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.4.4(1)</a>、<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.4.3(3)</a>、<a href="matrix--id--a203004a.html#prop-Trace-e3d6427f" class="textbook-cross-reference" data-reference-key="prop:Trace" data-reference-kind="ref+label" data-reference-title="性质 2.1.5" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 2.1.5(3)</a>、<a href="probability-measure--id--f67844cc.html#prop-MeasurableIntegral-c2153bd8" class="textbook-cross-reference" data-reference-key="prop:MeasurableIntegral" data-reference-kind="ref+label" data-reference-title="性质 5.4.3" data-reference-items="6" data-reference-hint="请查看第 6 项">性质 5.4.3(6)</a>和<a href="matrix--id--a203004a.html#prop-Transpose-559e1e5a" class="textbook-cross-reference" data-reference-key="prop:Transpose" data-reference-kind="ref+label" data-reference-title="性质 2.1.2" data-reference-items="4" data-reference-hint="请查看第 4 项">性质 2.1.2(4)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le01TRX1bXGhhdHtcZGVsdGF9KFxsYW1iZGEpXSY9XG9wZXJhdG9ybmFtZXtNU0V9W1FcaGF0e1xhbHBoYX1fSShcbGFtYmRhKV09XG9wZXJhdG9ybmFtZXt0cn1cb3BlcmF0b3JuYW1le0Nvdn1bUVxoYXR7XGFscGhhfV9JKFxsYW1iZGEpXSBcXAoJCSZccXVhZCtce1xvcGVyYXRvcm5hbWV7RX1bUVxoYXR7XGFscGhhfV9JKFxsYW1iZGEpXS1RXGFscGhhX0koXGxhbWJkYSlcfV57XHRvcH1ce1xvcGVyYXRvcm5hbWV7RX1bUVxoYXR7XGFscGhhfV9JKFxsYW1iZGEpXS1RXGFscGhhX0koXGxhbWJkYSlcfSBcXAoJCSY9XG9wZXJhdG9ybmFtZXt0cn1ce1Fcb3BlcmF0b3JuYW1le0Nvdn1bXGhhdHtcYWxwaGF9X0koXGxhbWJkYSldUV57XHRvcH1cfStce1xvcGVyYXRvcm5hbWV7RX1bXGhhdHtcYWxwaGF9X0koXGxhbWJkYSldLVxhbHBoYV9JKFxsYW1iZGEpXH1ee1x0b3B9UV57XHRvcH1RXHtcb3BlcmF0b3JuYW1le0V9W1xoYXR7XGFscGhhfV9JKFxsYW1iZGEpXS1cYWxwaGFfSShcbGFtYmRhKVx9IFxcCgkJJj1cb3BlcmF0b3JuYW1le3RyfVxvcGVyYXRvcm5hbWV7Q292fVtcaGF0e1xhbHBoYX1fSShcbGFtYmRhKV0rXHtcb3BlcmF0b3JuYW1le0V9W1xoYXR7XGFscGhhfV9JKFxsYW1iZGEpXS1cYWxwaGFfSShcbGFtYmRhKVx9XntcdG9wfVx7XG9wZXJhdG9ybmFtZXtFfVtcaGF0e1xhbHBoYX1fSShcbGFtYmRhKV0tXGFscGhhX0koXGxhbWJkYSlcfT1cb3BlcmF0b3JuYW1le01TRX1bXGhhdHtcYWxwaGF9X0koXGxhbWJkYSldClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{MSE}[\hat{\delta}(\lambda)]&amp;=\operatorname{MSE}[Q\hat{\alpha}_I(\lambda)]=\operatorname{tr}\operatorname{Cov}[Q\hat{\alpha}_I(\lambda)] \\
+&amp;\quad+\{\operatorname{E}[Q\hat{\alpha}_I(\lambda)]-Q\alpha_I(\lambda)\}^{\top}\{\operatorname{E}[Q\hat{\alpha}_I(\lambda)]-Q\alpha_I(\lambda)\} \\
+&amp;=\operatorname{tr}\{Q\operatorname{Cov}[\hat{\alpha}_I(\lambda)]Q^{\top}\}+\{\operatorname{E}[\hat{\alpha}_I(\lambda)]-\alpha_I(\lambda)\}^{\top}Q^{\top}Q\{\operatorname{E}[\hat{\alpha}_I(\lambda)]-\alpha_I(\lambda)\} \\
+&amp;=\operatorname{tr}\operatorname{Cov}[\hat{\alpha}_I(\lambda)]+\{\operatorname{E}[\hat{\alpha}_I(\lambda)]-\alpha_I(\lambda)\}^{\top}\{\operatorname{E}[\hat{\alpha}_I(\lambda)]-\alpha_I(\lambda)\}=\operatorname{MSE}[\hat{\alpha}_I(\lambda)]
+\end{align*}\]</span></p>
+<p>(3)由(1)可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXG9wZXJhdG9ybmFtZXtFfVtcaGF0e1xkZWx0YX0oXGxhbWJkYSldPVxsZWZ0KFxvcGVyYXRvcm5hbWV7ZGlhZ31cbGVmdFx7XGxhbWJkYV8xLCBcbGFtYmRhXzIsIFxkb3RzLCBcbGFtYmRhX3twLTF9XHJpZ2h0XH0rXGxhbWJkYSBJX3twLTF9XHJpZ2h0KV57LTF9WV57XHRvcH1cb3BlcmF0b3JuYW1le0V9KHkpIFxcCgkJPSZcbGVmdChcb3BlcmF0b3JuYW1le2RpYWd9XGxlZnRce1xsYW1iZGFfMSwgXGxhbWJkYV8yLCBcZG90cywgXGxhbWJkYV97cC0xfVxyaWdodFx9K1xsYW1iZGEgSV97cC0xfVxyaWdodCleey0xfVlee1x0b3B9KFxhbHBoYV8wXG1hdGhiZnsxfV9uK1lcZGVsdGEpIFxcCgkJPSZcbGVmdChcb3BlcmF0b3JuYW1le2RpYWd9XGxlZnRce1xsYW1iZGFfMSwgXGxhbWJkYV8yLCBcZG90cywgXGxhbWJkYV97cC0xfVxyaWdodFx9K1xsYW1iZGEgSV97cC0xfVxyaWdodCleey0xfVlee1x0b3B9WVxkZWx0YSBcXAoJCT0mXGxlZnQoXG9wZXJhdG9ybmFtZXtkaWFnfVxsZWZ0XHtcbGFtYmRhXzEsIFxsYW1iZGFfMiwgXGRvdHMsIFxsYW1iZGFfe3AtMX1ccmlnaHRcfStcbGFtYmRhIElfe3AtMX1ccmlnaHQpXnstMX1cb3BlcmF0b3JuYW1le2RpYWd9XHtcbGFtYmRhXzEsIFxsYW1iZGFfMiwgXGRvdHMsIFxsYW1iZGFfe3AtMX1cfVxkZWx0YSBcXAoJCT0mXGxlZnQoXGZyYWN7XGxhbWJkYV8xfXtcbGFtYmRhXzErXGxhbWJkYX1cZGVsdGFfMSxcZnJhY3tcbGFtYmRhXzJ9e1xsYW1iZGFfMitcbGFtYmRhfVxkZWx0YV8yLFxkb3RzLFxmcmFje1xsYW1iZGFfe3AtMX19e1xsYW1iZGFfe3AtMX0rXGxhbWJkYX1cZGVsdGFfe3AtMX1ccmlnaHQpXntcdG9wfQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\operatorname{E}[\hat{\delta}(\lambda)]=\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}Y^{\top}\operatorname{E}(y) \\
+=&amp;\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}Y^{\top}(\alpha_0\mathbf{1}_n+Y\delta) \\
+=&amp;\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}Y^{\top}Y\delta \\
+=&amp;\left(\operatorname{diag}\left\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\right\}+\lambda I_{p-1}\right)^{-1}\operatorname{diag}\{\lambda_1, \lambda_2, \dots, \lambda_{p-1}\}\delta \\
+=&amp;\left(\frac{\lambda_1}{\lambda_1+\lambda}\delta_1,\frac{\lambda_2}{\lambda_2+\lambda}\delta_2,\dots,\frac{\lambda_{p-1}}{\lambda_{p-1}+\lambda}\delta_{p-1}\right)^{\top}
+\end{align*}\]</span></p>
+<p>所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXG9wZXJhdG9ybmFtZXtFfVtcaGF0e1xkZWx0YX0oXGxhbWJkYSldLVxkZWx0YT1cbGVmdCgtXGZyYWN7XGxhbWJkYX17XGxhbWJkYV8xK1xsYW1iZGF9XGRlbHRhXzEsLVxmcmFje1xsYW1iZGF9e1xsYW1iZGFfMitcbGFtYmRhfVxkZWx0YV8yLFxkb3RzLC1cZnJhY3tcbGFtYmRhfXtcbGFtYmRhX3twLTF9K1xsYW1iZGF9XGRlbHRhX3twLTF9XHJpZ2h0KV57XHRvcH0KXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\operatorname{E}[\hat{\delta}(\lambda)]-\delta=\left(-\frac{\lambda}{\lambda_1+\lambda}\delta_1,-\frac{\lambda}{\lambda_2+\lambda}\delta_2,\dots,-\frac{\lambda}{\lambda_{p-1}+\lambda}\delta_{p-1}\right)^{\top}
+\end{gather*}\]</span></p>
+<p>于是由<a href="probability-basics--id--e4f15a84.html#prop-MSE-f485b1be" class="textbook-cross-reference" data-reference-key="prop:MSE" data-reference-kind="ref+label" data-reference-title="性质 6.4.4" data-reference-items="1" data-reference-hint="请查看第 1 项">性质 6.4.4(1)</a>、(1)、<a href="matrix--id--a203004a.html#prop-Trace-e3d6427f" class="textbook-cross-reference" data-reference-key="prop:Trace" data-reference-kind="ref+label" data-reference-title="性质 2.1.5" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 2.1.5(2)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJXG9wZXJhdG9ybmFtZXtNU0V9W1xoYXR7XGRlbHRhfShcbGFtYmRhKV09XG9wZXJhdG9ybmFtZXt0cn1cb3BlcmF0b3JuYW1le0Nvdn1bXGhhdHtcZGVsdGF9KFxsYW1iZGEpXSt8fFxvcGVyYXRvcm5hbWV7RX1bXGhhdHtcZGVsdGF9KFxsYW1iZGEpXS1cZGVsdGF8fF4yPVxzaWdtYV4yXHN1bV97aT0xfV57cC0xfVxmcmFje1xsYW1iZGFfaX17KFxsYW1iZGFfaStcbGFtYmRhKV4yfStcc3VtX3tpPTF9XntwLTF9XGZyYWN7XGxhbWJkYV4yXGRlbHRhX2leMn17KFxsYW1iZGFfaStcbGFtYmRhKV4yfSBcXAoJCVxiZWdpbnthbGlnbmVkfQoJCQlcZnJhY3tcbWF0aG9we31cIVxtYXRocm17ZH1cb3BlcmF0b3JuYW1le01TRX1bXGhhdHtcZGVsdGF9KFxsYW1iZGEpXX17XG1hdGhvcHt9XCFcbWF0aHJte2R9XGxhbWJkYX0mPS0yXHNpZ21hXjJcc3VtX3tpPTF9XntwLTF9XGZyYWN7XGxhbWJkYV9pfXsoXGxhbWJkYV9pK1xsYW1iZGEpXjN9KzJcbGFtYmRhXHN1bV97aT0xfV57cC0xfVxmcmFje1xkZWx0YV9pXjJ9eyhcbGFtYmRhX2krXGxhbWJkYSleMn0tMlxzdW1fe2k9MX1ee3AtMX1cZnJhY3tcbGFtYmRhXjJcZGVsdGFfaV4yfXsoXGxhbWJkYV9pK1xsYW1iZGEpXjN9IFxcCgkJCSY9LTJcc2lnbWFeMlxzdW1fe2k9MX1ee3AtMX1cZnJhY3tcbGFtYmRhX2l9eyhcbGFtYmRhX2krXGxhbWJkYSleM30rMlxsYW1iZGFcc3VtX3tpPTF9XntwLTF9XGZyYWN7XGxhbWJkYV9pXGRlbHRhX2leMn17KFxsYW1iZGFfaStcbGFtYmRhKV4zfT1cc3VtX3tpPTF9XntwLTF9KFxsYW1iZGFcZGVsdGFfaV4yLVxzaWdtYV4yKVxmcmFjezJcbGFtYmRhX2l9eyhcbGFtYmRhX2krXGxhbWJkYSleM30KCQlcZW5ke2FsaWduZWR9ClxlbmR7Z2F0aGVyKn0="></span></p>
+<p><span class="math display">\[\begin{gather*}
+\operatorname{MSE}[\hat{\delta}(\lambda)]=\operatorname{tr}\operatorname{Cov}[\hat{\delta}(\lambda)]+||\operatorname{E}[\hat{\delta}(\lambda)]-\delta||^2=\sigma^2\sum_{i=1}^{p-1}\frac{\lambda_i}{(\lambda_i+\lambda)^2}+\sum_{i=1}^{p-1}\frac{\lambda^2\delta_i^2}{(\lambda_i+\lambda)^2} \\
+\begin{aligned}
+\frac{\mathop{}\!\mathrm{d}\operatorname{MSE}[\hat{\delta}(\lambda)]}{\mathop{}\!\mathrm{d}\lambda}&amp;=-2\sigma^2\sum_{i=1}^{p-1}\frac{\lambda_i}{(\lambda_i+\lambda)^3}+2\lambda\sum_{i=1}^{p-1}\frac{\delta_i^2}{(\lambda_i+\lambda)^2}-2\sum_{i=1}^{p-1}\frac{\lambda^2\delta_i^2}{(\lambda_i+\lambda)^3} \\
+&amp;=-2\sigma^2\sum_{i=1}^{p-1}\frac{\lambda_i}{(\lambda_i+\lambda)^3}+2\lambda\sum_{i=1}^{p-1}\frac{\lambda_i\delta_i^2}{(\lambda_i+\lambda)^3}=\sum_{i=1}^{p-1}(\lambda\delta_i^2-\sigma^2)\frac{2\lambda_i}{(\lambda_i+\lambda)^3}
+\end{aligned}
+\end{gather*}\]</span></p>
+<p>当<span class="math inline">\(\lambda&gt;0\)</span>但较小时，由上式看出此时可以有<span class="math inline">\(\operatorname{MSE}[\hat{\delta}(\lambda)]\)</span>关于<span class="math inline">\(\lambda\)</span>的导数小于<span class="math inline">\(0\)</span>，所以存在<span class="math inline">\(\lambda^{\star}&gt;0\)</span>，当<span class="math inline">\(0&lt;\lambda&lt;\lambda^{\star}\)</span>时<span class="math inline">\(\operatorname{MSE}[\hat{\delta}(\lambda)]\)</span>是<span class="math inline">\(\lambda\)</span>的单调减函数，也就是说在这个区间上<span class="math inline">\(\operatorname{MSE}[\hat{\delta}(\lambda)]&lt;\operatorname{MSE}(\hat{\delta})\)</span>。&nbsp;◻</p>
+</div>
+<div id="note-13-16" class="note theorem-block env-note">
+<p><strong>note 13.16</strong>. 理论说明了存在较小的<span class="math inline">\(\lambda\)</span>使得岭估计优于最小二乘估计，下面给出两个选择参数<span class="math inline">\(\lambda\)</span>的方法。</p>
+<p><strong>(1)Hoerl-Kennard公式：</strong>由<a href="#prop-RidgeEstimate-32052d95" class="textbook-cross-reference" data-reference-key="prop:RidgeEstimate" data-reference-kind="ref+label" data-reference-title="性质 13.5.1" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 13.5.1(3)</a>，考虑方程： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tpPTF9XntwLTF9KFxsYW1iZGFcZGVsdGFfaV4yLVxzaWdtYV4yKVxmcmFjezJcbGFtYmRhX2l9eyhcbGFtYmRhX2krXGxhbWJkYSleM30KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{i=1}^{p-1}(\lambda\delta_i^2-\sigma^2)\frac{2\lambda_i}{(\lambda_i+\lambda)^3}
+\end{equation*}\]</span></p>
+<p>若<span class="math inline">\(\lambda\delta_i^2-\sigma^2&lt;0,\;i=1,2,\dots,p-1\)</span>，则此时<span class="math inline">\(\operatorname{MSE}[\hat{\delta}(\lambda)]\)</span>仍然小于<span class="math inline">\(\operatorname{MSE}(\hat{\delta})\)</span>，所以可取： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbGFtYmRhPVxtYXhfaVxmcmFje1xoYXR7XHNpZ21hfV4yfXtcaGF0e1xkZWx0YX1faV4yfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\lambda=\max_i\frac{\hat{\sigma}^2}{\hat{\delta}_i^2}
+\end{equation*}\]</span></p>
+<p><strong>(2)岭迹法：</strong>将<span class="math inline">\(\hat{\delta}_1(\lambda),\hat{\delta}_2(\lambda),\dots,\hat{\delta}_{p-1}(\lambda)\)</span>随着<span class="math inline">\(\lambda\)</span>变化的趋势画在同一张图上，选择<span class="math inline">\(\lambda\)</span>值使得各个回归系数的估计值大体上稳定并且估计值的符号较为合理（根据实际意义判断），同时还需使得<span class="math inline">\(\operatorname{SSE}\)</span>上升不太多。</p>
+</div>
+</section>
+</section>
+</section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="linear-models--id--f1b243ef.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">13.4 数值计算</span></a><a rel="next" href="linear-models--id--3d54f936.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">13.6 方差分析模型</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

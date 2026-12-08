@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>14.2 线性差分方程理论</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/machine-learning.html" rel="next">
+<link href="../chapters/linear-models.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 14 章 时间序列分析 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:title" content="第 14 章 时间序列分析 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:card" content="summary">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="time-series.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/time-series.html"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-id--8a513967" href="#id--8a513967" data-scroll-target="#id--8a513967">14.2.1 差分与位移</a></li><li><a class="nav-link" id="toc-id--a1bd207e" href="#id--a1bd207e" data-scroll-target="#id--a1bd207e">14.2.2 线性差分方程</a><ul><li><a class="nav-link" id="toc-id--fa415d68" href="#id--fa415d68" data-scroll-target="#id--fa415d68">14.2.2.1 齐次线性差分方程解的一般理论</a></li><li><a class="nav-link" id="toc-id--6558c020" href="#id--6558c020" data-scroll-target="#id--6558c020">14.2.2.2 非齐次线性差分方程解的一般理论</a></li></ul></li><li><a class="nav-link" id="toc-n-0385132a" href="#n-0385132a" data-scroll-target="#n-0385132a">14.2.3 \(n\)阶常系数线性差分方程</a><ul><li><a class="nav-link" id="toc-id--5ed0d571" href="#id--5ed0d571" data-scroll-target="#id--5ed0d571">14.2.3.1 常系数齐次线性差分方程解的一般理论</a></li><li><a class="nav-link" id="toc-id--68790fe9" href="#id--68790fe9" data-scroll-target="#id--68790fe9">14.2.3.2 常系数齐次线性差分方程解的收敛性</a></li><li><a class="nav-link" id="toc-id--95feb337" href="#id--95feb337" data-scroll-target="#id--95feb337">14.2.3.3 常系数非齐次线性差分方程解的一般理论</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="time-series.html">返回章首页</a></p><section id="id--b0f0e104" class="level2">
+<h2 class="anchored" data-anchor-id="id--b0f0e104"><span class="header-section-number">14.2</span> 线性差分方程理论</h2>
+<section id="id--8a513967" class="level3">
+<h3 class="anchored" data-anchor-id="id--8a513967"><span class="header-section-number">14.2.1</span> 差分与位移</h3>
+<div id="definition-14-15" class="definition theorem-block env-definition">
+<p><strong>Definition 14.15</strong>. 设<span class="math inline">\(f(x)\)</span>是定义在<span class="math inline">\(\mathbb{R}\)</span>上的函数，称<span class="math inline">\(\Delta f(x)=f(x)-f(x-1)\)</span>为<span class="math inline">\(f(x)\)</span>在<span class="math inline">\(x\)</span>处的<span class="math inline">\(1\)</span>阶<strong>差分</strong>，称<span class="math inline">\(\Delta\)</span>为<strong>差分算子</strong>，对<span class="math inline">\(n-1\)</span>阶差分后的函数再进行一次<span class="math inline">\(1\)</span>阶差分运算称为<span class="math inline">\(n\)</span>阶差分，记<span class="math inline">\(\Delta^nf(x)\)</span>为<span class="math inline">\(f(x)\)</span>的<span class="math inline">\(n\)</span>阶差分，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcRGVsdGFebmYoeCk9XERlbHRhXntuLTF9Zih4KS1cRGVsdGFee24tMX1mKHgtMSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\Delta^nf(x)=\Delta^{n-1}f(x)-\Delta^{n-1}f(x-1)
+\end{equation*}\]</span></p>
+<p>将<span class="math inline">\(\mathcal{B}f(x)=f(x-1)\)</span>称为<span class="math inline">\(f(x)\)</span>在<span class="math inline">\(x\)</span>处的<span class="math inline">\(1\)</span>步<strong>位移</strong>，称<span class="math inline">\(\mathcal{B}\)</span>为位移算子，对<span class="math inline">\(n-1\)</span>步位移后的函数再进行一次<span class="math inline">\(1\)</span>步位移运算称为<span class="math inline">\(n\)</span>步位移，记<span class="math inline">\(\mathcal{B}^nf(x)\)</span>为<span class="math inline">\(f(x)\)</span>的<span class="math inline">\(n\)</span>步位移，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbWF0aGNhbHtCfV5uZih4KT1mKHgtbikKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathcal{B}^nf(x)=f(x-n)
+\end{equation*}\]</span></p>
+</div>
+<div id="property-14-2-1" class="property theorem-block env-property">
+<p><strong>Property 14.2.1</strong>. 设<span class="math inline">\(f(x),g(x)\)</span>为定义在<span class="math inline">\(\mathbb{R}\)</span>上的函数，<span class="math inline">\(\alpha,\beta\)</span>是任意常数，<span class="math inline">\(\mathcal{B}\)</span>为位移算子。差分算子<span class="math inline">\(\Delta\)</span>和位移算子<span class="math inline">\(\mathcal{B}\)</span>具有如下性质：</p>
+<ol type="1">
+<li><p>差分算子是线性算子，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXERlbHRhW1xhbHBoYSBmKHgpK1xiZXRhIGcoeCldPVxhbHBoYVxEZWx0YSBmKHgpK1xiZXRhXERlbHRhIGcoeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \Delta[\alpha f(x)+\beta g(x)]=\alpha\Delta f(x)+\beta\Delta g(x)
+    \end{equation*}\]</span></p></li>
+<li><p><span class="math inline">\(\Delta[f(x)g(x)]=\Delta f(x)g(x)+\Delta g(x)\mathcal{B}f(x)\)</span>；</p></li>
+<li><p><span class="math inline">\(\Delta\left[\dfrac{f(x)}{g(x)}\right]=\dfrac{\Delta f(x)\mathcal{B}g(x)-\Delta g(x)\mathcal{B}f(x)}{g(x)\mathcal{B}g(x)}\)</span>；</p></li>
+<li><p><span class="math inline">\(\mathcal{B}\alpha=\alpha\)</span>；</p></li>
+<li><p>位移算子是线性算子，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXG1hdGhjYWx7Qn1bXGFscGhhIGYoeCkrXGJldGEgZyh4KV09XGFscGhhXG1hdGhjYWx7Qn1mKHgpK1xiZXRhXG1hdGhjYWx7Qn1nKHgpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \mathcal{B}[\alpha f(x)+\beta g(x)]=\alpha\mathcal{B}f(x)+\beta\mathcal{B}g(x)
+    \end{equation*}\]</span></p></li>
+<li><p>对于多项式<span class="math inline">\(\varphi(x)=\sum\limits_{i=0}^{m}a_ix^i,\;\psi(x)=\sum\limits_{i=0}^{n}b_ix^i\)</span>的乘积<span class="math inline">\(A(x)=\varphi(x)\psi(x)\)</span>，有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJQShcbWF0aGNhbHtCfSlmKHgpPVx2YXJwaGkoXG1hdGhjYWx7Qn0pW1xwc2koXG1hdGhjYWx7Qn0pZih4KV09XHBzaShcbWF0aGNhbHtCfSlbXHZhcnBoaShcbWF0aGNhbHtCfSlmKHgpXQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                A(\mathcal{B})f(x)=\varphi(\mathcal{B})[\psi(\mathcal{B})f(x)]=\psi(\mathcal{B})[\varphi(\mathcal{B})f(x)]
+    \end{equation*}\]</span></p></li>
+<li><p>差分算子与位移算子具有如下关系： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJCVxEZWx0YV5uPShJLVxtYXRoY2Fse0J9KV5uPVxzdW1fe2k9MH1ee259XGJpbm9te259e2l9KC0xKV5pXG1hdGhjYWx7Qn1eaSBcXAoJCQlcbWF0aGNhbHtCfV5uPShJLVxEZWx0YSlebj1cc3VtX3tpPTB9XntufVxiaW5vbXtufXtpfSgtMSleaVxEZWx0YV5pIFxcCgkJCVxEZWx0YVxtYXRoY2Fse0J9PVxtYXRoY2Fse0J9XERlbHRhClxlbmR7Z2F0aGVyKn0="></span></p>
+<p><span class="math display">\[\begin{gather*}
+                \Delta^n=(I-\mathcal{B})^n=\sum_{i=0}^{n}\binom{n}{i}(-1)^i\mathcal{B}^i \\
+                \mathcal{B}^n=(I-\Delta)^n=\sum_{i=0}^{n}\binom{n}{i}(-1)^i\Delta^i \\
+                \Delta\mathcal{B}=\mathcal{B}\Delta
+    \end{gather*}\]</span></p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)(4)(5)(7)是显然的。</p>
+<p>(2)注意到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcRGVsdGFbZih4KWcoeCldJj1mKHgpZyh4KS1mKHgtMSlnKHgtMSkgXFwKCQkmPWYoeClnKHgpLWYoeC0xKWcoeCkrZyh4KWYoeC0xKS1nKHgtMSlmKHgtMSkgXFwKCQkmPVtmKHgpLWYoeC0xKV1nKHgpK1tnKHgpLWcoeC0xKV1mKHgtMSkgXFwKCQkmPVxEZWx0YSBmKHgpZyh4KStcRGVsdGEgZyh4KVxtYXRoY2Fse0J9Zih4KQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\Delta[f(x)g(x)]&amp;=f(x)g(x)-f(x-1)g(x-1) \\
+&amp;=f(x)g(x)-f(x-1)g(x)+g(x)f(x-1)-g(x-1)f(x-1) \\
+&amp;=[f(x)-f(x-1)]g(x)+[g(x)-g(x-1)]f(x-1) \\
+&amp;=\Delta f(x)g(x)+\Delta g(x)\mathcal{B}f(x)
+\end{align*}\]</span></p>
+<p>(3)注意到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcRGVsdGFcbGVmdFtcZnJhY3tmKHgpfXtnKHgpfVxyaWdodF0KCQkmPVxmcmFje2YoeCl9e2coeCl9LVxmcmFje2YoeC0xKX17Zyh4LTEpfQoJCT1cZnJhY3tmKHgpZyh4LTEpLWYoeC0xKWcoeCl9e2coeClnKHgtMSl9IFxcCgkJJj1cZnJhY3tmKHgpZyh4LTEpLWYoeC0xKWcoeC0xKStmKHgtMSlnKHgtMSktZih4LTEpZyh4KX17Zyh4KVxtYXRoY2Fse0J9Zyh4KX0gXFwKCQkmPVxmcmFje1tmKHgpLWYoeC0xKV1nKHgtMSktW2coeCktZyh4LTEpXWYoeC0xKX17Zyh4KVxtYXRoY2Fse0J9Zyh4KX0gXFwKCQkmPVxmcmFje1xEZWx0YSBmKHgpXG1hdGhjYWx7Qn1nKHgpLVxEZWx0YSBnKHgpXG1hdGhjYWx7Qn1mKHgpfXtnKHgpXG1hdGhjYWx7Qn1nKHgpfQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+\Delta\left[\frac{f(x)}{g(x)}\right]
+&amp;=\frac{f(x)}{g(x)}-\frac{f(x-1)}{g(x-1)}
+=\frac{f(x)g(x-1)-f(x-1)g(x)}{g(x)g(x-1)} \\
+&amp;=\frac{f(x)g(x-1)-f(x-1)g(x-1)+f(x-1)g(x-1)-f(x-1)g(x)}{g(x)\mathcal{B}g(x)} \\
+&amp;=\frac{[f(x)-f(x-1)]g(x-1)-[g(x)-g(x-1)]f(x-1)}{g(x)\mathcal{B}g(x)} \\
+&amp;=\frac{\Delta f(x)\mathcal{B}g(x)-\Delta g(x)\mathcal{B}f(x)}{g(x)\mathcal{B}g(x)}
+\end{align*}\]</span></p>
+<p>(6)注意到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlBKHgpPVx2YXJwaGkoeClccHNpKHgpPVxsZWZ0KFxzdW1fe2k9MH1ee219YV9peF5pXHJpZ2h0KVxsZWZ0KFxzdW1fe2k9MH1ee259Yl9peF5pXHJpZ2h0KT1cc3VtX3tpPTB9XnttfVxzdW1fe2o9MH1ee259YV9pYl9qIHhee2kran0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+A(x)=\varphi(x)\psi(x)=\left(\sum_{i=0}^{m}a_ix^i\right)\left(\sum_{i=0}^{n}b_ix^i\right)=\sum_{i=0}^{m}\sum_{j=0}^{n}a_ib_j x^{i+j}
+\end{equation*}\]</span></p>
+<p>所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlBKFxtYXRoY2Fse0J9KWYoeCkmPVxzdW1fe2k9MH1ee219XHN1bV97aj0wfV57bn1hX2liX2pcbWF0aGNhbHtCfV57aStqfWYoeCkKCQk9XHN1bV97aT0wfV57bX1cc3VtX3tqPTB9XntufWFfaWJfaiBcbWF0aGNhbHtCfV5pXG1hdGhjYWx7Qn1eaiBmKHgpIFxcCgkJJj1cc3VtX3tpPTB9XnttfWFfaVxtYXRoY2Fse0J9XmlcbGVmdFtcc3VtX3tqPTB9XntufWJfalxtYXRoY2Fse0J9XmogZih4KVxyaWdodF0KCQk9XHZhcnBoaShcbWF0aGNhbHtCfSlbXHBzaShcbWF0aGNhbHtCfSlmKHgpXQpcZW5ke2FsaWduKn0="></span></p>
+<p><span class="math display">\[\begin{align*}
+A(\mathcal{B})f(x)&amp;=\sum_{i=0}^{m}\sum_{j=0}^{n}a_ib_j\mathcal{B}^{i+j}f(x)
+=\sum_{i=0}^{m}\sum_{j=0}^{n}a_ib_j \mathcal{B}^i\mathcal{B}^j f(x) \\
+&amp;=\sum_{i=0}^{m}a_i\mathcal{B}^i\left[\sum_{j=0}^{n}b_j\mathcal{B}^j f(x)\right]
+=\varphi(\mathcal{B})[\psi(\mathcal{B})f(x)]
+\end{align*}\]</span></p>
+<p>同理可证<span class="math inline">\(A(\mathcal{B})f(x)=\psi(\mathcal{B})[\varphi(\mathcal{B})f(x)]\)</span>。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--a1bd207e" class="level3">
+<h3 class="anchored" data-anchor-id="id--a1bd207e"><span class="header-section-number">14.2.2</span> 线性差分方程</h3>
+<div id="definition-14-16" class="definition theorem-block env-definition">
+<p><strong>Definition 14.16</strong>. 称方程： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X20rYV8xKG0peF97bS0xfSthXzIobSl4X3ttLTJ9K1xjZG90cythX24obSl4X3ttLW59PWYobSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_m+a_1(m)x_{m-1}+a_2(m)x_{m-2}+\cdots+a_n(m)x_{m-n}=f(m)
+\end{equation*}\]</span></p>
+<p>为关于<span class="math inline">\(\{x_m\}\)</span>的<span class="math inline">\(n\)</span>阶线性差分方程，其中<span class="math inline">\(f(x),a_1(x),a_2(x),\dots,a_n(x)\)</span>为定义在<span class="math inline">\(\mathbb{Z}\)</span>上的函数，且<span class="math inline">\(a_n(x)\ne0\)</span>在<span class="math inline">\(x\in\mathbb{Z}\)</span>恒成立。当<span class="math inline">\(f(x)=0\)</span>时，称上述方程为关于<span class="math inline">\(\{x_m\}\)</span>的<span class="math inline">\(n\)</span>阶齐次线性差分方程。</p>
+</div>
+<div id="note-14-1" class="note theorem-block env-note">
+<p><strong>note 14.1</strong>. 这里的线性指的是方程关于<span class="math inline">\(\{x_m\}\)</span>是线性的。<span class="math inline">\(x_m-\sin(x_{m-1})\)</span>不是一个线性方程。</p>
+</div>
+<div id="derivation-14-1" class="derivation theorem-block env-derivation">
+<p><strong>Derivation 14.1</strong>. 定义算子： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlMKHhfbSk9SSthXzEobSlcbWF0aGNhbHtCfXhfbSthXzIobSlcbWF0aGNhbHtCfV4yeF9tK1xjZG90cythX24obSlcbWF0aGNhbHtCfV5ueF9tClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+L(x_m)=I+a_1(m)\mathcal{B}x_m+a_2(m)\mathcal{B}^2x_m+\cdots+a_n(m)\mathcal{B}^nx_m
+\end{equation*}\]</span></p>
+<p>则线性差分方程可表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlMKHhfbSk9ZihtKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+L(x_m)=f(m)
+\end{equation*}\]</span></p>
+</div>
+<div id="theo-LinearDifferenceEqExistenceUniqueness-07fdfea5" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.13</strong>. 初值问题： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlMKHhfbSk9ZihtKSxcO3hfMD15XzAsXDt4XzE9eV8xLFw7XGNkb3RzLFw7eF97bi0xfT15X3tuLTF9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+L(x_m)=f(m),\;x_0=y_0,\;x_1=y_1,\;\cdots,\;x_{n-1}=y_{n-1}
+\end{equation*}\]</span></p>
+<p>有唯一的解。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>注意到关系： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJeF9tK2FfMShtKXhfe20tMX0rYV8yKG0peF97bS0yfStcY2RvdHMrYV9uKG0peF97bS1ufT1mKG0pLFw7XGZvcmFsbFw7bVxnZXFzbGFudCBuIFxcCgkJeF97bX09LVxmcmFje3hfe20rbn19e2FfbihtK24pfS1cZnJhY3thXzEobSl4X3ttK24tMX19e2FfbihtK24pfS1cY2RvdHMtXGZyYWN7YV97bi0xfXhfe20rMX19e2FfbihtK24pfStcZnJhY3tmKG0pfXthX24obStuKX0sXDtcZm9yYWxsXDttPDAKXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+x_m+a_1(m)x_{m-1}+a_2(m)x_{m-2}+\cdots+a_n(m)x_{m-n}=f(m),\;\forall\;m\geqslant n \\
+x_{m}=-\frac{x_{m+n}}{a_n(m+n)}-\frac{a_1(m)x_{m+n-1}}{a_n(m+n)}-\cdots-\frac{a_{n-1}x_{m+1}}{a_n(m+n)}+\frac{f(m)}{a_n(m+n)},\;\forall\;m&lt;0
+\end{gather*}\]</span></p>
+<p>于是当如上<span class="math inline">\(n\)</span>个初始值给定时，<span class="math inline">\(\{x_m\}\)</span>的所有值都可以由上述递推关系唯一得到。&nbsp;◻</p>
+</div>
+<div id="definition-14-17" class="definition theorem-block env-definition">
+<p><strong>Definition 14.17</strong>. 若存在不全为<span class="math inline">\(0\)</span>的常数<span class="math inline">\(c_1, c_2, \dots, c_{k}\)</span>使得序列<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(k)}\}\)</span>满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQljXzF4X21eeygxKX0rY18yeF9tXnsoMil9K1xjZG90cytjX2t4X21eeyhrKX09MCxcO1xmb3JhbGxcO21caW5cbWF0aGJie1p9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+c_1x_m^{(1)}+c_2x_m^{(2)}+\cdots+c_kx_m^{(k)}=0,\;\forall\;m\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>则称这些序列<strong>线性相关</strong>，否则就称这些序列<strong>线性无关</strong>。</p>
+</div>
+<div id="definition-14-18" class="definition theorem-block env-definition">
+<p><strong>Definition 14.18</strong>. 称矩阵： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlDKG0pPQoJCVxiZWdpbntwbWF0cml4fQoJCQl4X21eeygxKX0gJiB4X21eeygyKX0gJiBcY2RvdHMgJiB4X21eeyhrKX0gXFwKCQkJXG1hdGhjYWx7Qn14X21eeygxKX0gJiBcbWF0aGNhbHtCfXhfbV57KDIpfSAmIFxjZG90cyAmIFxtYXRoY2Fse0J9eF9tXnsoayl9IFxcCgkJCVx2ZG90cyAmIFx2ZG90cyAmIFxkZG90cyAmIFx2ZG90cyBcXAoJCQlcbWF0aGNhbHtCfV57ay0xfXhfbV57KDEpfSAmIFxtYXRoY2Fse0J9XntrLTF9eF9tXnsoMil9ICYgXGNkb3RzICYgXG1hdGhjYWx7Qn1ee2stMX14X21eeyhrKX0gXFwKCQlcZW5ke3BtYXRyaXh9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+C(m)=
+\begin{pmatrix}
+x_m^{(1)} &amp; x_m^{(2)} &amp; \cdots &amp; x_m^{(k)} \\
+\mathcal{B}x_m^{(1)} &amp; \mathcal{B}x_m^{(2)} &amp; \cdots &amp; \mathcal{B}x_m^{(k)} \\
+\vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+\mathcal{B}^{k-1}x_m^{(1)} &amp; \mathcal{B}^{k-1}x_m^{(2)} &amp; \cdots &amp; \mathcal{B}^{k-1}x_m^{(k)} \\
+\end{pmatrix}
+\end{equation*}\]</span></p>
+<p>为序列<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(k)}\}\)</span>的<strong>Casorati矩阵</strong>，将<span class="math inline">\(\det C(m)\)</span>称为其<strong>Casorati行列式</strong>。</p>
+</div>
+<div id="theo-CasoratiEq0LinearDependent-a9b74e5a" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.14</strong>. 若序列<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(k)}\}\)</span>线性相关，则其Casorati行列式<span class="math inline">\(\det C(m)\)</span>在<span class="math inline">\(m\in\mathbb{Z}\)</span>上恒为<span class="math inline">\(0\)</span>。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>因为<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(k)}\}\)</span>线性相关，所以存在不全为<span class="math inline">\(0\)</span>的常数<span class="math inline">\(c_1, c_2, \dots, c_{k}\)</span>使得 <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQljXzF4X21eeygxKX0rY18yeF9tXnsoMil9K1xjZG90cytjX2t4X21eeyhrKX09MCxcO1xmb3JhbGxcO21caW5cbWF0aGJie1p9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+c_1x_m^{(1)}+c_2x_m^{(2)}+\cdots+c_kx_m^{(k)}=0,\;\forall\;m\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>于是以<span class="math inline">\(C(m)\)</span>为系数矩阵的线性方程组有非零解。由<span class="todo-note todo-info" role="note">链接线性方程组理论</span>可知<span class="math inline">\(\det C(m)=0\)</span>在<span class="math inline">\(m\in\mathbb{Z}\)</span>上恒成立。&nbsp;◻</p>
+</div>
+<div id="cor-CasoratiNe0LinearIndependent-e9b154fd" class="corollary theorem-block env-corollary theorem">
+<p><span class="theorem-title"><strong>推论 15.1</strong></span> <strong>Corollary 14.1</strong>. 若存在<span class="math inline">\(m\in\mathbb{Z}\)</span>使得<span class="math inline">\(\det C(m)\ne0\)</span>，则序列<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(k)}\}\)</span>线性无关。</p>
+</div>
+<section id="id--fa415d68" class="level4">
+<h4 class="anchored" data-anchor-id="id--fa415d68"><span class="header-section-number">14.2.2.1</span> 齐次线性差分方程解的一般理论</h4>
+<div id="theo-LinearDifferenceLinearCombination-bf3a1633" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.15</strong>. 如果<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(k)}\}\)</span>是<span class="math inline">\(n\)</span>阶常系数齐次线性差分方程<span class="math inline">\(L(x_m)=0\)</span>的<span class="math inline">\(k\)</span>个解，则它们的线性组合： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlce3hfbT1jXzF4X21eeygxKX0rY18yeF9tXnsoMil9K1xjZG90cytjX2t4X21eeyhrKX1cfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\{x_m=c_1x_m^{(1)}+c_2x_m^{(2)}+\cdots+c_kx_m^{(k)}\}
+\end{equation*}\]</span></p>
+<p>也是解，其中<span class="math inline">\(c_i\)</span>为任意常数，<span class="math inline">\(i=1,2,\dots,k\)</span>。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>因为<span class="math inline">\(x_m^{(j)},\;j=1,2,\dots,k\)</span>是<span class="math inline">\(L(x_m)=0\)</span>的解，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X21eeyhqKX0rYV97MX14X3ttLTF9Xnsoail9K1xjZG90cythX254X3ttLW59Xnsoail9PTAKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_m^{(j)}+a_{1}x_{m-1}^{(j)}+\cdots+a_nx_{m-n}^{(j)}=0
+\end{equation*}\]</span></p>
+<p>于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3tqPTF9XntrfXhfbV57KGopfSthXzFcc3VtX3tqPTF9XntrfXhfe20tMX1eeyhqKX0rXGNkb3RzK2FfblxzdW1fe2o9MX1ee2t9eF97bS1ufV57an09MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{j=1}^{k}x_m^{(j)}+a_1\sum_{j=1}^{k}x_{m-1}^{(j)}+\cdots+a_n\sum_{j=1}^{k}x_{m-n}^{j}=0
+\end{equation*}\]</span></p>
+<p>即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X20rYV97MX14X3ttLTF9K1xjZG90cythX254X3ttLW59PTAKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_m+a_{1}x_{m-1}+\cdots+a_nx_{m-n}=0
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+<div id="theorem-14-16" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.16</strong>. <span class="math inline">\(n\)</span>阶齐次线性差分方程<span class="math inline">\(L(x_m)=0\)</span>一定存在<span class="math inline">\(n\)</span>个线性无关的解。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="#theo-LinearDifferenceEqExistenceUniqueness-07fdfea5" class="textbook-cross-reference" data-reference-key="theo:LinearDifferenceEqExistenceUniqueness" data-reference-kind="ref+label" data-reference-title="定理 14.13">定理 14.13</a>可知<span class="math inline">\(L(x_m)=0\)</span>满足初值条件： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmVnaW57Y2FzZXN9CgkJCXhfMD0xLFw7eF8xPTAsXDtcZG90cyxcO3hfe24tMX09MCBcXAoJCQl4XzA9MCxcO3hfMT0xLFw7XGRvdHMsXDt4X3tuLTF9PTAgXFwKCQkJXGNkb3RzXGNkb3RzXGNkb3RzIFxcCgkJCXhfMD0wLFw7eF8xPTAsXDtcZG90cyxcO3hfe24tMX09MSBcXAoJCVxlbmR7Y2FzZXN9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\begin{cases}
+x_0=1,\;x_1=0,\;\dots,\;x_{n-1}=0 \\
+x_0=0,\;x_1=1,\;\dots,\;x_{n-1}=0 \\
+\cdots\cdots\cdots \\
+x_0=0,\;x_1=0,\;\dots,\;x_{n-1}=1 \\
+\end{cases}
+\end{equation*}\]</span></p>
+<p>的解一定存在，由<a href="#cor-CasoratiNe0LinearIndependent-e9b154fd" class="textbook-cross-reference" data-reference-key="cor:CasoratiNe0LinearIndependent" data-reference-kind="ref+label" data-reference-title="推论 14.1">推论 14.1</a>可知这<span class="math inline">\(n\)</span>个解线性无关。&nbsp;◻</p>
+</div>
+<div id="theo-GeneralSolutionHomogeneousLinearDifferenceEquation-92f3d74c" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.17</strong>. 设<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(n)}\}\)</span>是<span class="math inline">\(n\)</span>阶齐次线性差分方程<span class="math inline">\(L(x_m)=0\)</span>的<span class="math inline">\(n\)</span>个线性无关的解，则方程的通解可以表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X209Y18xeF9tXnsoMSl9K2NfMnhfbV57KDIpfStcY2RvdHMrY19ueF9tXnsobil9LFw7XGZvcmFsbFw7bVxpblxtYXRoYmJ7Wn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_m=c_1x_m^{(1)}+c_2x_m^{(2)}+\cdots+c_nx_m^{(n)},\;\forall\;m\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(c_1, c_2, \dots, c_{n}\)</span>是任意常数。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>因为<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(n)}\}\)</span>线性无关，由<a href="#theo-CasoratiEq0LinearDependent-a9b74e5a" class="textbook-cross-reference" data-reference-key="theo:CasoratiEq0LinearDependent" data-reference-kind="ref+label" data-reference-title="定理 14.14">定理 14.14</a>可知存在<span class="math inline">\(m\in\mathbb{Z}\)</span>使得Casorati行列式<span class="math inline">\(\det C(m)\ne0\)</span>，于是此时的Casorati矩阵<span class="math inline">\(C(n)\)</span>可逆。任取<span class="math inline">\(L(x_m)=0\)</span>的一个解<span class="math inline">\(\{y_m\}\)</span>，则<span class="math inline">\(y_m,\mathcal{B}y_m,\dots,\mathcal{B}^{n-1}y_m\)</span>是确定的数，于是关于<span class="math inline">\((c_1, c_2, \dots, c_{n})^{\top}\)</span>的线性方程组： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcYmVnaW57cG1hdHJpeH0KCQkJeF9tXnsoMSl9ICYgeF9tXnsoMil9ICYgXGNkb3RzICYgeF9tXnsobil9IFxcCgkJCVxtYXRoY2Fse0J9eF9tXnsoMSl9ICYgXG1hdGhjYWx7Qn14X21eeygyKX0gJiBcY2RvdHMgJiBcbWF0aGNhbHtCfXhfbV57KG4pfSBcXAoJCQlcdmRvdHMgJiBcdmRvdHMgJiBcZGRvdHMgJiBcdmRvdHMgXFwKCQkJXG1hdGhjYWx7Qn1ee24tMX14X21eeygxKX0gJiBcbWF0aGNhbHtCfV57bi0xfXhfbV57KDIpfSAmIFxjZG90cyAmIFxtYXRoY2Fse0J9XntuLTF9eF9tXnsobil9IFxcCgkJXGVuZHtwbWF0cml4fQoJCVxiZWdpbntwbWF0cml4fQoJCQljXzEgXFwKCQkJY18yIFxcCgkJCVxjZG90cyBcXAoJCQljX24KCQlcZW5ke3BtYXRyaXh9PQoJCVxiZWdpbntwbWF0cml4fQoJCQl5X20gXFwKCQkJXG1hdGhjYWx7Qn15X20gXFwKCQkJXHZkb3RzIFxcCgkJCVxtYXRoY2Fse0J9XntuLTF9eV9tCgkJXGVuZHtwbWF0cml4fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\begin{pmatrix}
+x_m^{(1)} &amp; x_m^{(2)} &amp; \cdots &amp; x_m^{(n)} \\
+\mathcal{B}x_m^{(1)} &amp; \mathcal{B}x_m^{(2)} &amp; \cdots &amp; \mathcal{B}x_m^{(n)} \\
+\vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+\mathcal{B}^{n-1}x_m^{(1)} &amp; \mathcal{B}^{n-1}x_m^{(2)} &amp; \cdots &amp; \mathcal{B}^{n-1}x_m^{(n)} \\
+\end{pmatrix}
+\begin{pmatrix}
+c_1 \\
+c_2 \\
+\cdots \\
+c_n
+\end{pmatrix}=
+\begin{pmatrix}
+y_m \\
+\mathcal{B}y_m \\
+\vdots \\
+\mathcal{B}^{n-1}y_m
+\end{pmatrix}
+\end{equation*}\]</span></p>
+<p>存在唯一解<span class="math inline">\((c^{\star}_1, c^{\star}_2, \dots, c^{\star}_{n})^{\top}\)</span>，即在这<span class="math inline">\(n\)</span>个位置处<span class="math inline">\(\{y_m\}\)</span>可以由<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(n)}\}\)</span>线性表出。令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl6X209Y18xXntcc3Rhcn14X21eeygxKX0rY18yXntcc3Rhcn14X21eeygyKX0rXGNkb3RzK2Nfbl57XHN0YXJ9eF9tXnsobil9LFw7XGZvcmFsbFw7bVxpblxtYXRoYmJ7Wn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+z_m=c_1^{\star}x_m^{(1)}+c_2^{\star}x_m^{(2)}+\cdots+c_n^{\star}x_m^{(n)},\;\forall\;m\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>则<span class="math inline">\(\{z_m\}\)</span>在这<span class="math inline">\(n\)</span>个位置处的值等于<span class="math inline">\(\{y_m\}\)</span>对应位置上的值，且<span class="math inline">\(\{z_m\}\)</span>可以由<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(n)}\}\)</span>线性表出。而由<a href="#theo-LinearDifferenceEqExistenceUniqueness-07fdfea5" class="textbook-cross-reference" data-reference-key="theo:LinearDifferenceEqExistenceUniqueness" data-reference-kind="ref+label" data-reference-title="定理 14.13">定理 14.13</a>可知<span class="math inline">\(L(x_m)=0\)</span>的解由任意的<span class="math inline">\(n\)</span>个初始值唯一确定，于是<span class="math inline">\(\{y_m\}\)</span>就是<span class="math inline">\(\{z_m\}\)</span>，所以它也可以由<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(n)}\}\)</span>线性表出。由<span class="math inline">\(\{y_m\}\)</span>的任意性，结论成立。&nbsp;◻</p>
+</div>
+<div id="cor-LinearSpaceSolutionHomogeneousLinearDifferenceEquation-7fc26698" class="corollary theorem-block env-corollary theorem">
+<p><span class="theorem-title"><strong>推论 15.2</strong></span> <strong>Corollary 14.2</strong>. <span class="math inline">\(n\)</span>阶齐次线性差分方程的所有解构成一个<span class="math inline">\(n\)</span>维线性空间。</p>
+</div>
+<div id="definition-14-19" class="definition theorem-block env-definition">
+<p><strong>Definition 14.19</strong>. 称<span class="math inline">\(n\)</span>阶齐次线性差分方程的任意<span class="math inline">\(n\)</span>个线性无关的解为其<strong>基本解组</strong>。</p>
+</div>
+</section>
+<section id="id--6558c020" class="level4">
+<h4 class="anchored" data-anchor-id="id--6558c020"><span class="header-section-number">14.2.2.2</span> 非齐次线性差分方程解的一般理论</h4>
+<div id="theo-DifStillSolutionHomogeneousLinearDifferenceEquation-233374d6" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.18</strong>. <span class="math inline">\(n\)</span>阶非齐次线性差分方程<span class="math inline">\(L(x_m)=f(m)\)</span>任意两个解的差是<span class="math inline">\(n\)</span>阶齐次线性差分方程<span class="math inline">\(L(x_m)=0\)</span>的解。</p>
+</div>
+<div id="theo-AddStillSolutionNonhomogeneousLinearDifferenceEquation-ddf327af" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.19</strong>. <span class="math inline">\(n\)</span>阶非齐次线性差分方程<span class="math inline">\(L(x_m)=f(m)\)</span>任意一个解与<span class="math inline">\(n\)</span>阶齐次线性差分方程<span class="math inline">\(L(x_m)=0\)</span>任意一个解的和还是<span class="math inline">\(L(x_m)=f(m)\)</span>的解。</p>
+</div>
+<div id="theo-GeneralSolutionNonhomogeneousLinearDifferenceEquation-46138825" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.20</strong>. 设<span class="math inline">\(\{x_m^{(1)}\},\{x_m^{(2)}\},\dots,\{x_m^{(n)}\}\)</span>是<span class="math inline">\(n\)</span>阶齐次线性差分方程<span class="math inline">\(L(x_m)=0\)</span>的基本解组，<span class="math inline">\(\{y_m\}\)</span>是<span class="math inline">\(n\)</span>阶非齐次线性差分方程<span class="math inline">\(L(x_m)=f(m)\)</span>的一个解，则<span class="math inline">\(L(x_m)=f(m)\)</span>的通解可表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X209eV9tK2NfMXhfbV57KDEpfStjXzJ4X21eeygyKX0rXGNkb3RzK2NfbnhfbV57KG4pfSxcO1xmb3JhbGxcO21caW5cbWF0aGJie1p9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_m=y_m+c_1x_m^{(1)}+c_2x_m^{(2)}+\cdots+c_nx_m^{(n)},\;\forall\;m\in\mathbb{Z}
+\end{equation*}\]</span></p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>对任意的<span class="math inline">\(\{y_m\}\)</span>，由<a href="#theo-DifStillSolutionHomogeneousLinearDifferenceEquation-233374d6" class="textbook-cross-reference" data-reference-key="theo:DifStillSolutionHomogeneousLinearDifferenceEquation" data-reference-kind="ref+label" data-reference-title="定理 14.18">定理 14.18</a>和<a href="#theo-GeneralSolutionHomogeneousLinearDifferenceEquation-92f3d74c" class="textbook-cross-reference" data-reference-key="theo:GeneralSolutionHomogeneousLinearDifferenceEquation" data-reference-kind="ref+label" data-reference-title="定理 14.17">定理 14.17</a>可知<span class="math inline">\(L(x_m)=f(m)\)</span>的任意一个解可以表示为上述形式。由<span class="math inline">\(\{y_m\}\)</span>的任意性可得出结论。&nbsp;◻</p>
+</div>
+</section>
+</section>
+<section id="n-0385132a" class="level3">
+<h3 class="anchored" data-anchor-id="n-0385132a"><span class="header-section-number">14.2.3</span> <span class="math inline">\(n\)</span>阶常系数线性差分方程</h3>
+<div id="definition-14-20" class="definition theorem-block env-definition">
+<p><strong>Definition 14.20</strong>. 若<span class="math inline">\(n\)</span>阶线性差分方程： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X20rYV8xKG0peF97bS0xfSthXzIobSl4X3ttLTJ9K1xjZG90cythX24obSl4X3ttLW59PWYobSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_m+a_1(m)x_{m-1}+a_2(m)x_{m-2}+\cdots+a_n(m)x_{m-n}=f(m)
+\end{equation*}\]</span></p>
+<p>中<span class="math inline">\(a_1(x),a_2(x),\dots,a_n(x)\)</span>都是常数，则称上述方程为关于<span class="math inline">\(\{x_m\}\)</span>的<span class="math inline">\(n\)</span>阶常系数线性差分方程。</p>
+</div>
+<section id="id--5ed0d571" class="level4">
+<h4 class="anchored" data-anchor-id="id--5ed0d571"><span class="header-section-number">14.2.3.1</span> 常系数齐次线性差分方程解的一般理论</h4>
+<div id="derivation-14-2" class="derivation theorem-block env-derivation">
+<p><strong>Derivation 14.2</strong>. 取一个一阶常系数齐次线性差分方程<span class="math inline">\(x_m+a_1x_{m-1}=0\)</span>，可以看出该方程的通解为<span class="math inline">\(x_m=C(-a_1)^m,\;\forall\;m\in\mathbb{Z}\)</span>，其中<span class="math inline">\(C\)</span>为任意常数。受此启发，我们对于<span class="math inline">\(n\)</span>阶常系数齐次线性差分方程寻找指数形式的解。</p>
+</div>
+<div id="definition-14-21" class="definition theorem-block env-definition">
+<p><strong>Definition 14.21</strong>. 称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbGFtYmRhXm4rYV8xXGxhbWJkYV57bi0xfSthXzJcbGFtYmRhXntuLTJ9K1xjZG90cythX3tuLTF9XGxhbWJkYSthX249MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\lambda^n+a_1\lambda^{n-1}+a_2\lambda^{n-2}+\cdots+a_{n-1}\lambda+a_n=0
+\end{equation*}\]</span></p>
+<p>为<span class="math inline">\(n\)</span>阶常系数齐次线性差分方程： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X20rYV8xeF97bS0xfSthXzJ4X3ttLTJ9K1xjZG90cythX254X3ttLW59PTAKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_m+a_1x_{m-1}+a_2x_{m-2}+\cdots+a_nx_{m-n}=0
+\end{equation*}\]</span></p>
+<p>的<strong>特征方程</strong>，等号左边关于<span class="math inline">\(\lambda\)</span>的多项式被称为<strong>特征多项式</strong>，记为<span class="math inline">\(l(\lambda)\)</span>。</p>
+</div>
+<div id="theo-GeneralSolutionHomogeneousLinearDifferenceEqConstantCoefficients-ef4623d2" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.21</strong>. 设<span class="math inline">\(\lambda_1, \lambda_2, \dots, \lambda_{s}\)</span>是<span class="math inline">\(n\)</span>阶常系数齐次线性差分方程<span class="math inline">\(L(x_m)=0\)</span>的特征方程<span class="math inline">\(l(\lambda)=0\)</span>的解，其重数分别为<span class="math inline">\(r_1, r_2, \dots, r_{s}\)</span>，则<span class="math inline">\(L(x_m)=0\)</span>的通解可以表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X209XHN1bV97aT0xfV57c31cc3VtX3tqPTB9XntyX2ktMX1jX3tpan1tXntqfVxsYW1iZGFfaV5tLFw7XGZvcmFsbFw7bVxpblxtYXRoYmJ7Wn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_m=\sum_{i=1}^{s}\sum_{j=0}^{r_i-1}c_{ij}m^{j}\lambda_i^m,\;\forall\;m\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(c_{ij},\;i=1,2,\dots,s,\;j=0,1,\dots,r_i-1\)</span>为常数。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span><strong>情况一：</strong>此时特征方程有<span class="math inline">\(n\)</span>个互不相同的实根，分别设为<span class="math inline">\(\lambda_1, \lambda_2, \dots, \lambda_{n}\)</span>。将<span class="math inline">\(\{\lambda_i^m\},\;i=1,2,\dots,n\)</span>代入<span class="math inline">\(L(x_m)=0\)</span>中可以发现： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmXGxhbWJkYV9pXm0rYV8xXGxhbWJkYV9pXnttLTF9K2FfMlxsYW1iZGFfaV57bS0yfStcY2RvdHMrYV9uXGxhbWJkYV9pXnttLW59IFxcCgkJPSZcbGFtYmRhX2lee20tbn0oXGxhbWJkYV9pXm4rYV8xXGxhbWJkYV9pXntuLTF9K2FfMlxsYW1iZGFfaV57bi0yfStcY2RvdHMrYV9uKT0wClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\lambda_i^m+a_1\lambda_i^{m-1}+a_2\lambda_i^{m-2}+\cdots+a_n\lambda_i^{m-n} \\
+=&amp;\lambda_i^{m-n}(\lambda_i^n+a_1\lambda_i^{n-1}+a_2\lambda_i^{n-2}+\cdots+a_n)=0
+\end{align*}\]</span></p>
+<p>所以它们就是<span class="math inline">\(L(x_m)=0\)</span>的解。由<span class="math inline">\(n\)</span>阶线性差分方程的定义，<span class="math inline">\(a_n\ne0\)</span>，所以<span class="math inline">\(\lambda_i\ne0\)</span>。于是有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcZGV0IEMoMCk9CgkJXGJlZ2lue3ZtYXRyaXh9CgkJCTEgJiAxICYgXGNkb3RzICYgMSBcXAoJCQlcbGFtYmRhXzFeey0xfSAmIFxsYW1iZGFfMl57LTF9ICYgXGNkb3RzICYgXGxhbWJkYV9uXnstMX0gXFwKCQkJXGxhbWJkYV8xXnstMn0gJiBcbGFtYmRhXzJeey0yfSAmIFxjZG90cyAmIFxsYW1iZGFfbl57LTJ9IFxcCgkJCVx2ZG90cyAmIFx2ZG90cyAmIFxkZG90cyAmIFx2ZG90cyBcXAoJCQlcbGFtYmRhXzFeey0obi0xKX0gJiBcbGFtYmRhXzJeey0obi0xKX0gJiBcY2RvdHMgJiBcbGFtYmRhX25eey0obi0xKX0gXFwKCQlcZW5ke3ZtYXRyaXh9CgkJPVxwcm9kX3sxXGxlcXNsYW50IGk8alxsZXFzbGFudCBufShcbGFtYmRhX2otXGxhbWJkYV9pKVxuZTAKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\det C(0)=
+\begin{vmatrix}
+1 &amp; 1 &amp; \cdots &amp; 1 \\
+\lambda_1^{-1} &amp; \lambda_2^{-1} &amp; \cdots &amp; \lambda_n^{-1} \\
+\lambda_1^{-2} &amp; \lambda_2^{-2} &amp; \cdots &amp; \lambda_n^{-2} \\
+\vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+\lambda_1^{-(n-1)} &amp; \lambda_2^{-(n-1)} &amp; \cdots &amp; \lambda_n^{-(n-1)} \\
+\end{vmatrix}
+=\prod_{1\leqslant i&lt;j\leqslant n}(\lambda_j-\lambda_i)\ne0
+\end{equation*}\]</span></p>
+<p>由<a href="#cor-CasoratiNe0LinearIndependent-e9b154fd" class="textbook-cross-reference" data-reference-key="cor:CasoratiNe0LinearIndependent" data-reference-kind="ref+label" data-reference-title="推论 14.1">推论 14.1</a>可知这<span class="math inline">\(n\)</span>个解线性无关，所以构成一个基本解组。</p>
+<p><strong>情况二：</strong>此时特征方程存在重实根。假设根<span class="math inline">\(\lambda_i\)</span>的重数为<span class="math inline">\(r_i\)</span>，代入可知<span class="math inline">\(\{\lambda_i^m\}\)</span>是<span class="math inline">\(L(x_m)=0\)</span>的解。下证明对<span class="math inline">\(1\leqslant b\leqslant r_i-1\)</span>且<span class="math inline">\(b\in\mathbb{N}^+\)</span>，<span class="math inline">\(\{m^b\lambda_i^m\}\)</span>都是<span class="math inline">\(L(x_m)=0\)</span>的解。设<span class="math inline">\(a_0=1\)</span>，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmbV57Yn1cbGFtYmRhX2lebSthXzEobS0xKV57Yn1cbGFtYmRhX2lee20tMX0rXGNkb3RzK2Ffe259KG0tbilee2J9XGxhbWJkYV9pXnttLW59IFxcCgkJPSZcc3VtX3trPTB9XntufWFfayhtLWspXmJcbGFtYmRhX2lee20ta30gPVxzdW1fe2s9MH1ee259YV9rXHN1bV97aj0wfV57Yn1cYmlub217Yn17an1tXmooLWspXntiLWp9XGxhbWJkYV9pXnttLWt9IFxcCgkJPSZcc3VtX3trPTB9XntufVxzdW1fe2o9MH1ee2J9YV9rXGJpbm9te2J9e2p9bV5qKC1rKV57Yi1qfVxsYW1iZGFfaV57bS1rfQoJCT1cc3VtX3tqPTB9XntifVxzdW1fe2s9MH1ee259YV9rXGJpbm9te2J9e2p9bV5qKC1rKV57Yi1qfVxsYW1iZGFfaV57bS1rfSBcXAoJCT0mXHN1bV97aj0wfV57Yn1cYmlub217Yn17an1tXmpcc3VtX3trPTB9XntufWFfaygtaylee2Itan1cbGFtYmRhX2lee20ta309XGxhbWJkYV9pXm1cc3VtX3tqPTB9XntifVxiaW5vbXtifXtqfW1ealxzdW1fe2s9MH1ee259YV9rKC1rKV57Yi1qfVxsYW1iZGFfaV57LWt9ClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;m^{b}\lambda_i^m+a_1(m-1)^{b}\lambda_i^{m-1}+\cdots+a_{n}(m-n)^{b}\lambda_i^{m-n} \\
+=&amp;\sum_{k=0}^{n}a_k(m-k)^b\lambda_i^{m-k} =\sum_{k=0}^{n}a_k\sum_{j=0}^{b}\binom{b}{j}m^j(-k)^{b-j}\lambda_i^{m-k} \\
+=&amp;\sum_{k=0}^{n}\sum_{j=0}^{b}a_k\binom{b}{j}m^j(-k)^{b-j}\lambda_i^{m-k}
+=\sum_{j=0}^{b}\sum_{k=0}^{n}a_k\binom{b}{j}m^j(-k)^{b-j}\lambda_i^{m-k} \\
+=&amp;\sum_{j=0}^{b}\binom{b}{j}m^j\sum_{k=0}^{n}a_k(-k)^{b-j}\lambda_i^{m-k}=\lambda_i^m\sum_{j=0}^{b}\binom{b}{j}m^j\sum_{k=0}^{n}a_k(-k)^{b-j}\lambda_i^{-k}
+\end{align*}\]</span></p>
+<p>取函数<span class="math inline">\(f(\lambda_i)=\sum\limits_{k=0}^{n}a_k\lambda_i^{-k}\)</span>，则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcc3VtX3trPTB9XntufWFfaygtaylee2Itan1cbGFtYmRhX2leey1rfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\sum_{k=0}^{n}a_k(-k)^{b-j}\lambda_i^{-k}
+\end{equation*}\]</span></p>
+<p>可以表示为<span class="math inline">\(f(\lambda_i),f'(\lambda_i),\dots,f^{(b-j)}(\lambda_i)\)</span>的线性组合。考虑特征多项式<span class="math inline">\(l(\lambda_i)\)</span>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlsKFxsYW1iZGFfaSk9XGxhbWJkYV9pXm4rYV8xXGxhbWJkYV9pXntuLTF9K2FfMlxsYW1iZGFfaV57bi0yfStcY2RvdHMrYV97bi0xfVxsYW1iZGFfaSthX249XHN1bV97az0wfV57bn1hX2tcbGFtYmRhX2lee24ta309XGxhbWJkYV9pXm5mKFxsYW1iZGFfaSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+l(\lambda_i)=\lambda_i^n+a_1\lambda_i^{n-1}+a_2\lambda_i^{n-2}+\cdots+a_{n-1}\lambda_i+a_n=\sum_{k=0}^{n}a_k\lambda_i^{n-k}=\lambda_i^nf(\lambda_i)
+\end{equation*}\]</span></p>
+<p>于是有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlmKFxsYW1iZGFfaSk9XGZyYWN7bChcbGFtYmRhX2kpfXtcbGFtYmRhX2lebn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+f(\lambda_i)=\frac{l(\lambda_i)}{\lambda_i^n}
+\end{equation*}\]</span></p>
+<p>所以<span class="math inline">\(f^{(b-j)}(\lambda_i)\)</span>可以由<span class="math inline">\(l(\lambda_i),l'(\lambda_i),\dots,l^{(b-j)}(\lambda_i)\)</span>线性表出。于是： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQkmbV57Yn1cbGFtYmRhX2lebSthXzEobS0xKV57Yn1cbGFtYmRhX2lee20tMX0rXGNkb3RzK2Ffe259KG0tbilee2J9XGxhbWJkYV9pXnttLW59IFxcCgkJPSZcbGFtYmRhX2lebVxzdW1fe2o9MH1ee2J9XGJpbm9te2J9e2p9bV5qXHN1bV97az0wfV57bn1hX2soLWspXntiLWp9XGxhbWJkYV9pXnsta309XGxhbWJkYV9pXm1cc3VtX3tqPTB9XntifVxiaW5vbXtifXtqfW1eamdbbChcbGFtYmRhX2kpLGwnKFxsYW1iZGFfaSksXGRvdHMsbF57KGItail9KFxsYW1iZGFfaSldClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;m^{b}\lambda_i^m+a_1(m-1)^{b}\lambda_i^{m-1}+\cdots+a_{n}(m-n)^{b}\lambda_i^{m-n} \\
+=&amp;\lambda_i^m\sum_{j=0}^{b}\binom{b}{j}m^j\sum_{k=0}^{n}a_k(-k)^{b-j}\lambda_i^{-k}=\lambda_i^m\sum_{j=0}^{b}\binom{b}{j}m^jg[l(\lambda_i),l'(\lambda_i),\dots,l^{(b-j)}(\lambda_i)]
+\end{align*}\]</span></p>
+<p>其中<span class="math inline">\(g\)</span>是<span class="math inline">\(l(\lambda_i),l'(\lambda_i),\dots,l^{(b-j)}(\lambda_i)\)</span>的线性函数。因为<span class="math inline">\(\lambda_i\)</span>是特征方程的<span class="math inline">\(r_i\)</span>重根，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlsKFxsYW1iZGEpPShcbGFtYmRhLVxsYW1iZGFfaSlee3JfaX1oKFxsYW1iZGEpPTAKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+l(\lambda)=(\lambda-\lambda_i)^{r_i}h(\lambda)=0
+\end{equation*}\]</span></p>
+<p>求导可知<span class="math inline">\(l(\lambda_i)=l'(\lambda_i)=\cdots=l^{(b-j)}(\lambda_i)=0\)</span>，所以<span class="math inline">\(g=0\)</span>，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQltXntifVxsYW1iZGFfaV5tK2FfMShtLTEpXntifVxsYW1iZGFfaV57bS0xfStcY2RvdHMrYV97bn0obS1uKV57Yn1cbGFtYmRhX2lee20tbn09MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+m^{b}\lambda_i^m+a_1(m-1)^{b}\lambda_i^{m-1}+\cdots+a_{n}(m-n)^{b}\lambda_i^{m-n}=0
+\end{equation*}\]</span></p>
+<p>所以<span class="math inline">\(\{m^b\lambda_i^m\},\;b=0,1,2,\dots,r_i-1\)</span>都是<span class="math inline">\(L(x_m)=0\)</span>的解。</p>
+<p>若<span class="math inline">\(\{m^b\lambda_i^m\},\;b=0,1,2,\dots,r_i-1\)</span>线性相关，则存在不全为<span class="math inline">\(0\)</span>的<span class="math inline">\(c_1, c_2, \dots, c_{r_i}\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQljXzFcbGFtYmRhX2lebStjXzJtXGxhbWJkYV9pXm0rXGNkb3RzK2Nfe3JfaX1tXntyX2ktMX1cbGFtYmRhX2lebT1cbGFtYmRhX2lebShjXzErY18ybStcY2RvdHMrY197cl9pfW1ee3JfaS0xfSk9MApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+c_1\lambda_i^m+c_2m\lambda_i^m+\cdots+c_{r_i}m^{r_i-1}\lambda_i^m=\lambda_i^m(c_1+c_2m+\cdots+c_{r_i}m^{r_i-1})=0
+\end{equation*}\]</span></p>
+<p>对任意的<span class="math inline">\(m\in\mathbb{Z}\)</span>成立。由<span class="math inline">\(n\)</span>阶线性差分方程的定义，<span class="math inline">\(a_n\ne0\)</span>，所以<span class="math inline">\(\lambda_i\ne0\)</span>，于是需要上式中关于整数<span class="math inline">\(m\)</span>的多项式恒等于<span class="math inline">\(0\)</span>，此时应有<span class="math inline">\(c_1=c_2=\cdots=c_{r_i}=0\)</span>，矛盾，所以<span class="math inline">\(\{m^b\lambda_i^m\},\;b=0,1,2,\dots,r_i-1\)</span>线性无关。<span class="todo-note todo-info" role="note">不同<span class="math inline">\(\lambda_i\)</span>之间的线性无关性涉及到广义Vandermonde行列式，以后再写</span></p>
+<p><strong>情形三：</strong>此时特征方程存在一对共轭复根<span class="math inline">\(a+bi,a-bi\)</span>，令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlccmhvPVxzcXJ0e2FeMitiXjJ9LFw7XHRoZXRhPVxhcmN0YW5cbGVmdChcZnJhY3tifXthfVxyaWdodCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\rho=\sqrt{a^2+b^2},\;\theta=\arctan\left(\frac{b}{a}\right)
+\end{equation*}\]</span></p>
+<p>则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2dhdGhlcip9CgkJKGErYmkpXm09KFxyaG8gZV57aVx0aGV0YX0pXm09XHJob15tW1xjb3MobVx0aGV0YSkraVxzaW4obVx0aGV0YSldLFw7XGZvcmFsbFw7bVxpblxtYXRoYmJ7Wn0gXFwKCQkoYS1iaSlebT0oXHJobyBlXnstaVx0aGV0YX0pXm09XHJob15tW1xjb3MobVx0aGV0YSktaVxzaW4obVx0aGV0YSldLFw7XGZvcmFsbFw7bVxpblxtYXRoYmJ7Wn0KXGVuZHtnYXRoZXIqfQ=="></span></p>
+<p><span class="math display">\[\begin{gather*}
+(a+bi)^m=(\rho e^{i\theta})^m=\rho^m[\cos(m\theta)+i\sin(m\theta)],\;\forall\;m\in\mathbb{Z} \\
+(a-bi)^m=(\rho e^{-i\theta})^m=\rho^m[\cos(m\theta)-i\sin(m\theta)],\;\forall\;m\in\mathbb{Z}
+\end{gather*}\]</span></p>
+<p>都是<span class="math inline">\(L(x_m)\)</span>的解。</p>
+<p>综上可得出定理的结论。&nbsp;◻</p>
+</div>
+</section>
+<section id="id--68790fe9" class="level4">
+<h4 class="anchored" data-anchor-id="id--68790fe9"><span class="header-section-number">14.2.3.2</span> 常系数齐次线性差分方程解的收敛性</h4>
+<div id="derivation-14-3" class="derivation theorem-block env-derivation">
+<p><strong>Derivation 14.3</strong>. 设<span class="math inline">\(\lambda_1, \lambda_2, \dots, \lambda_{s}\)</span>为<span class="math inline">\(n\)</span>阶常系数齐次线性差分方程<span class="math inline">\(L(x_m)=0\)</span>的特征方程<span class="math inline">\(l(\lambda)=0\)</span>的解。</p>
+<p><strong>(1)<span class="math inline">\(\;\lambda_i\)</span>都在单位圆内：</strong>此时存在<span class="math inline">\(\alpha\)</span>使得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbWluXHt8XGxhbWJkYV9pfDppPTEsMixcZG90cyxzXH08XGFscGhhPDEKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\min\{|\lambda_i|:i=1,2,\dots,s\}&lt;\alpha&lt;1
+\end{equation*}\]</span></p>
+<p>于是<span class="math inline">\(L(x_m)=0\)</span>的任何解<span class="math inline">\(\{x_m\}\)</span>满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl8eF9tfD1cbGVmdHxcc3VtX3tpPTF9XntzfVxzdW1fe2o9MH1ee3JfaS0xfWNfe2lqfW1ee2p9XGxhbWJkYV9pXm1ccmlnaHR8XGxlcXNsYW50XHN1bV97aT0xfV57c31cc3VtX3tqPTB9XntyX2ktMX18Y197aWp9bV57an18XDt8XGxhbWJkYV9pXm18XGxlcXNsYW50XHN1bV97aT0xfV57c31cc3VtX3tqPTB9XntyX2ktMX18Y197aWp9bV57an18XGFscGhhXm0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+|x_m|=\left|\sum_{i=1}^{s}\sum_{j=0}^{r_i-1}c_{ij}m^{j}\lambda_i^m\right|\leqslant\sum_{i=1}^{s}\sum_{j=0}^{r_i-1}|c_{ij}m^{j}|\;|\lambda_i^m|\leqslant\sum_{i=1}^{s}\sum_{j=0}^{r_i-1}|c_{ij}m^{j}|\alpha^m
+\end{equation*}\]</span></p>
+<p>由指数函数<span class="math inline">\(\alpha^m\)</span>与幂函数<span class="math inline">\(m^j\)</span>的收敛速度比较可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcbGltX3ttXHRvK1xpbmZ0eX18eF9tfD0wClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\lim_{m\to+\infty}|x_m|=0
+\end{equation*}\]</span></p>
+<p>此时称<span class="math inline">\(\{x_m\}\)</span><strong>以负指数收敛到<span class="math inline">\(0\)</span></strong>。</p>
+<p><strong>(2)<span class="math inline">\(\;\lambda_i\)</span>在单位圆上：</strong>设<span class="math inline">\(\lambda_i=a+bi\)</span>，由<a href="#theo-GeneralSolutionHomogeneousLinearDifferenceEqConstantCoefficients-ef4623d2" class="textbook-cross-reference" data-reference-key="theo:GeneralSolutionHomogeneousLinearDifferenceEqConstantCoefficients" data-reference-kind="ref+label" data-reference-title="定理 14.21">定理 14.21</a>可知此时<span class="math inline">\(L(x_m)=0\)</span>有解： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X209XGNvcyhtXHRoZXRhKStpXHNpbihtXHRoZXRhKSxcO1x0aGV0YT1cYXJjdGFuXGxlZnQoXGZyYWN7Yn17YX1ccmlnaHQpLFw7XGZvcmFsbFw7bVxpblxtYXRoYmJ7Wn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_m=\cos(m\theta)+i\sin(m\theta),\;\theta=\arctan\left(\frac{b}{a}\right),\;\forall\;m\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>当<span class="math inline">\(\theta=\dfrac{\pi}{4}\)</span>时，这个解不收敛，是一个周期解。</p>
+<p><strong>(3)<span class="math inline">\(\;\lambda_i\)</span>在单位圆外：</strong>显然此时存在发散于<span class="math inline">\(+\infty\)</span>的解。</p>
+</div>
+</section>
+<section id="id--95feb337" class="level4">
+<h4 class="anchored" data-anchor-id="id--95feb337"><span class="header-section-number">14.2.3.3</span> 常系数非齐次线性差分方程解的一般理论</h4>
+<div id="theo-GeneralSolutionNonhomogeneousLinearDifferenceEqConstantCoefficients-6d36cfdb" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 14.22</strong>. 设<span class="math inline">\(\lambda_1, \lambda_2, \dots, \lambda_{s}\)</span>是<span class="math inline">\(n\)</span>阶常系数齐次线性差分方程<span class="math inline">\(L(x_m)=0\)</span>的特征方程<span class="math inline">\(l(\lambda)=0\)</span>的互异根，其重数分别为<span class="math inline">\(r_1, r_2, \dots, r_{s}\)</span>，<span class="math inline">\(n\)</span>阶常系数非齐次线性差分方程<span class="math inline">\(L(x_m)=f(m)\)</span>的一个特解为<span class="math inline">\(\{y_m\}\)</span>，则<span class="math inline">\(L(x_m)=f(m)\)</span>的通解可以表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQl4X209eV9tK1xzdW1fe2k9MX1ee3N9XHN1bV97aj0wfV57cl9pLTF9Y197aWp9bV57an1cbGFtYmRhX2lebSxcO1xmb3JhbGxcO21caW5cbWF0aGJie1p9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_m=y_m+\sum_{i=1}^{s}\sum_{j=0}^{r_i-1}c_{ij}m^{j}\lambda_i^m,\;\forall\;m\in\mathbb{Z}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(c_{ij},\;i=1,2,\dots,s,\;j=0,1,\dots,r_i-1\)</span>为常数。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>由<a href="#theo-GeneralSolutionNonhomogeneousLinearDifferenceEquation-46138825" class="textbook-cross-reference" data-reference-key="theo:GeneralSolutionNonhomogeneousLinearDifferenceEquation" data-reference-kind="ref+label" data-reference-title="定理 14.20">定理 14.20</a>和<a href="#theo-GeneralSolutionHomogeneousLinearDifferenceEqConstantCoefficients-ef4623d2" class="textbook-cross-reference" data-reference-key="theo:GeneralSolutionHomogeneousLinearDifferenceEqConstantCoefficients" data-reference-kind="ref+label" data-reference-title="定理 14.21">定理 14.21</a>可直接得到。&nbsp;◻</p>
+</div>
+</section>
+</section>
+</section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="time-series--id--dc93daad.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">14.1 平稳时间序列</span></a><a rel="next" href="time-series--arima.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">14.3 ARIMA</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

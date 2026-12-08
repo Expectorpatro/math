@@ -332,6 +332,8 @@ def build(arguments: argparse.Namespace) -> int:
         chapter_progress,
         notation_catalog,
     )
+    from site_builder.section_pages import paginate_site
+    paginate_site(rendered_site)
     validation = validate_rendered_site(rendered_site)
     (rendered_site / ".generated-site").write_text(
         "site-build-v1\n", encoding="utf-8"

@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>RNN、LSTM 与 GRU 的长期记忆</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/causal-inference.html" rel="next">
+<link href="../chapters/time-series.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta property="og:image:height" content="1691">
+<meta property="og:image:width" content="1921">
+<meta name="twitter:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="machine-learning.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/machine-learning.html"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="machine-learning.html">返回章首页</a></p><section class="standalone-experiment"><article class="computation-case" id="computation-case-09"><div class="computation-case-index"><span>实验</span><strong>09</strong></div><h3 class="computation-case-title">RNN、LSTM 与 GRU 的长期记忆</h3><section class="computation-result"><div class="computation-result-label">Python · Jupyter</div><div class="computation-result-body"><div id="computation-09-01-e4cbadb4" class="cell markdown">
+<h3 id="computation-09-01-rnnlstm-与-gru-能记住多远的输入">RNN、LSTM 与 GRU
+能记住多远的输入？</h3>
+<p>读完一个长度为 256 的序列，再回答其中被标记的数是 <span class="math inline">+1</span> 还是 <span class="math inline">−1</span>。答案只占一位，但从读到它到作答，中间可能隔着
+255 步。我们改变这段距离，看三种循环网络的预测从哪里开始失准。</p>
+</div>
+<div id="computation-09-01-5c353b76" class="cell markdown">
+<h4 id="computation-09-01-延迟回忆">延迟回忆</h4>
+<p>每一步输入 <span class="math inline"><em>x</em><sub><em>t</em></sub> = (<em>v</em><sub><em>t</em></sub>, <em>m</em><sub><em>t</em></sub>)</span>。第一列是随机的
+<span class="math inline">±1</span>，第二列只在目标位置 <span class="math inline"><em>s</em></span> 取 1。标签由 <span class="math inline"><em>v</em><sub><em>s</em></sub></span>
+决定，模型在末步 <span class="math inline"><em>T</em></span>
+作答。例如，数值为 <span class="math inline">(+1, <strong>−</strong><strong>1</strong>, +1, +1, −1)</span>、标记为
+<span class="math inline">(0, 1, 0, 0, 0)</span> 时，答案是 <span class="math inline">−1</span>，记忆间隔为 <span class="math inline"><em>D</em> = <em>T</em> − <em>s</em> = 3</span>。</p>
+<p>每个间隔单独训练，因此同一轮训练中的标记位置固定。这个设置考察已知位置上的延迟回忆。各批次的两类样本等量，只看目标位置以外的数值，预期准确率为
+50%。</p>
+</div>
+<div id="computation-09-01-c8493e44" class="cell code" data-execution_count="1">
+<div class="sourceCode" id="computation-09-01-cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-09-01-cb1-1"><a href="#computation-09-01-cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="computation-09-01-cb1-2"><a href="#computation-09-01-cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys</span>
+<span id="computation-09-01-cb1-3"><a href="#computation-09-01-cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="computation-09-01-cb1-4"><a href="#computation-09-01-cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="computation-09-01-cb1-5"><a href="#computation-09-01-cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="computation-09-01-cb1-6"><a href="#computation-09-01-cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="computation-09-01-cb1-7"><a href="#computation-09-01-cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> IPython.display <span class="im">import</span> display</span>
+<span id="computation-09-01-cb1-8"><a href="#computation-09-01-cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-09-01-cb1-9"><a href="#computation-09-01-cb1-9" aria-hidden="true" tabindex="-1"></a>root <span class="op">=</span> <span class="bu">next</span>(p <span class="cf">for</span> p <span class="kw">in</span> (Path.cwd(), <span class="op">*</span>Path.cwd().parents) <span class="cf">if</span> (p <span class="op">/</span> <span class="st">&#39;figure_settings&#39;</span>).is_dir())</span>
+<span id="computation-09-01-cb1-10"><a href="#computation-09-01-cb1-10" aria-hidden="true" tabindex="-1"></a>sys.path.insert(<span class="dv">0</span>, <span class="bu">str</span>(root))</span>
+<span id="computation-09-01-cb1-11"><a href="#computation-09-01-cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> figure_settings <span class="im">import</span> configure_matplotlib</span>
+<span id="computation-09-01-cb1-12"><a href="#computation-09-01-cb1-12" aria-hidden="true" tabindex="-1"></a>configure_matplotlib()</span>
+<span id="computation-09-01-cb1-13"><a href="#computation-09-01-cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="computation-09-01-cb1-14"><a href="#computation-09-01-cb1-14" aria-hidden="true" tabindex="-1"></a>folder <span class="op">=</span> root <span class="op">/</span> <span class="st">&#39;statistics/machine-learning/computations/rnn-memory-comparison/python&#39;</span></span>
+<span id="computation-09-01-cb1-15"><a href="#computation-09-01-cb1-15" aria-hidden="true" tabindex="-1"></a>sys.path.insert(<span class="dv">0</span>, <span class="bu">str</span>(folder))</span>
+<span id="computation-09-01-cb1-16"><a href="#computation-09-01-cb1-16" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> experiment <span class="im">import</span> samples, generator, Recall</span>
+<span id="computation-09-01-cb1-17"><a href="#computation-09-01-cb1-17" aria-hidden="true" tabindex="-1"></a>x, label <span class="op">=</span> samples(<span class="dv">2</span>, <span class="dv">3</span>, generator(<span class="dv">42</span>))</span>
+<span id="computation-09-01-cb1-18"><a href="#computation-09-01-cb1-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;最后六步的数值：&#39;</span>, x[<span class="dv">0</span>, <span class="op">-</span><span class="dv">6</span>:, <span class="dv">0</span>].<span class="bu">int</span>().tolist())</span>
+<span id="computation-09-01-cb1-19"><a href="#computation-09-01-cb1-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;最后六步的标记：&#39;</span>, x[<span class="dv">0</span>, <span class="op">-</span><span class="dv">6</span>:, <span class="dv">1</span>].<span class="bu">int</span>().tolist())</span>
+<span id="computation-09-01-cb1-20"><a href="#computation-09-01-cb1-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;要记住的数：&#39;</span>, <span class="dv">2</span> <span class="op">*</span> label[<span class="dv">0</span>].item() <span class="op">-</span> <span class="dv">1</span>)</span></code></pre></div>
+<div class="output stream stdout">
+<pre><code>最后六步的数值： [1, -1, -1, -1, -1, -1]
+最后六步的标记： [0, 0, 1, 0, 0, 0]
+要记住的数： -1
+</code></pre>
+</div>
+</div>
+<div id="computation-09-01-57a29342" class="cell markdown">
+<h4 id="computation-09-01-训练">训练</h4>
+<p>三个模型均为单层、单向网络，初始状态为零。RNN 使用 <span class="math inline">tanh </span>，LSTM 另有细胞状态 <span class="math inline"><em>c</em><sub><em>t</em></sub></span>，GRU
+使用更新门和重置门。三者都把 <span class="math inline"><em>h</em><sub><em>T</em></sub></span>
+送入同一个形式的线性分类器，用交叉熵训练。这里使用 PyTorch 内置 GRU，其
+<span class="math inline"><em>z</em><sub><em>t</em></sub></span>
+是旧状态的保留比例，候选状态中的重置门乘在隐状态的仿射变换之后。教材公式中的
+<span class="math inline"><em>z</em><sub><em>t</em></sub></span>
+是候选状态的写入比例，重置门乘在变换之前。</p>
+<p>主实验的隐藏维数为 64。每次训练用 Adam 更新 120 步，每步新生成 16
+条序列，反向传播覆盖整条序列，梯度范数裁剪阈值为
+1。每种结构先用独立种子在 <span class="math inline"><em>D</em> = 1, 32</span> 上比较学习率 0.001 和
+0.005，以末次验证交叉熵之和选定一个学习率。随后在六个间隔各训练三次。相同种子下各模型看到相同的训练批次，256
+条验证样本和 1024 条测试样本分别用独立种子生成。</p>
+<p>在本目录运行 <code>conda run -n dl python experiment.py</code>
+可以复现实验。加上 <code>--quick</code>
+可先检查训练流程。下面直接读取正式训练的记录。</p>
+</div>
+<div id="computation-09-01-model-code" class="cell code" data-execution_count="2">
+<div class="sourceCode" id="computation-09-01-cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-09-01-cb3-1"><a href="#computation-09-01-cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> inspect</span>
+<span id="computation-09-01-cb3-2"><a href="#computation-09-01-cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(inspect.getsource(Recall))</span></code></pre></div>
+<div class="output stream stdout">
+<pre><code>class Recall(nn.Module):
+    def __init__(self, name, width):
+        super().__init__()
+        self.core = MODELS[name](2, width, batch_first=True)
+        self.readout = nn.Linear(width, 2)
+
+    def forward(self, x):
+        states, _ = self.core(x)
+        return self.readout(states[:, -1])
+
+</code></pre>
+</div>
+</div>
+<div id="computation-09-01-7de8e5c0" class="cell code" data-execution_count="3">
+<div class="sourceCode" id="computation-09-01-cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-09-01-cb5-1"><a href="#computation-09-01-cb5-1" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> json.loads((folder <span class="op">/</span> <span class="st">&#39;results.json&#39;</span>).read_text())</span>
+<span id="computation-09-01-cb5-2"><a href="#computation-09-01-cb5-2" aria-hidden="true" tabindex="-1"></a>runs <span class="op">=</span> pd.DataFrame(data[<span class="st">&#39;runs&#39;</span>])</span>
+<span id="computation-09-01-cb5-3"><a href="#computation-09-01-cb5-3" aria-hidden="true" tabindex="-1"></a>main <span class="op">=</span> runs.query(<span class="st">&#39;width == 64&#39;</span>).copy()</span>
+<span id="computation-09-01-cb5-4"><a href="#computation-09-01-cb5-4" aria-hidden="true" tabindex="-1"></a>display(main.groupby(<span class="st">&#39;model&#39;</span>)[[<span class="st">&#39;width&#39;</span>, <span class="st">&#39;params&#39;</span>, <span class="st">&#39;lr&#39;</span>]].first().rename(</span>
+<span id="computation-09-01-cb5-5"><a href="#computation-09-01-cb5-5" aria-hidden="true" tabindex="-1"></a>    columns<span class="op">=</span>{<span class="st">&#39;width&#39;</span>:<span class="st">&#39;隐藏维数&#39;</span>, <span class="st">&#39;params&#39;</span>:<span class="st">&#39;参数量&#39;</span>, <span class="st">&#39;lr&#39;</span>:<span class="st">&#39;学习率&#39;</span>}))</span></code></pre></div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>隐藏维数</th>
+      <th>参数量</th>
+      <th>学习率</th>
+    </tr>
+    <tr>
+      <th>model</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>GRU</th>
+      <td>64</td>
+      <td>13186</td>
+      <td>0.005</td>
+    </tr>
+    <tr>
+      <th>LSTM</th>
+      <td>64</td>
+      <td>17538</td>
+      <td>0.005</td>
+    </tr>
+    <tr>
+      <th>RNN</th>
+      <td>64</td>
+      <td>4482</td>
+      <td>0.005</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="computation-09-01-52e40fa5" class="cell markdown">
+<h4 id="computation-09-01-间隔拉长后答案还记得吗">间隔拉长后，答案还记得吗？</h4>
+<p>左图给出各间隔的测试准确率。点为三个训练种子的均值，误差线为样本标准差。右图把测试序列中被标记的数翻转，记录预测随之翻转的比例。总给出同一个答案的模型，准确率为
+50%，翻转率为零。</p>
+</div>
+<div id="computation-09-01-88ae7984" class="cell code" data-execution_count="4">
+<div class="sourceCode" id="computation-09-01-cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-09-01-cb6-1"><a href="#computation-09-01-cb6-1" aria-hidden="true" tabindex="-1"></a>models <span class="op">=</span> [<span class="st">&#39;RNN&#39;</span>, <span class="st">&#39;LSTM&#39;</span>, <span class="st">&#39;GRU&#39;</span>]</span>
+<span id="computation-09-01-cb6-2"><a href="#computation-09-01-cb6-2" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> <span class="bu">dict</span>(<span class="bu">zip</span>(models, [<span class="st">&#39;#2f64a2&#39;</span>, <span class="st">&#39;#bb5b31&#39;</span>, <span class="st">&#39;#25836c&#39;</span>]))</span>
+<span id="computation-09-01-cb6-3"><a href="#computation-09-01-cb6-3" aria-hidden="true" tabindex="-1"></a>delays <span class="op">=</span> <span class="bu">sorted</span>(main.delay.unique())</span>
+<span id="computation-09-01-cb6-4"><a href="#computation-09-01-cb6-4" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.5</span>), constrained_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-09-01-cb6-5"><a href="#computation-09-01-cb6-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, metric, title <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="st">&#39;acc&#39;</span>, <span class="st">&#39;flip&#39;</span>], [<span class="st">&#39;Test accuracy&#39;</span>, <span class="st">&#39;Prediction flip rate&#39;</span>]):</span>
+<span id="computation-09-01-cb6-6"><a href="#computation-09-01-cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> models:</span>
+<span id="computation-09-01-cb6-7"><a href="#computation-09-01-cb6-7" aria-hidden="true" tabindex="-1"></a>        g <span class="op">=</span> main[main.model <span class="op">==</span> name].groupby(<span class="st">&#39;delay&#39;</span>)[metric]</span>
+<span id="computation-09-01-cb6-8"><a href="#computation-09-01-cb6-8" aria-hidden="true" tabindex="-1"></a>        ax.errorbar(np.arange(<span class="bu">len</span>(delays)), g.mean(), yerr<span class="op">=</span>g.std(), capsize<span class="op">=</span><span class="dv">3</span>,</span>
+<span id="computation-09-01-cb6-9"><a href="#computation-09-01-cb6-9" aria-hidden="true" tabindex="-1"></a>                    marker<span class="op">=</span><span class="st">&#39;o&#39;</span>, color<span class="op">=</span>colors[name], label<span class="op">=</span>name)</span>
+<span id="computation-09-01-cb6-10"><a href="#computation-09-01-cb6-10" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(xticks<span class="op">=</span>np.arange(<span class="bu">len</span>(delays)), xticklabels<span class="op">=</span>delays, xlabel<span class="op">=</span><span class="st">&#39;Delay (steps)&#39;</span>,</span>
+<span id="computation-09-01-cb6-11"><a href="#computation-09-01-cb6-11" aria-hidden="true" tabindex="-1"></a>           title<span class="op">=</span>title, ylim<span class="op">=</span>(<span class="op">-</span><span class="fl">0.05</span>, <span class="fl">1.05</span>))</span>
+<span id="computation-09-01-cb6-12"><a href="#computation-09-01-cb6-12" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].axhline(<span class="fl">0.5</span>, color<span class="op">=</span><span class="st">&#39;gray&#39;</span>, linestyle<span class="op">=</span><span class="st">&#39;:&#39;</span>)</span>
+<span id="computation-09-01-cb6-13"><a href="#computation-09-01-cb6-13" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].legend()</span>
+<span id="computation-09-01-cb6-14"><a href="#computation-09-01-cb6-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="computation-09-01-cb6-15"><a href="#computation-09-01-cb6-15" aria-hidden="true" tabindex="-1"></a>display(main.pivot(index<span class="op">=</span>[<span class="st">&#39;model&#39;</span>,<span class="st">&#39;seed&#39;</span>], columns<span class="op">=</span><span class="st">&#39;delay&#39;</span>, values<span class="op">=</span><span class="st">&#39;acc&#39;</span>).<span class="bu">round</span>(<span class="dv">3</span>))</span></code></pre></div>
+<div class="output display_data">
+<p><img role="img" loading="lazy" src="../computation-images/b9961dffafa33f4225926f8ff12dd6c369a7f937aab4ae1315d86a205fe7b218.svg" alt="实验 09「RNN、LSTM 与 GRU 的长期记忆」结果 1（图 1）" width="720" height="252" loading="eager" decoding="async"></p>
+</div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>delay</th>
+      <th>1</th>
+      <th>8</th>
+      <th>32</th>
+      <th>64</th>
+      <th>128</th>
+      <th>255</th>
+    </tr>
+    <tr>
+      <th>model</th>
+      <th>seed</th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th rowspan="3" valign="top">GRU</th>
+      <th>11</th>
+      <td>1.0</td>
+      <td>1.000</td>
+      <td>0.499</td>
+      <td>0.499</td>
+      <td>0.499</td>
+      <td>0.499</td>
+    </tr>
+    <tr>
+      <th>23</th>
+      <td>1.0</td>
+      <td>1.000</td>
+      <td>0.500</td>
+      <td>0.515</td>
+      <td>0.515</td>
+      <td>0.515</td>
+    </tr>
+    <tr>
+      <th>37</th>
+      <td>1.0</td>
+      <td>1.000</td>
+      <td>0.513</td>
+      <td>0.513</td>
+      <td>0.513</td>
+      <td>0.513</td>
+    </tr>
+    <tr>
+      <th rowspan="3" valign="top">LSTM</th>
+      <th>11</th>
+      <td>1.0</td>
+      <td>0.500</td>
+      <td>0.503</td>
+      <td>0.504</td>
+      <td>0.504</td>
+      <td>0.504</td>
+    </tr>
+    <tr>
+      <th>23</th>
+      <td>1.0</td>
+      <td>1.000</td>
+      <td>0.487</td>
+      <td>0.487</td>
+      <td>0.487</td>
+      <td>0.487</td>
+    </tr>
+    <tr>
+      <th>37</th>
+      <td>1.0</td>
+      <td>0.585</td>
+      <td>0.513</td>
+      <td>0.513</td>
+      <td>0.513</td>
+      <td>0.513</td>
+    </tr>
+    <tr>
+      <th rowspan="3" valign="top">RNN</th>
+      <th>11</th>
+      <td>1.0</td>
+      <td>0.493</td>
+      <td>0.513</td>
+      <td>0.500</td>
+      <td>0.500</td>
+      <td>0.500</td>
+    </tr>
+    <tr>
+      <th>23</th>
+      <td>1.0</td>
+      <td>0.510</td>
+      <td>0.479</td>
+      <td>0.479</td>
+      <td>0.479</td>
+      <td>0.479</td>
+    </tr>
+    <tr>
+      <th>37</th>
+      <td>1.0</td>
+      <td>0.500</td>
+      <td>0.512</td>
+      <td>0.515</td>
+      <td>0.515</td>
+      <td>0.515</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="computation-09-01-5d36523c" class="cell markdown">
+<h4 id="computation-09-01-模型何时学会">模型何时学会？</h4>
+<p>在 1、32、255
+步三个间隔上，观察训练过程中同一验证集的准确率。曲线取三个种子的均值。</p>
+</div>
+<div id="computation-09-01-5ef27d42" class="cell code" data-execution_count="5">
+<div class="sourceCode" id="computation-09-01-cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-09-01-cb7-1"><a href="#computation-09-01-cb7-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">3</span>), sharey<span class="op">=</span><span class="va">True</span>, constrained_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-09-01-cb7-2"><a href="#computation-09-01-cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, delay <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="dv">1</span>,<span class="dv">32</span>,<span class="dv">255</span>]):</span>
+<span id="computation-09-01-cb7-3"><a href="#computation-09-01-cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> models:</span>
+<span id="computation-09-01-cb7-4"><a href="#computation-09-01-cb7-4" aria-hidden="true" tabindex="-1"></a>        histories <span class="op">=</span> main[(main.model <span class="op">==</span> name) <span class="op">&amp;</span> (main.delay <span class="op">==</span> delay)].history</span>
+<span id="computation-09-01-cb7-5"><a href="#computation-09-01-cb7-5" aria-hidden="true" tabindex="-1"></a>        h <span class="op">=</span> pd.concat([pd.DataFrame(items) <span class="cf">for</span> items <span class="kw">in</span> histories]).groupby(<span class="st">&#39;step&#39;</span>).mean()</span>
+<span id="computation-09-01-cb7-6"><a href="#computation-09-01-cb7-6" aria-hidden="true" tabindex="-1"></a>        ax.plot(h.index, h.val_acc, marker<span class="op">=</span><span class="st">&#39;.&#39;</span>, label<span class="op">=</span>name, color<span class="op">=</span>colors[name])</span>
+<span id="computation-09-01-cb7-7"><a href="#computation-09-01-cb7-7" aria-hidden="true" tabindex="-1"></a>    ax.axhline(<span class="fl">.5</span>, linestyle<span class="op">=</span><span class="st">&#39;:&#39;</span>, color<span class="op">=</span><span class="st">&#39;gray&#39;</span>)</span>
+<span id="computation-09-01-cb7-8"><a href="#computation-09-01-cb7-8" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(title<span class="op">=</span><span class="ss">f&#39;Delay = </span><span class="sc">{</span>delay<span class="sc">}</span><span class="ss">&#39;</span>, xlabel<span class="op">=</span><span class="st">&#39;Adam updates&#39;</span>, ylim<span class="op">=</span>(<span class="fl">.35</span>,<span class="fl">1.03</span>))</span>
+<span id="computation-09-01-cb7-9"><a href="#computation-09-01-cb7-9" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">&#39;Validation accuracy&#39;</span>)</span>
+<span id="computation-09-01-cb7-10"><a href="#computation-09-01-cb7-10" aria-hidden="true" tabindex="-1"></a>axes[<span class="op">-</span><span class="dv">1</span>].legend()</span>
+<span id="computation-09-01-cb7-11"><a href="#computation-09-01-cb7-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<div class="output display_data">
+<p><img role="img" loading="lazy" src="../computation-images/c1b2e956d69ec1aa6d4d091c28ce89ea3aaa8d01639ab60fb2eaec9d21440dcb.svg" alt="实验 09「RNN、LSTM 与 GRU 的长期记忆」结果 1（图 2）" width="720" height="216" loading="eager" decoding="async"></p>
+</div>
+</div>
+<div id="computation-09-01-4feb82d5" class="cell markdown">
+<h4 id="computation-09-01-梯度能传回多远">梯度能传回多远？</h4>
+<p>取 <span class="math inline"><em>D</em> = 32</span>、种子 11
+的模型和相同的 8 条验证序列，令 <span class="math inline"><em>a</em></span> 为两个类别的输出分数之差。左列画
+<span class="math inline">|∂<em>a</em>/∂<em>v</em><sub><em>t</em></sub>|</span>
+的样本均值，虚线标出真正携带答案的位置。右列画时间步交界处 <span class="math inline">∥∂<em>a</em>/∂<em>h</em><sub><em>t</em></sub>∥<sub>2</sub></span>
+的样本均值，另用虚线表示 LSTM
+传给下一步的细胞状态梯度。横轴越靠右，距离作答越远。初始化时的曲线描述梯度传播，训练后的曲线还受到模型所学决策的影响。输入是离散的，因此关于输入的局部导数需与上面的翻转实验结合看。</p>
+</div>
+<div id="computation-09-01-9eb99891" class="cell code" data-execution_count="6">
+<div class="sourceCode" id="computation-09-01-cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-09-01-cb8-1"><a href="#computation-09-01-cb8-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>,<span class="dv">6</span>), sharex<span class="op">=</span><span class="va">True</span>, constrained_layout<span class="op">=</span><span class="va">True</span>)</span>
+<span id="computation-09-01-cb8-2"><a href="#computation-09-01-cb8-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, stage <span class="kw">in</span> <span class="bu">enumerate</span>([<span class="st">&#39;initial&#39;</span>,<span class="st">&#39;trained&#39;</span>]):</span>
+<span id="computation-09-01-cb8-3"><a href="#computation-09-01-cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> models:</span>
+<span id="computation-09-01-cb8-4"><a href="#computation-09-01-cb8-4" aria-hidden="true" tabindex="-1"></a>        row <span class="op">=</span> main[(main.model <span class="op">==</span> name) <span class="op">&amp;</span> (main.seed <span class="op">==</span> <span class="dv">11</span>) <span class="op">&amp;</span> (main.delay <span class="op">==</span> <span class="dv">32</span>)].iloc[<span class="dv">0</span>]</span>
+<span id="computation-09-01-cb8-5"><a href="#computation-09-01-cb8-5" aria-hidden="true" tabindex="-1"></a>        gradients <span class="op">=</span> row.gradients[stage]</span>
+<span id="computation-09-01-cb8-6"><a href="#computation-09-01-cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> key, values <span class="kw">in</span> gradients.items():</span>
+<span id="computation-09-01-cb8-7"><a href="#computation-09-01-cb8-7" aria-hidden="true" tabindex="-1"></a>            ax <span class="op">=</span> axes[i, <span class="bu">int</span>(key <span class="op">!=</span> <span class="st">&#39;input&#39;</span>)]</span>
+<span id="computation-09-01-cb8-8"><a href="#computation-09-01-cb8-8" aria-hidden="true" tabindex="-1"></a>            v <span class="op">=</span> np.array(values)[::<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="computation-09-01-cb8-9"><a href="#computation-09-01-cb8-9" aria-hidden="true" tabindex="-1"></a>            ax.semilogy(np.where(v <span class="op">&gt;</span> <span class="dv">0</span>)[<span class="dv">0</span>], v[v <span class="op">&gt;</span> <span class="dv">0</span>], <span class="st">&#39;--&#39;</span> <span class="cf">if</span> key <span class="op">==</span> <span class="st">&#39;cell&#39;</span> <span class="cf">else</span> <span class="st">&#39;-&#39;</span>,</span>
+<span id="computation-09-01-cb8-10"><a href="#computation-09-01-cb8-10" aria-hidden="true" tabindex="-1"></a>                        color<span class="op">=</span>colors[name], label<span class="op">=</span><span class="ss">f&#39;</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> cell&#39;</span> <span class="cf">if</span> key<span class="op">==</span><span class="st">&#39;cell&#39;</span> <span class="cf">else</span> name)</span>
+<span id="computation-09-01-cb8-11"><a href="#computation-09-01-cb8-11" aria-hidden="true" tabindex="-1"></a>    axes[i,<span class="dv">0</span>].axvline(<span class="dv">32</span>, linestyle<span class="op">=</span><span class="st">&#39;:&#39;</span>, color<span class="op">=</span><span class="st">&#39;gray&#39;</span>)</span>
+<span id="computation-09-01-cb8-12"><a href="#computation-09-01-cb8-12" aria-hidden="true" tabindex="-1"></a>    axes[i,<span class="dv">0</span>].set_ylabel(stage.capitalize())</span>
+<span id="computation-09-01-cb8-13"><a href="#computation-09-01-cb8-13" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>,<span class="dv">0</span>].set_title(<span class="st">&#39;Input sensitivity&#39;</span>)</span>
+<span id="computation-09-01-cb8-14"><a href="#computation-09-01-cb8-14" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>,<span class="dv">1</span>].set_title(<span class="st">&#39;State gradient norm&#39;</span>)</span>
+<span id="computation-09-01-cb8-15"><a href="#computation-09-01-cb8-15" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>,<span class="dv">1</span>].legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="computation-09-01-cb8-16"><a href="#computation-09-01-cb8-16" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax <span class="kw">in</span> axes[<span class="op">-</span><span class="dv">1</span>]: ax.set_xlabel(<span class="st">&#39;Steps before readout&#39;</span>)</span>
+<span id="computation-09-01-cb8-17"><a href="#computation-09-01-cb8-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<div class="output display_data">
+<p><img role="img" loading="lazy" src="../computation-images/1f93669ee9c023ce2206933d935c061c68b66c2099451cb54eb65e2ada968d2e.svg" alt="实验 09「RNN、LSTM 与 GRU 的长期记忆」结果 1（图 3）" width="720" height="432" loading="eager" decoding="async"></p>
+</div>
+</div>
+<div id="computation-09-01-56a0391f" class="cell markdown">
+<h4 id="computation-09-01-参数量接近时">参数量接近时</h4>
+<p>同为 64 维，LSTM 和 GRU
+拥有更多参数。下面把它们的隐藏维数缩小，使参数量尽量接近 64 维
+RNN，再比较 8 步和 128
+步。表中准确率与耗时均取三次训练的均值，耗时包括定期验证。</p>
+</div>
+<div id="computation-09-01-075fae34" class="cell code" data-execution_count="7">
+<div class="sourceCode" id="computation-09-01-cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="computation-09-01-cb9-1"><a href="#computation-09-01-cb9-1" aria-hidden="true" tabindex="-1"></a>matched <span class="op">=</span> runs[(runs.delay.isin([<span class="dv">8</span>,<span class="dv">128</span>])) <span class="op">&amp;</span> ((runs.model <span class="op">==</span> <span class="st">&#39;RNN&#39;</span>) <span class="op">|</span> (runs.width <span class="op">&lt;</span> <span class="dv">64</span>))]</span>
+<span id="computation-09-01-cb9-2"><a href="#computation-09-01-cb9-2" aria-hidden="true" tabindex="-1"></a>display(matched.groupby([<span class="st">&#39;model&#39;</span>,<span class="st">&#39;width&#39;</span>,<span class="st">&#39;params&#39;</span>,<span class="st">&#39;delay&#39;</span>])[[<span class="st">&#39;acc&#39;</span>,<span class="st">&#39;seconds&#39;</span>]].mean().<span class="bu">round</span>(<span class="dv">3</span>))</span></code></pre></div>
+<div class="output display_data">
+<div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th></th>
+      <th></th>
+      <th></th>
+      <th>acc</th>
+      <th>seconds</th>
+    </tr>
+    <tr>
+      <th>model</th>
+      <th>width</th>
+      <th>params</th>
+      <th>delay</th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th rowspan="2" valign="top">GRU</th>
+      <th rowspan="2" valign="top">36</th>
+      <th rowspan="2" valign="top">4394</th>
+      <th>8</th>
+      <td>1.000</td>
+      <td>2.196</td>
+    </tr>
+    <tr>
+      <th>128</th>
+      <td>0.507</td>
+      <td>2.151</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">LSTM</th>
+      <th rowspan="2" valign="top">31</th>
+      <th rowspan="2" valign="top">4404</th>
+      <th>8</th>
+      <td>0.822</td>
+      <td>2.193</td>
+    </tr>
+    <tr>
+      <th>128</th>
+      <td>0.501</td>
+      <td>2.132</td>
+    </tr>
+    <tr>
+      <th rowspan="2" valign="top">RNN</th>
+      <th rowspan="2" valign="top">64</th>
+      <th rowspan="2" valign="top">4482</th>
+      <th>8</th>
+      <td>0.501</td>
+      <td>0.922</td>
+    </tr>
+    <tr>
+      <th>128</th>
+      <td>0.498</td>
+      <td>0.999</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="computation-09-01-e8353062" class="cell markdown">
+<h4 id="computation-09-01-实验观察">实验观察</h4>
+<p>只隔 1 步时，三个模型每次都答对了全部 1024 道题。拉到 8
+步，差别就出来了。普通 RNN 的平均准确率为
+50.1%，翻转被标记的数，它几乎总给出原来的答案。GRU
+在三个种子下都答对了全部样本，标记一翻转，预测也随之翻转。LSTM
+的三次准确率分别为 50.0%、100.0% 和
+58.5%，只看均值会漏掉其中一次完整学会了任务。</p>
+<p>把 GRU 缩到 36 维后，8 步的三次准确率仍是 100%。在这组比较中，GRU
+的表现并不依赖于拥有更多参数。到 32 步及以上，主实验的三个模型都回到约
+50%，翻转目标位也没有改变预测。梯度图里可以看到，在训练后的 32
+步模型中，目标位对输出的局部影响已经很小。</p>
+<p>这些数字对应每个间隔从头训练 120
+次更新。它们衡量的是在这份训练预算下能否学会回忆，不能读成某种网络最多只能记住多少步。</p>
+</div></div></section></article></section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="machine-learning--computation-case-08.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">OPTICS</span></a><a rel="next" href="machine-learning.html"><span class="section-turn-label"><span aria-hidden="true">→</span>返回</span><span class="section-turn-title">章首页</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

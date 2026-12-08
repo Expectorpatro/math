@@ -1,0 +1,2596 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-Hans" xml:lang="zh-Hans"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+
+<title>15.3 树模型</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/causal-inference.html" rel="next">
+<link href="../chapters/time-series.html" rel="prev">
+<link href="../favicon.svg?v=e16632460c39" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles-default">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles-alternate">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap-default" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-ce145ab058bc23558d6ebcd5098ea75d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap-alternate" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-40523e44edbf9ecd346771bd7d1f79d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+(() => {
+  "use strict";
+
+  document.documentElement.classList.add("js");
+  const mathJax = window.MathJax || {};
+  mathJax.tex = mathJax.tex || {};
+  mathJax.tex.macros = {
+    ...(mathJax.tex.macros || {}),
+    dif: "\\mathop{}\\!\\mathrm{d}",
+    seq: ["#1_1,#1_2,\\dots,#1_{#2}", 2],
+    varLambda: "\\mathit{\\Lambda}",
+    coloneq: "\\mathrel{:=}",
+    coloneqq: "\\mathrel{:=}",
+  };
+  window.MathJax = mathJax;
+
+  const assetBase = () => {
+    const offset = document.querySelector('meta[name="quarto:offset"]');
+    if (offset?.content) return new URL(offset.content, document.baseURI);
+    const stylesheet = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"]')
+    ).find((link) =>
+      /(?:^|\/)style\.css(?:[?#]|$)/.test(link.getAttribute("href") || "")
+    );
+    return stylesheet ? new URL(".", stylesheet.href) : new URL(".", document.baseURI);
+  };
+
+  const assetVersions = {"computation-copy.js": "db40d5f0d065", "density-distributions.js": "81f4104295be", "density-loader.js": "cc128004fcbd", "density-math.js": "44cb999c8084", "density-plots.js": "dc6abfbf5a85", "density-probe.js": "e100dfbcbe1b", "density-renderer.js": "44d6cf2025c4", "favicon.svg": "e16632460c39", "formula-copy.js": "1223f1197fd7", "textbook-content-ui.js": "8296a83a0ecc", "textbook-page-ui.js": "6679a76c8e90", "textbook-reading.js": "95efd72caeda", "textbook-theme.js": "f62a4bd84d9c", "textbook-toc.js": "ea80e64e0667", "textbook-ui.js": "a40dd4740ddb"};
+  window.TextbookAssetVersions = Object.freeze(assetVersions);
+
+  const loadScript = (name, marker) => {
+    if (document.querySelector(`script[data-textbook-asset="${marker}"]`)) {
+      return;
+    }
+    const url = new URL(name, assetBase());
+    url.searchParams.set("v", assetVersions[name]);
+    const script = document.createElement("script");
+    script.src = url.href;
+    script.async = false;
+    script.dataset.textbookAsset = marker;
+    script.addEventListener("error", () => {
+      console.error(`[textbook] 无法加载前端资源：${name}`);
+    });
+    document.head.appendChild(script);
+  };
+
+  const bootstrap = () => {
+    loadScript("textbook-theme.js", "theme");
+    loadScript("textbook-toc.js", "toc");
+    loadScript("textbook-ui.js", "ui");
+    if (document.querySelector(".display-math-copy-marker")) {
+      loadScript("formula-copy.js", "formula-copy");
+    }
+    if (document.querySelector(".density-plot[data-distribution]")) {
+      loadScript("density-loader.js", "density");
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style.css?v=e890ef9e1825">
+<link rel="stylesheet" href="../sidebar.css">
+<meta property="og:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta property="og:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta property="og:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta property="og:site_name" content="你永远不知道一个强迫症能干出什么事情">
+<meta property="og:image:height" content="1691">
+<meta property="og:image:width" content="1921">
+<meta name="twitter:title" content="第 15 章 机器学习 – 你永远不知道一个强迫症能干出什么事情">
+<meta name="twitter:description" content="持续整理的在线数学教材，涵盖代数、分析、概率、优化与统计，强调逻辑自洽、证明完整与持续维护。">
+<meta name="twitter:image" content="https://expectorpatro.github.io/math/_tikz/tikz-f8799981ec006e10ec91.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="textbook-repository" content="Expectorpatro/math">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="machine-learning.html#quarto-document-content">跳至主要内容</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="工具栏">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="路径"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/statistics-basics.html">第 5 部分 统计学</a></li><li class="breadcrumb-item"><a href="../chapters/machine-learning.html"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="网站">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">你永远不知道一个强迫症能干出什么事情</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Expectorpatro/math" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式" aria-label="切换深色模式"><i class="bi"></i></button>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="搜索"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">你永远不知道一个强迫症能干出什么事情</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/preface.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">前言</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">第 1 部分 代数</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 1 章</span> 线性空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/matrix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 2 章</span> 矩阵</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">第 2 部分 分析学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/metric-space.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 3 章</span> 度量空间</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/calculus.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 4 章</span> 微积分</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">第 3 部分 概率论</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-measure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 5 章</span> 测度论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/probability-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 6 章</span> 概率初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/asymptotic-theory.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 7 章</span> 渐进理论初步</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">第 4 部分 最优化</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/convex.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 8 章</span> 凸优化</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">第 5 部分 统计学</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistics-basics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 9 章</span> 统计初步</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/point-estimation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 10 章</span> 点估计理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/hypothesis-testing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 11 章</span> 假设检验理论</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/statistical-computing.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 12 章</span> 统计计算方法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/linear-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 13 章</span> 线性模型</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/time-series.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 14 章</span> 时间序列分析</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/machine-learning.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title"><span class="header-section-number">第 15 章</span> 机器学习</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/causal-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title"><span class="header-section-number">第 16 章</span> 因果推断</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/appendix.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">附录</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">参考文献</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/epilogue.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">后记</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">中英术语表</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-a.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">A · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-b.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">B · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-c.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">C · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-d.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">D · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-e.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">E · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-f.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">F · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-g.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">G · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-h.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">H · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-i.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">I · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-j.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">J · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-k.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">K · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-l.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">L · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-m.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">M · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-n.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-o.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">O · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-p.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">P · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-q.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Q · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-r.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">R · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-s.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">S · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-t.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">T · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-u.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">U · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-v.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">V · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-w.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">W · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-x.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">X · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-y.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Y · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/glossary-z.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Z · 中英术语</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">项目</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../project-status.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">项目状态</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../notation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">符号与记号说明</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active"><h2 id="toc-title">本页目录</h2><ul><li><a class="nav-link" id="toc-id--9274531b" href="#id--9274531b" data-scroll-target="#id--9274531b">15.3.1 信息量</a><ul><li><a class="nav-link" id="toc-id-1-16a2da6f" href="#id-1-16a2da6f" data-scroll-target="#id-1-16a2da6f">15.3.1.1 信息量</a></li><li><a class="nav-link" id="toc-gini-0fa0870b" href="#gini-0fa0870b" data-scroll-target="#gini-0fa0870b">15.3.1.2 Gini系数</a></li></ul></li><li><a class="nav-link" id="toc-id--642df3fd" href="#id--642df3fd" data-scroll-target="#id--642df3fd">15.3.2 决策树</a><ul><li><a class="nav-link" id="toc-id--db7e3fc6" href="#id--db7e3fc6" data-scroll-target="#id--db7e3fc6">15.3.2.1 从判断规则到决策树</a></li><li><a class="nav-link" id="toc-id--271c544b" href="#id--271c544b" data-scroll-target="#id--271c544b">15.3.2.2 节点不纯度</a></li><li><a class="nav-link" id="toc-id--ab9b9448" href="#id--ab9b9448" data-scroll-target="#id--ab9b9448">15.3.2.3 寻找最优划分</a></li><li><a class="nav-link" id="toc-id-2-0dbb24f8" href="#id-2-0dbb24f8" data-scroll-target="#id-2-0dbb24f8">15.3.2.4 完整算法</a></li><li><a class="nav-link" id="toc-id--73832e50" href="#id--73832e50" data-scroll-target="#id--73832e50">15.3.2.5 特征重要性</a></li></ul></li><li><a class="nav-link" id="toc-id--d53584f3" href="#id--d53584f3" data-scroll-target="#id--d53584f3">15.3.3 随机森林</a></li><li><a class="nav-link" id="toc-gbdt" href="#gbdt" data-scroll-target="#gbdt">15.3.4 GBDT</a><ul><li><a class="nav-link" id="toc-id--28996841" href="#id--28996841" data-scroll-target="#id--28996841">15.3.4.1 逐步修正已有预测</a></li><li><a class="nav-link" id="toc-id--aab74bc2" href="#id--aab74bc2" data-scroll-target="#id--aab74bc2">15.3.4.2 学习率</a></li><li><a class="nav-link" id="toc-id--7525b668" href="#id--7525b668" data-scroll-target="#id--7525b668">15.3.4.3 伪残差与树的生长</a></li><li><a class="nav-link" id="toc-id-3-95db489b" href="#id-3-95db489b" data-scroll-target="#id-3-95db489b">15.3.4.4 完整算法</a></li></ul></li><li><a class="nav-link" id="toc-xgboost" href="#xgboost" data-scroll-target="#xgboost">15.3.5 XGBoost</a><ul><li><a class="nav-link" id="toc-id--a7ed9cf4" href="#id--a7ed9cf4" data-scroll-target="#id--a7ed9cf4">15.3.5.1 正则化</a></li><li><a class="nav-link" id="toc-id--c2ed7d85" href="#id--c2ed7d85" data-scroll-target="#id--c2ed7d85">15.3.5.2 叶节点输出</a></li><li><a class="nav-link" id="toc-id--11810be6" href="#id--11810be6" data-scroll-target="#id--11810be6">15.3.5.3 节点分裂</a></li><li><a class="nav-link" id="toc-id-4-74d89824" href="#id-4-74d89824" data-scroll-target="#id-4-74d89824">15.3.5.4 完整算法</a></li></ul></li><li><a class="nav-link" id="toc-id--a83be2fd" href="#id--a83be2fd" data-scroll-target="#id--a83be2fd">15.3.6 树模型补充</a></li><li><a class="nav-link" id="toc-id--97465cfd" href="#id--97465cfd" data-scroll-target="#id--97465cfd">15.3.7 加速计算</a><ul><li><a class="nav-link" id="toc-id--385882bd" href="#id--385882bd" data-scroll-target="#id--385882bd">15.3.7.1 分箱</a></li><li><a class="nav-link" id="toc-id--589b2b22" href="#id--589b2b22" data-scroll-target="#id--589b2b22">15.3.7.2 统计量汇总</a></li><li><a class="nav-link" id="toc-id--8e4eb70e" href="#id--8e4eb70e" data-scroll-target="#id--8e4eb70e">15.3.7.3 直方图构建</a></li><li><a class="nav-link" id="toc-id--009bda3a" href="#id--009bda3a" data-scroll-target="#id--009bda3a">15.3.7.4 并行累积统计量计算</a></li><li><a class="nav-link" id="toc-id--d82d9c2a" href="#id--d82d9c2a" data-scroll-target="#id--d82d9c2a">15.3.7.5 并行评估划分优劣</a></li><li><a class="nav-link" id="toc-id--249f77d8" href="#id--249f77d8" data-scroll-target="#id--249f77d8">15.3.7.6 样本划分</a></li><li><a class="nav-link" id="toc-id--ee9cae2e" href="#id--ee9cae2e" data-scroll-target="#id--ee9cae2e">15.3.7.7 直方图相减</a></li></ul></li></ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1"><p><a href="machine-learning.html">返回章首页</a></p><section id="id--a70d8d20" class="level2">
+<h2 class="anchored" data-anchor-id="id--a70d8d20"><span class="header-section-number">15.3</span> 树模型</h2>
+<section id="id--9274531b" class="level3">
+<h3 class="anchored" data-anchor-id="id--9274531b"><span class="header-section-number">15.3.1</span> 信息量</h3>
+<section id="id-1-16a2da6f" class="level4">
+<h4 class="anchored" data-anchor-id="id-1-16a2da6f"><span class="header-section-number">15.3.1.1</span> 信息量</h4>
+<div id="definition-15-18" class="definition theorem-block env-definition">
+<p><strong>Definition 15.18</strong>. 设<span class="math inline">\((X,\mathscr{A},P)\)</span>为概率空间，<span class="math inline">\(f\)</span>是<span class="math inline">\(X\)</span>上的离散型随机变量，<span class="math inline">\(f\)</span>的取值集合为<span class="math inline">\(\{x_n\}\)</span>。称<span class="math inline">\(-\log_2[P(f=x_n)]\)</span>为事件<span class="math inline">\(\{f=x_n\}\)</span>的<a href="../chapters/glossary-s.html#term-SelfInformation" class="term" title="self-information">自信息量<span class="term-english">（self-information）</span></a>，记作<span class="math inline">\(I(f=x_n)\)</span>，其中<span class="math inline">\(P(f=x_n)&gt;0\)</span>。</p>
+</div>
+<div id="note-15-12" class="note theorem-block env-note">
+<p><strong>note 15.12</strong>. 为什么信息量这么定义呢？信息量应该具有如下两个性质：</p>
+<ol type="1">
+<li><p>一件事发生的概率越小，那么这件事发生后产生的信息量越大；</p></li>
+<li><p>如果两件事情独立，那么这两件事情都发生所产生的信息量应该等于每件事情各自发生产生的信息量之和。</p></li>
+</ol>
+<p>由(1)，<span class="math inline">\(I(f=x_n)\)</span>需要随<span class="math inline">\(P(f=x_n)\)</span>单调下降；由(2)，<span class="math inline">\(I(f=x_n)\)</span>应具有对数的形式。</p>
+</div>
+<div id="definition-15-19" class="definition theorem-block env-definition">
+<p><strong>Definition 15.19</strong>. 设<span class="math inline">\((X,\mathscr{A},P)\)</span>为概率空间，<span class="math inline">\(f\)</span>是<span class="math inline">\(X\)</span>上的离散型随机变量，<span class="math inline">\(f\)</span>的取值集合为<span class="math inline">\(\{x_n\}\)</span>。约定<span class="math inline">\(P(f=x_n)=0\)</span>时<span class="math inline">\(P(f=x_n)I(f=x_n)=0\)</span>，称<span class="math inline">\(H(f)=\operatorname{E}[I(f)]\)</span>为<span class="math inline">\(f\)</span>的<a href="../chapters/glossary-i.html#term-InformationEntropy" class="term" title="information entropy">信息熵<span class="term-english">（information entropy）</span></a>，由样本得到的经验分布计算出的信息熵被称为<a href="../chapters/glossary-e.html#term-EmpiricalEntropy" class="term" title="empirical entropy">经验熵<span class="term-english">（empirical entropy）</span></a>。</p>
+</div>
+<div id="prop-InformationEntropy-e296738e" class="property theorem-block env-property">
+<p><strong>Property 15.3.1</strong>. 设<span class="math inline">\((X,\mathscr{A},P)\)</span>为概率空间，<span class="math inline">\(f\)</span>是<span class="math inline">\(X\)</span>上的离散型随机变量，<span class="math inline">\(f\)</span>的取值集合为<span class="math inline">\(\{x_n\}\)</span>。信息熵具有如下性质：</p>
+<ol type="1">
+<li><p><span class="math inline">\(H(f)\geqslant0\)</span>；</p></li>
+<li><p>若<span class="math inline">\(f\)</span>的取值集合为<span class="math inline">\(\{x_i\}_{i=1}^{n}\)</span>，则当<span class="math inline">\(P(f=x_1)=P(f=x_2)=\cdots=P(f=x_n)\)</span>时，<span class="math inline">\(H(f)\)</span>取得最大值<span class="math inline">\(\log_2(n)\)</span>。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由信息熵的定义立即可得。</p>
+<p>(2)由<a href="convex--id--45b0577f.html#prop-ConvexFunction-60c4bc79" class="textbook-cross-reference" data-reference-key="prop:ConvexFunction" data-reference-kind="ref+label" data-reference-title="性质 8.1.10" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 8.1.10(3)</a>可知<span class="math inline">\(-\log_2(x)\)</span>在<span class="math inline">\((0,+\infty)\)</span>上为凸函数，根据<a href="appendix--id--bd198003.html#ineq-Jensen-4973d767" class="textbook-cross-reference" data-reference-key="ineq:Jensen" data-reference-kind="ref+label" data-reference-title="不等式 10">不等式 10</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlIKGYpJj1cb3BlcmF0b3JuYW1le0V9W0koZildPS1cc3VtX3tpPTF9XntufVAoZj14X2kpXGxvZ18yW1AoZj14X2kpXT1cc3VtX3tpPTF9XntufVAoZj14X2kpXGxvZ18yXGxlZnRbXGZyYWN7MX17UChmPXhfaSl9XHJpZ2h0XSBcXAoJCSZcbGVxc2xhbnRcbG9nXzJcbGVmdFtcc3VtX3tpPTF9XntufVAoZj14X2kpXGZyYWN7MX17UChmPXhfaSl9XHJpZ2h0XT1cbG9nXzIobikKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+H(f)&amp;=\operatorname{E}[I(f)]=-\sum_{i=1}^{n}P(f=x_i)\log_2[P(f=x_i)]=\sum_{i=1}^{n}P(f=x_i)\log_2\left[\frac{1}{P(f=x_i)}\right] \\
+&amp;\leqslant\log_2\left[\sum_{i=1}^{n}P(f=x_i)\frac{1}{P(f=x_i)}\right]=\log_2(n)
+\end{align*}\]</span></p>
+<p>上式取等当且仅当<span class="math inline">\(\dfrac{1}{P(f=x_i)}\)</span>为常数，即<span class="math inline">\(P(f=x_1)=P(f=x_2)=\cdots=P(f=x_n)\)</span>。&nbsp;◻</p>
+</div>
+<p>对于二分类样本，记第一类样本比例为<span class="math inline">\(p\)</span>，第二类比例为<span class="math inline">\(1-p\)</span>，则信息熵为<span class="math inline">\(H(p)=-p\log_2p-(1-p)\log_2(1-p)\)</span>。如下图所示，只含一个类别时熵为<span class="math inline">\(0\)</span>；两类各占一半时不确定性最大。</p>
+<figure id="fig-15-5" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-4f3560979c98345fcbb5.png" class="tikz-image figure-img" style="width:92.0%" width="1921" height="1091" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.5</span> 二分类样本的信息熵。
+</figcaption>
+</figure>
+</section>
+<section id="gini-0fa0870b" class="level4">
+<h4 class="anchored" data-anchor-id="gini-0fa0870b"><span class="header-section-number">15.3.1.2</span> Gini系数</h4>
+<div id="definition-15-20" class="definition theorem-block env-definition">
+<p><strong>Definition 15.20</strong>. 设分类问题的类别空间为<span class="math inline">\(Y=\{1,2,\dots,K\}\)</span>，<span class="math inline">\(\mathcal{D}=\{(x_i,y_i)\}_{i=1}^n\)</span>为观测样本集，其中<span class="math inline">\(y_i\in Y\)</span>表示第<span class="math inline">\(i\)</span>个样本的真实类别，记<span class="math inline">\(p_i\)</span>为第<span class="math inline">\(i\)</span>类样本在<span class="math inline">\(\mathcal{D}\)</span>中所占比例。称： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0dpbml9KFxtYXRoY2Fse0R9KT0xLVxzdW1fe2k9MX1eS3BfaV4yClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Gini}(\mathcal{D})=1-\sum_{i=1}^Kp_i^2
+\end{equation*}\]</span></p>
+<p>为观测样本集<span class="math inline">\(\mathcal{D}\)</span>的<a href="../chapters/glossary-g.html#term-GiniIndex" class="term" title="Gini index">基尼指数<span class="term-english">（Gini index）</span></a>。</p>
+</div>
+<div id="prop-GiniIndex-ed5a1cb5" class="property theorem-block env-property">
+<p><strong>Property 15.3.2</strong>. 设分类问题的类别空间为<span class="math inline">\(Y=\{1,2,\dots,K\}\)</span>，<span class="math inline">\(\mathcal{D}=\{(x_i,y_i)\}_{i=1}^n\)</span>为观测样本集，其中<span class="math inline">\(y_i\in Y\)</span>表示第<span class="math inline">\(i\)</span>个样本的真实类别，记<span class="math inline">\(p_i\)</span>为第<span class="math inline">\(i\)</span>类样本在<span class="math inline">\(\mathcal{D}\)</span>中所占比例。Gini指数具有如下性质：</p>
+<ol type="1">
+<li><p>Gini指数是在样本集合中独立、有放回地抽取两个样本时，它们属于不同类别的概率；</p></li>
+<li><p><span class="math inline">\(\operatorname{Gini}(\mathcal{D})\leqslant1-\dfrac{1}{K}\)</span>，上式取等当且仅当<span class="math inline">\(p_1=p_2=\cdots=p_K=\dfrac{1}{K}\)</span>。</p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)显然。</p>
+<p>(2)由<a href="appendix--id--bd198003.html#ineq-CauchySchiwarz-db80e339" class="textbook-cross-reference" data-reference-key="ineq:CauchySchiwarz" data-reference-kind="ref+label" data-reference-title="不等式 1">不等式 1</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGxlZnQoXHN1bV97aT0xfV57S30xXjJccmlnaHQpXGxlZnQoXHN1bV97aT0xfV57S31wX2leMlxyaWdodClcZ2Vxc2xhbnRcbGVmdChcc3VtX3tpPTF9XntLfXBfaVxyaWdodCleMj0xClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\left(\sum_{i=1}^{K}1^2\right)\left(\sum_{i=1}^{K}p_i^2\right)\geqslant\left(\sum_{i=1}^{K}p_i\right)^2=1
+\end{equation*}\]</span></p>
+<p>上式取等当且仅当<span class="math inline">\(p_1=p_2=\cdots=p_K=\frac{1}{K}\)</span>，因此： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlcb3BlcmF0b3JuYW1le0dpbml9KFxtYXRoY2Fse0R9KT0xLVxzdW1fe2k9MX1ee0t9cF9pXjJcbGVxc2xhbnQxLVxmcmFjezF9e0t9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{Gini}(\mathcal{D})=1-\sum_{i=1}^{K}p_i^2\leqslant1-\frac{1}{K}
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+<p>对于二分类样本，Gini指数可写为<span class="math inline">\(G(p)=1-p^2-(1-p)^2=2p(1-p)\)</span>。它与信息熵具有相同的对称性，但计算形式更简单。</p>
+<figure id="fig-15-6" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-98b9cb5913a6efa72cde.png" class="tikz-image figure-img" style="width:92.0%" width="1923" height="1072" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.6</span> 二分类样本的Gini指数。
+</figcaption>
+</figure>
+</section>
+</section>
+<section id="id--642df3fd" class="level3">
+<h3 class="anchored" data-anchor-id="id--642df3fd"><span class="header-section-number">15.3.2</span> 决策树</h3>
+<section id="id--db7e3fc6" class="level4">
+<h4 class="anchored" data-anchor-id="id--db7e3fc6"><span class="header-section-number">15.3.2.1</span> 从判断规则到决策树</h4>
+<p>人们在进行分类或者回归时，往往不会同时综合所有信息后直接给出结论，而是依次提出若干问题，并根据每个问题的答案决定接下来应当考虑什么。例如，医生在进行初步问诊时，可能根据患者的体温、全身肌肉酸痛以及近期接触史，判断患者是否需要进一步接受流感检测。为了说明决策树的基本思想，考虑如下简化的判断规则：</p>
+<blockquote class="blockquote">
+<p>首先判断患者的体温是否高于<span class="math inline">\(38\,^\circ\mathrm{C}\)</span>。若体温高于<span class="math inline">\(38\,^\circ\mathrm{C}\)</span>，则继续判断患者是否存在明显的全身肌肉酸痛：若存在，则建议进行流感检测；若不存在，则暂不建议进行流感检测。</p>
+<p>若患者的体温不高于<span class="math inline">\(38\,^\circ\mathrm{C}\)</span>，则继续询问其近期是否与流感患者有过密切接触：若有密切接触，则建议进行流感检测；若没有密切接触，则暂不建议进行流感检测。</p>
+</blockquote>
+<p>这里的判断并不是一次完成的，而是由若干个简单问题依次组成。可以将这一系列判断规则表示为一棵树：</p>
+<figure id="fig-DecisionTreeExample-649f520d" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-fbff3204f168d53b03d2.png" class="tikz-image figure-img" style="width:92.0%" width="3705" height="1382" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.7</span> 由一系列问诊规则构成的决策树示例
+</figcaption>
+</figure>
+<p>在<a href="#fig-DecisionTreeExample-649f520d" class="textbook-cross-reference" data-reference-key="fig:DecisionTreeExample" data-reference-kind="ref+label" data-reference-title="图 15.7">图 15.7</a>中，最上方的问题是整个判断过程的起点，称为<a href="../chapters/glossary-r.html#term-RootNode" class="term" title="root node">根节点<span class="term-english">（root node）</span></a>；中间包含判断规则的节点称为内部节点；每个问题的不同答案对应从该节点出发的一条分支；不再提出新问题、而是直接给出预测结果的节点称为<a href="../chapters/glossary-l.html#term-LeafNode" class="term" title="leaf node">叶节点<span class="term-english">（leaf node）</span></a>。从根节点出发，沿着每次判断所选择的分支，最终到达某个叶节点，这一系列连续的判断构成一条路径。每条路径都可以看作一组判断规则的组合，而每个叶节点则对应满足这些规则的一类样本。</p>
+<p>决策树正是将这种基于连续提问的经验判断转化为一种可以从数据中学习的预测方法。给定训练数据集<span class="math inline">\(\mathcal{D}=\{(x_i,y_i)\}_{i=1}^{n}\)</span>，决策树需要完成三个任务：首先，从样本特征中选择适当的判断问题；其次，决定何时停止进一步划分，并将当前节点作为叶节点；最后，根据训练样本决定每条判断路径最终应当给出什么预测结果。</p>
+<p>对于数值型特征，第<span class="math inline">\(j\)</span>个特征和阈值<span class="math inline">\(\tau\)</span>可以构成一个二元判断问题： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXhfalxsZXFzbGFudFx0YXVcOz8KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_j\leqslant\tau\;?
+\end{equation*}\]</span></p>
+<p>根据该问题的答案，可以将当前节点中的数据集<span class="math inline">\(\mathcal{D}_t\)</span>划分为两个部分： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxtYXRoY2Fse0R9X3t0TH0oaixcdGF1KT1ceyh4LHkpXGluXG1hdGhjYWx7RH1fdDp4X2pcbGVxc2xhbnRcdGF1XH0sXHF1YWRcbWF0aGNhbHtEfV97dFJ9KGosXHRhdSk9XHsoeCx5KVxpblxtYXRoY2Fse0R9X3Q6eF9qPlx0YXVcfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathcal{D}_{tL}(j,\tau)=\{(x,y)\in\mathcal{D}_t:x_j\leqslant\tau\},\quad\mathcal{D}_{tR}(j,\tau)=\{(x,y)\in\mathcal{D}_t:x_j&gt;\tau\}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\mathcal{D}_{tL}(j,\tau)\)</span>和<span class="math inline">\(\mathcal{D}_{tR}(j,\tau)\)</span>分别对应判断问题的两个答案，也就是当前节点产生的两个子节点。决策树随后在每个子节点中继续寻找新的判断问题，并重复这一划分过程。因此，决策树的构造过程具有递归结构：一个节点被划分为两个子节点，而每个子节点又可以继续被划分，直到满足某种停止条件。</p>
+<p>从几何上看，每个判断规则都会对特征空间施加一个限制条件。例如，一条由如下判断组成的路径： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXhfe2pfMX1cbGVxc2xhbnRcdGF1XzEsXHF1YWQgeF97al8yfT5cdGF1XzIsXHF1YWQgeF97al8zfVxsZXFzbGFudFx0YXVfMwpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+x_{j_1}\leqslant\tau_1,\quad x_{j_2}&gt;\tau_2,\quad x_{j_3}\leqslant\tau_3
+\end{equation*}\]</span></p>
+<p>对应特征空间中的一个区域： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVJfdD1cbGVmdFx7eDp4X3tqXzF9XGxlcXNsYW50XHRhdV8xLFw7eF97al8yfT5cdGF1XzIsXDt4X3tqXzN9XGxlcXNsYW50XHRhdV8zXHJpZ2h0XH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+R_t=\left\{x:x_{j_1}\leqslant\tau_1,\;x_{j_2}&gt;\tau_2,\;x_{j_3}\leqslant\tau_3\right\}
+\end{equation*}\]</span></p>
+<p>所有落入同一个区域<span class="math inline">\(R_t\)</span>的样本最终到达同一个叶节点，并共享相同的预测规则。因此，决策树本质上将特征空间划分为若干互不重叠的区域，并在每个区域内使用一个简单的局部预测。</p>
+<p>在分类问题中，设叶节点<span class="math inline">\(t\)</span>包含的数据集为<span class="math inline">\(\mathcal{D}_t\)</span>，其中第<span class="math inline">\(k\)</span>类样本所占的比例为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxoYXR7cH1fe3RrfT1cZnJhY3sxfXt8XG1hdGhjYWx7RH1fdHx9XHN1bV97KHgseSlcaW5cbWF0aGNhbHtEfV90fUkoeT1rKSxcO2s9MSwyLFxkb3RzLEsKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{p}_{tk}=\frac{1}{|\mathcal{D}_t|}\sum_{(x,y)\in\mathcal{D}_t}I(y=k),\;k=1,2,\dots,K
+\end{equation*}\]</span></p>
+<p>对于落入该叶节点的新样本<span class="math inline">\(x\)</span>，决策树将<span class="math inline">\(\hat{p}_{tk}\)</span>作为类别<span class="math inline">\(k\)</span>的预测概率，并将样本预测为该节点中的多数类别： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxoYXR7eX0oeCk9XHVuZGVyc2V0ezFcbGVxc2xhbnQga1xsZXFzbGFudCBLfXtcYXJnXG1heH1cO1xoYXR7cH1fe3RrfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{y}(x)=\underset{1\leqslant k\leqslant K}{\arg\max}\;\hat{p}_{tk}
+\end{equation*}\]</span></p>
+<p>在回归问题中，同一个叶节点中的样本共享一个常数预测值<span class="math inline">\(\hat{c}_t\)</span>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxoYXR7eX0oeCk9XGhhdHtjfV90ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{y}(x)=\hat{c}_t
+\end{equation*}\]</span></p>
+<p>根据所选择的损失函数，<span class="math inline">\(\hat{c}_t\)</span>可以取节点中响应变量的均值、中位数或者其他适当的统计量，原则是使得该叶节点的经验风险值最小。</p>
+<p>由此可见，一个判断规则是否合理，关键在于它是否将具有相似响应结果的样本分到一起。对于分类树，我们希望同一节点中的样本尽可能属于相同类别；对于回归树，我们希望同一节点中的响应值尽可能接近。换言之，决策树需要寻找能够使子节点中的响应变量更加同质的判断规则。</p>
+<p>为了比较不同判断规则的优劣，首先需要度量一个节点中的响应变量究竟有多混杂。这个量称为<a href="../chapters/glossary-n.html#term-NodeImpurity" class="term" title="node impurity">节点不纯度<span class="term-english">（node impurity）</span></a>。</p>
+</section>
+<section id="id--271c544b" class="level4">
+<h4 class="anchored" data-anchor-id="id--271c544b"><span class="header-section-number">15.3.2.2</span> 节点不纯度</h4>
+<p>设<span class="math inline">\(\mathcal{D}\)</span>是某个节点中的数据集。在该节点不再继续划分时，所有样本将共享同一个局部预测。对于给定损失函数<span class="math inline">\(L\)</span>，可以将节点不纯度统一定义为节点内最优常数预测所达到的最小经验风险： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUlfe0x9KFxtYXRoY2Fse0R9KT1cdW5kZXJzZXR7YVxpblxtYXRoY2Fse0F9fXtcbWlufVw7XGZyYWN7MX17fFxtYXRoY2Fse0R9fH1cc3VtX3soeCx5KVxpblxtYXRoY2Fse0R9fUwoeSxhKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+I_{L}(\mathcal{D})=\underset{a\in\mathcal{A}}{\min}\;\frac{1}{|\mathcal{D}|}\sum_{(x,y)\in\mathcal{D}}L(y,a)
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\mathcal{A}\)</span>表示允许的节点预测空间。节点不纯度越小，说明使用单一预测描述该节点中的所有样本所造成的损失越小，因而节点中的响应变量越同质。</p>
+<p>在分类问题中，由<a href="#prop-InformationEntropy-e296738e" class="textbook-cross-reference" data-reference-key="prop:InformationEntropy" data-reference-kind="ref+label" data-reference-title="性质 15.3.1" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 15.3.1(2)</a>和<a href="#prop-GiniIndex-ed5a1cb5" class="textbook-cross-reference" data-reference-key="prop:GiniIndex" data-reference-kind="ref+label" data-reference-title="性质 15.3.2" data-reference-items="2" data-reference-hint="请查看第 2 项">性质 15.3.2(2)</a>可知，信息熵与Gini不纯度都可以用于衡量节点中的类别分布是否集中。当节点中的样本全部属于同一类别时，二者均为<span class="math inline">\(0\)</span>；类别分布越分散，二者的取值越大。因此，它们都可以作为分类树中的节点不纯度指标。</p>
+<p>在回归问题中，若使用平方误差损失： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUwoeSxjKT0oeS1jKV4yClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+L(y,c)=(y-c)^2
+\end{equation*}\]</span></p>
+<p>则最优节点预测为样本均值： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxoYXR7Y309XGJhcnt5fT1cZnJhY3sxfXt8XG1hdGhjYWx7RH18fVxzdW1feyh4LHkpXGluXG1hdGhjYWx7RH19eQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{c}=\bar{y}=\frac{1}{|\mathcal{D}|}\sum_{(x,y)\in\mathcal{D}}y
+\end{equation*}\]</span></p>
+<p>对应的节点不纯度为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUlfe1xtYXRocm17U0V9fShcbWF0aGNhbHtEfSk9XGZyYWN7MX17fFxtYXRoY2Fse0R9fH1cc3VtX3soeCx5KVxpblxtYXRoY2Fse0R9fSh5LVxoYXR7Y30pXjIKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+I_{\mathrm{SE}}(\mathcal{D})=\frac{1}{|\mathcal{D}|}\sum_{(x,y)\in\mathcal{D}}(y-\hat{c})^2
+\end{equation*}\]</span></p>
+<p>若使用绝对误差损失： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUwoeSxjKT18eS1jfApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+L(y,c)=|y-c|
+\end{equation*}\]</span></p>
+<p>则最优节点预测为样本中位数： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxoYXR7Y309XG9wZXJhdG9ybmFtZXttZWRpYW59XHt5Oih4LHkpXGluXG1hdGhjYWx7RH1cfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\hat{c}=\operatorname{median}\{y:(x,y)\in\mathcal{D}\}
+\end{equation*}\]</span></p>
+<p>对应的节点不纯度为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUlfe1xtYXRocm17QUV9fShcbWF0aGNhbHtEfSk9XGZyYWN7MX17fFxtYXRoY2Fse0R9fH1cc3VtX3soeCx5KVxpblxtYXRoY2Fse0R9fXx5LVxoYXR7Y318ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+I_{\mathrm{AE}}(\mathcal{D})=\frac{1}{|\mathcal{D}|}\sum_{(x,y)\in\mathcal{D}}|y-\hat{c}|
+\end{equation*}\]</span></p>
+<p>在给定数据集和准则后，节点不纯度的计算过程可总结为<a href="#source-alg-NodeImpurity-1249b371" class="textbook-cross-reference" data-reference-key="alg:NodeImpurity" data-reference-kind="ref+label" data-reference-title="算法 15.1">算法 15.1</a>。</p>
+<div id="source-alg-NodeImpurity-1249b371" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 15.1</span> <span class="algorithm-title">Node Impurity</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> Nonempty node dataset <span class="math inline">\(\mathcal{D}\)</span> and splitting criterion</p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> Node impurity <span class="math inline">\(I(\mathcal{D})\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-0" data-depth="0" data-line="1">
+<p><strong>if</strong> criterion <span class="math inline">\(\in
+\{\texttt{entropy},\texttt{gini}\}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="2">
+<p>Let the class label set be <span class="math inline">\(\{1,2,\dots,K\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="3">
+<p><span class="math inline">\(n_i\gets|\{(x,y)\in\mathcal{D}:y=i\}|\)</span>, <span class="math inline">\(p_i\gets n_i/|\mathcal{D}|\)</span>, <span class="math inline">\(i=1,2,\dots,K\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="4">
+<p><strong>if</strong> criterion <span class="math inline">\(=\texttt{gini}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="5">
+<p><span class="math inline">\(I(\mathcal{D})\gets
+1-\sum\limits_{i=1}^Kp_i^2\)</span></p>
+</div>
+<div class="algorithm-line algorithm-elsif algorithm-depth-1" data-depth="1" data-line="6">
+<p><strong>else if</strong> criterion <span class="math inline">\(=\texttt{entropy}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="7">
+<p><span class="math inline">\(I(\mathcal{D})\gets
+-\sum\limits_{\{i:p_i&gt;0\}}p_i\log p_i\)</span> <em>（<span class="math inline">\(0\log0\)</span> is interpreted as <span class="math inline">\(0\)</span>）</em></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="8">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-elsif algorithm-depth-0" data-depth="0" data-line="9">
+<p><strong>else if</strong> criterion <span class="math inline">\(=\texttt{squared error}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="10">
+<p><span class="math inline">\(\bar{y}\gets
+|\mathcal{D}|^{-1}\sum\limits_{(x,y)\in\mathcal{D}}y\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="11">
+<p><span class="math inline">\(I(\mathcal{D})\gets
+|\mathcal{D}|^{-1}\sum\limits_{(x,y)\in\mathcal{D}}(y-\bar{y})^2\)</span></p>
+</div>
+<div class="algorithm-line algorithm-elsif algorithm-depth-0" data-depth="0" data-line="12">
+<p><strong>else if</strong> criterion <span class="math inline">\(=\texttt{absolute error}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="13">
+<p><span class="math inline">\(\widetilde{y}\gets
+\operatorname{median}\{y:(x,y)\in\mathcal{D}\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="14">
+<p><span class="math inline">\(I(\mathcal{D})\gets
+|\mathcal{D}|^{-1}\sum\limits_{(x,y)\in\mathcal{D}}|y-\widetilde{y}|\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-0" data-depth="0" data-line="15">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="16">
+<p><strong>return</strong> <span class="math inline">\(I(\mathcal{D})\)</span></p>
+</div>
+</div>
+</div>
+</section>
+<section id="id--ab9b9448" class="level4">
+<h4 class="anchored" data-anchor-id="id--ab9b9448"><span class="header-section-number">15.3.2.3</span> 寻找最优划分</h4>
+<p>节点不纯度衡量的是单个节点内部的同质程度。接下来需要判断某个划分规则能否使划分后的两个子节点比原节点更加同质。</p>
+<p>对于候选划分<span class="math inline">\(s=(j,\tau)\)</span>，记划分后的数据集为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxtYXRoY2Fse0R9X0wocyk9XG1hdGhjYWx7RH1fTChqLFx0YXUpLFxxdWFkXG1hdGhjYWx7RH1fUihzKT1cbWF0aGNhbHtEfV9SKGosXHRhdSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathcal{D}_L(s)=\mathcal{D}_L(j,\tau),\quad\mathcal{D}_R(s)=\mathcal{D}_R(j,\tau)
+\end{equation*}\]</span></p>
+<p>由于两个子节点包含的样本量可能不同，划分后的总体不纯度定义为两个子节点不纯度的样本量加权平均： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUlfe1xtYXRocm17c3BsaXR9fShzO1xtYXRoY2Fse0R9KT1cZnJhY3t8XG1hdGhjYWx7RH1fTChzKXx9e3xcbWF0aGNhbHtEfXx9SVtcbWF0aGNhbHtEfV9MKHMpXStcZnJhY3t8XG1hdGhjYWx7RH1fUihzKXx9e3xcbWF0aGNhbHtEfXx9SVtcbWF0aGNhbHtEfV9SKHMpXQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+I_{\mathrm{split}}(s;\mathcal{D})=\frac{|\mathcal{D}_L(s)|}{|\mathcal{D}|}I[\mathcal{D}_L(s)]+\frac{|\mathcal{D}_R(s)|}{|\mathcal{D}|}I[\mathcal{D}_R(s)]
+\end{equation*}\]</span></p>
+<p>该划分带来的不纯度下降为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxEZWx0YSBJKHM7XG1hdGhjYWx7RH0pPUkoXG1hdGhjYWx7RH0pLUlfe1xtYXRocm17c3BsaXR9fShzO1xtYXRoY2Fse0R9KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\Delta I(s;\mathcal{D})=I(\mathcal{D})-I_{\mathrm{split}}(s;\mathcal{D})
+\end{equation*}\]</span></p>
+<p>因此，最优划分可以等价地定义为使划分后不纯度最小的规则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXNee1xhc3R9XGluXHVuZGVyc2V0e3NcaW5cbWF0aGNhbHtTfShcbWF0aGNhbHtEfSl9e1xhcmdcbWlufVw7SV97XG1hdGhybXtzcGxpdH19KHM7XG1hdGhjYWx7RH0pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+s^{\ast}\in\underset{s\in\mathcal{S}(\mathcal{D})}{\arg\min}\;I_{\mathrm{split}}(s;\mathcal{D})
+\end{equation*}\]</span></p>
+<p>或者使不纯度下降最大的规则： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXNee1xhc3R9XGluXHVuZGVyc2V0e3NcaW5cbWF0aGNhbHtTfShcbWF0aGNhbHtEfSl9e1xhcmdcbWF4fVw7XERlbHRhIEkocztcbWF0aGNhbHtEfSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+s^{\ast}\in\underset{s\in\mathcal{S}(\mathcal{D})}{\arg\max}\;\Delta I(s;\mathcal{D})
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\mathcal{S}(\mathcal{D})\)</span>表示当前节点中允许使用的候选划分集合。</p>
+<p>对于数值型特征，通常将相邻不同观测值的中点作为候选阈值。若特征<span class="math inline">\(j\)</span>在当前节点中的不同取值为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXZfMTx2XzI8XGNkb3RzPHZfcQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+v_1&lt;v_2&lt;\cdots&lt;v_q
+\end{equation*}\]</span></p>
+<p>则候选阈值集合可以取为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxsZWZ0XHtcZnJhY3t2X3Irdl97cisxfX17Mn06cj0xLDIsXGRvdHMscS0xXHJpZ2h0XH0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\left\{\frac{v_r+v_{r+1}}{2}:r=1,2,\dots,q-1\right\}
+\end{equation*}\]</span></p>
+<p>为了避免产生仅包含极少量样本的子节点（若针对极少量样本构造单独的决策路径，则所得到的决策规则可能仅反映这些样本的特异性，而不具有普适性，此时模型过拟合的风险较大），还可以要求： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXxcbWF0aGNhbHtEfV9MKHMpfFxnZXFzbGFudCBOX3tcbWF0aHJte2xlYWZ9fSxccXVhZHxcbWF0aGNhbHtEfV9SKHMpfFxnZXFzbGFudCBOX3tcbWF0aHJte2xlYWZ9fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+|\mathcal{D}_L(s)|\geqslant N_{\mathrm{leaf}},\quad|\mathcal{D}_R(s)|\geqslant N_{\mathrm{leaf}}
+\end{equation*}\]</span></p>
+<p>不满足该条件的候选划分不参与最优划分的比较。</p>
+<p>遍历所有特征及其候选阈值并选择最优划分的过程可总结为<a href="#source-alg-FindBestSplit-fbcf8774" class="textbook-cross-reference" data-reference-key="alg:FindBestSplit" data-reference-kind="ref+label" data-reference-title="算法 15.2">算法 15.2</a>。</p>
+<div id="source-alg-FindBestSplit-fbcf8774" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 15.2</span> <span class="algorithm-title">Find the Best Binary Split</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> Dataset <span class="math inline">\(\mathcal{D}\)</span>, feature set <span class="math inline">\(\mathcal{F}\)</span>, splitting criterion, minimum samples per leaf <span class="math inline">\(N_{\mathrm{leaf}}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> Best split <span class="math inline">\((F^\ast,\tau^\ast,I_{\mathrm{split}}^\ast)\)</span> or <code>None</code></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="1">
+<p><span class="math inline">\(I_{\mathrm{split}}^\ast\gets+\infty\)</span>, <span class="math inline">\((F^\ast,\tau^\ast)\gets\texttt{None}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-0" data-depth="0" data-line="2">
+<p><strong>for</strong> each feature <span class="math inline">\(F\in\mathcal{F}\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="3">
+<p>Let <span class="math inline">\(v_1&lt;v_2&lt;\cdots&lt;v_q\)</span> be the distinct observed values of feature <span class="math inline">\(F\)</span> in <span class="math inline">\(\mathcal{D}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="4">
+<p><strong>if</strong> <span class="math inline">\(q=1\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="5">
+<p><strong>continue</strong> <em>（Feature <span class="math inline">\(F\)</span> is constant on the current node）</em></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="6">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="7">
+<p><span class="math inline">\(\mathcal{T}_F\gets
+\{(v_j+v_{j+1})/2:j=1,2,\dots,q-1\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-1" data-depth="1" data-line="8">
+<p><strong>for</strong> each candidate threshold <span class="math inline">\(\tau\in\mathcal{T}_F\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="9">
+<p><span class="math inline">\(\mathcal{D}_L\gets
+\{(x,y)\in\mathcal{D}:x[F]\leqslant\tau\}\)</span>, <span class="math inline">\(\mathcal{D}_R\gets
+\{(x,y)\in\mathcal{D}:x[F]&gt;\tau\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-2" data-depth="2" data-line="10">
+<p><strong>if</strong> <span class="math inline">\(|\mathcal{D}_L|&lt;N_{\mathrm{leaf}}\)</span> <strong>or</strong> <span class="math inline">\(|\mathcal{D}_R|&lt;N_{\mathrm{leaf}}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-3" data-depth="3" data-line="11">
+<p><strong>continue</strong> <em>（The split would create an undersized leaf）</em></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-2" data-depth="2" data-line="12">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="13">
+<p><span class="math inline">\(I_L\gets
+\operatorname{NodeImpurity}\!\left(\mathcal{D}_L,\text{criterion}\right)\)</span>, <span class="math inline">\(I_R\gets
+\operatorname{NodeImpurity}\!\left(\mathcal{D}_R,\text{criterion}\right)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="14">
+<p><span class="math inline">\(I_{\mathrm{candidate}}\gets
+\dfrac{|\mathcal{D}_L|}{|\mathcal{D}|}I_L+
+\dfrac{|\mathcal{D}_R|}{|\mathcal{D}|}I_R\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-2" data-depth="2" data-line="15">
+<p><strong>if</strong> <span class="math inline">\(I_{\mathrm{candidate}}&lt;I_{\mathrm{split}}^\ast\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-3" data-depth="3" data-line="16">
+<p><span class="math inline">\(I_{\mathrm{split}}^\ast\gets
+I_{\mathrm{candidate}}\)</span>, <span class="math inline">\((F^\ast,\tau^\ast)\gets(F,\tau)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-2" data-depth="2" data-line="17">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-1" data-depth="1" data-line="18">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-0" data-depth="0" data-line="19">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-0" data-depth="0" data-line="20">
+<p><strong>if</strong> <span class="math inline">\((F^\ast,\tau^\ast)=\texttt{None}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="21">
+<p><strong>return</strong> <code>None</code></p>
+</div>
+<div class="algorithm-line algorithm-else algorithm-depth-0" data-depth="0" data-line="22">
+<p><strong>else</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="23">
+<p><strong>return</strong> <span class="math inline">\((F^\ast,\tau^\ast,I_{\mathrm{split}}^\ast)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-0" data-depth="0" data-line="24">
+<p><strong>end if</strong></p>
+</div>
+</div>
+</div>
+</section>
+<section id="id-2-0dbb24f8" class="level4">
+<h4 class="anchored" data-anchor-id="id-2-0dbb24f8"><span class="header-section-number">15.3.2.4</span> 完整算法</h4>
+<p>完整的<a href="../chapters/glossary-c.html#term-CART" class="term" title="classification and regression tree, CART">分类回归树<span class="term-english">（classification and regression tree, CART）</span></a>对应的决策树生长过程可总结为<a href="#source-alg-CART-815e7aa9" class="textbook-cross-reference" data-reference-key="alg:CART" data-reference-kind="ref+label" data-reference-title="算法 15.3">算法 15.3</a>。本文的算法不包含CART树生长完成后的代价复杂度后剪枝过程。</p>
+<div id="source-alg-CART-815e7aa9" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 15.3</span> <span class="algorithm-title">Classification and Regression Tree</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> Dataset <span class="math inline">\(\mathcal{D}\)</span>, feature set <span class="math inline">\(\mathcal{F}\)</span>, maximum depth <span class="math inline">\(D_{\max}\)</span>, minimum samples to split <span class="math inline">\(N_{\mathrm{split}}\)</span>, minimum samples per leaf <span class="math inline">\(N_{\mathrm{leaf}}\)</span>, minimum impurity decrease <span class="math inline">\(\Delta_{\min}\)</span>, splitting criterion</p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> Root node <span class="math inline">\(T\)</span> of the fitted decision tree</p>
+</div>
+<div class="algorithm-line algorithm-function algorithm-depth-0" data-depth="0" data-line="1">
+<p><strong>function</strong> <span class="smallcaps">CreateLeaf</span>(<span class="math inline">\(\mathcal{D}\)</span>)</p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="2">
+<p><strong>if</strong> criterion <span class="math inline">\(\in\{\texttt{entropy},\texttt{gini}\}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="3">
+<p>Let the class label set be <span class="math inline">\(\{1,2,\dots,K\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="4">
+<p><span class="math inline">\(n_i\gets|\{(x,y)\in\mathcal{D}:y=i\}|\)</span>, <span class="math inline">\(p_i\gets n_i/|\mathcal{D}|\)</span>, <span class="math inline">\(i=1,2,\dots,K\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="5">
+<p><span class="math inline">\(\hat{y}\gets\underset{1\leqslant i\leqslant K}{\arg\max}\;p_i\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="6">
+<p><strong>return</strong> <span class="math inline">\(\{\text{type: \texttt{leaf}},\text{ prediction: }\hat{y},
+\text{ class probabilities: }(p_1,p_2,\dots,p_K)\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-elsif algorithm-depth-1" data-depth="1" data-line="7">
+<p><strong>else if</strong> criterion <span class="math inline">\(=\texttt{squared error}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="8">
+<p><span class="math inline">\(\hat{y}\gets|\mathcal{D}|^{-1}
+\sum\limits_{(x,y)\in\mathcal{D}}y\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="9">
+<p><strong>return</strong> <span class="math inline">\(\{\text{type: \texttt{leaf}},\text{ prediction: }\hat{y}\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-elsif algorithm-depth-1" data-depth="1" data-line="10">
+<p><strong>else if</strong> criterion <span class="math inline">\(=\texttt{absolute error}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="11">
+<p><span class="math inline">\(\hat{y}\gets
+\operatorname{median}\{y:(x,y)\in\mathcal{D}\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="12">
+<p><strong>return</strong> <span class="math inline">\(\{\text{type: \texttt{leaf}},\text{ prediction: }\hat{y}\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="13">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-function-end algorithm-depth-0" data-depth="0" data-line="14">
+<p><strong>end function</strong></p>
+</div>
+<div class="algorithm-line algorithm-function algorithm-depth-0" data-depth="0" data-line="15">
+<p><strong>function</strong> <span class="smallcaps">BuildTree</span>(<span class="math inline">\(\mathcal{D},d\)</span>)</p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="16">
+<p><strong>if</strong> <span class="math inline">\(|\mathcal{D}|&lt;N_{\mathrm{split}}\)</span> <strong>or</strong> <span class="math inline">\(d\geqslant D_{\max}\)</span> <strong>or</strong> all responses in <span class="math inline">\(\mathcal{D}\)</span> are identical <strong>or</strong> no feature in <span class="math inline">\(\mathcal{F}\)</span> varies on <span class="math inline">\(\mathcal{D}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="17">
+<p><strong>return</strong> <span class="smallcaps">CreateLeaf</span>(<span class="math inline">\(\mathcal{D}\)</span>) <em>（Stopping rules）</em></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="18">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="19">
+<p><span class="math inline">\(I_{\mathrm{parent}}\gets
+\operatorname{NodeImpurity}\!\left(\mathcal{D},\text{criterion}\right)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="20">
+<p><span class="math inline">\(S\gets
+\operatorname{FindBestSplit}\!\left(\mathcal{D},\mathcal{F},\text{criterion},N_{\mathrm{leaf}}\right)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="21">
+<p><strong>if</strong> <span class="math inline">\(S=\texttt{None}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="22">
+<p><strong>return</strong> <span class="smallcaps">CreateLeaf</span>(<span class="math inline">\(\mathcal{D}\)</span>)</p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="23">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="24">
+<p><span class="math inline">\((F,\tau,I_{\mathrm{split}})\gets S\)</span>, <span class="math inline">\(\Delta\gets I_{\mathrm{parent}}-I_{\mathrm{split}}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="25">
+<p><strong>if</strong> <span class="math inline">\(\Delta&lt;\Delta_{\min}\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="26">
+<p><strong>return</strong> <span class="smallcaps">CreateLeaf</span>(<span class="math inline">\(\mathcal{D}\)</span>) <em>（Insufficient impurity decrease）</em></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="27">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="28">
+<p><span class="math inline">\(\mathcal{D}_L\gets
+\{(x,y)\in\mathcal{D}:x[F]\leqslant\tau\}\)</span>, <span class="math inline">\(\mathcal{D}_R\gets
+\{(x,y)\in\mathcal{D}:x[F]&gt;\tau\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="29">
+<p><span class="math inline">\(T\gets
+\{\text{type: \texttt{node}},
+\text{ feature: }F,
+\text{ threshold: }\tau,
+\text{ impurity: }I_{\mathrm{parent}},
+\text{ impurity decrease: }\Delta,
+\text{ sample size: }|\mathcal{D}|\}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="30">
+<p><span class="math inline">\(T.\text{left}\gets
+\operatorname{BuildTree}\!\left(\mathcal{D}_L,d+1\right)\)</span>, <span class="math inline">\(T.\text{right}\gets
+\operatorname{BuildTree}\!\left(\mathcal{D}_R,d+1\right)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="31">
+<p><strong>return</strong> <span class="math inline">\(T\)</span></p>
+</div>
+<div class="algorithm-line algorithm-function-end algorithm-depth-0" data-depth="0" data-line="32">
+<p><strong>end function</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="33">
+<p><strong>return</strong> <span class="smallcaps">BuildTree</span>(<span class="math inline">\(\mathcal{D},0\)</span>)</p>
+</div>
+</div>
+</div>
+<p>前述算法框不仅规定了如何选择最优划分，还通过若干停止条件限制决策树的继续生长。这些条件属于决策树的<a href="../chapters/glossary-p.html#term-PrePruning" class="term" title="pre-pruning">预剪枝<span class="term-english">（pre-pruning）</span></a>机制，其目的在于降低过拟合的风险。</p>
+<p>如果不限制树的生长，决策树可以不断划分特征空间，甚至为每一个样本建立单独的叶节点。此时训练误差为<span class="math inline">\(0\)</span>，但模型并没有学习到总体中稳定的规律。于是决策树模型的复杂度函数可以定义为叶节点数。在本文给出的CART生长算法中，<span class="math inline">\(D_{\max}\)</span>直接限制树的深度，单条决策路径深度每增加<span class="math inline">\(1\)</span>就会使得叶节点数增加<span class="math inline">\(1\)</span>；<span class="math inline">\(N_{\mathrm{split}}\)</span>阻止样本量过小的节点继续划分；<span class="math inline">\(N_{\mathrm{leaf}}\)</span>防止划分产生仅包含少数样本的叶节点；<span class="math inline">\(\Delta_{\min}\)</span>则要求一次划分必须带来足够明显的不纯度下降。上述参数从树的深度、节点样本量和划分收益等不同方面限制树的生长，共同控制决策树的复杂度。</p>
+<p>因此，决策树算法的完整逻辑可以概括为：节点不纯度规定什么叫作响应同质；最优划分寻找能够最大程度提高同质性的局部规则；递归生长将这些局部规则组合为完整的预测路径；复杂度约束则防止树为了降低训练误差而不断拟合样本噪声。</p>
+</section>
+<section id="id--73832e50" class="level4">
+<h4 class="anchored" data-anchor-id="id--73832e50"><span class="header-section-number">15.3.2.5</span> 特征重要性</h4>
+<p>决策树模型可以根据各特征在所有分裂节点上带来的纯度改进衡量该特征的重要性，某一特征若多次被用于关键节点划分，并且能够带来更明显的纯度提升，则说明该特征对样本区分和结果预测具有更重要的作用。由于不同节点包含的样本数可能相差很大，发生在树根附近的划分通常影响较多样本，而发生在树的深层节点中的划分只影响少量样本。因此，还需要根据当前节点所包含的样本比例对不纯度下降进行加权。设根节点中的完整训练数据集为<span class="math inline">\(\mathcal{D}_0\)</span>，节点<span class="math inline">\(t\)</span>中的数据集为<span class="math inline">\(\mathcal{D}_t\)</span>，该节点采用的划分规则为<span class="math inline">\(s_t^{\ast}=(j_t,\tau_t)\)</span>，则特征<span class="math inline">\(j\)</span>的未归一化重要性定义为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVx3aWRldGlsZGV7XG9wZXJhdG9ybmFtZXtGSX19X2o9XHN1bV97XHN1YnN0YWNre3RcdGV4dHvkuLrpnZ7lj7boioLngrl9IFxcIGpfdD1qfX1cZnJhY3t8XG1hdGhjYWx7RH1fdHx9e3xcbWF0aGNhbHtEfV8wfH1cRGVsdGEgSShzX3Ree1xhc3R9O1xtYXRoY2Fse0R9X3QpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\widetilde{\operatorname{FI}}_j=\sum_{\substack{t\text{为非叶节点} \\ j_t=j}}\frac{|\mathcal{D}_t|}{|\mathcal{D}_0|}\Delta I(s_t^{\ast};\mathcal{D}_t)
+\end{equation*}\]</span></p>
+<p>也就是说，需要将所有使用特征<span class="math inline">\(j\)</span>进行划分的节点找出，并将这些节点带来的加权不纯度下降累加起来。最后对所有特征的重要性进行归一化，得到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxvcGVyYXRvcm5hbWV7Rkl9X2o9XGZyYWN7XHdpZGV0aWxkZXtcb3BlcmF0b3JuYW1le0ZJfX1fan17XHN1bVxsaW1pdHNfe2s9MX1ecFx3aWRldGlsZGV7XG9wZXJhdG9ybmFtZXtGSX19X2t9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\operatorname{FI}_j=\frac{\widetilde{\operatorname{FI}}_j}{\sum\limits_{k=1}^p\widetilde{\operatorname{FI}}_k}
+\end{equation*}\]</span></p>
+<p>这一指标通常称为基于不纯度下降的特征重要性。该得分越高，表明该特征在决策树模型中的作用越显著，对最终预测结果的影响也越大。</p>
+</section>
+</section>
+<section id="id--d53584f3" class="level3">
+<h3 class="anchored" data-anchor-id="id--d53584f3"><span class="header-section-number">15.3.3</span> 随机森林</h3>
+<p>单棵决策树采用自上而下的贪心策略：在每个节点上，只根据当前到达该节点的样本选择局部最优的划分，而一旦划分确定，后续节点便只能在由该划分得到的子样本上继续生长。因此，靠近根节点的划分不仅决定样本最初被如何分组，还会改变之后各个节点所面对的数据，从而影响整棵子树的结构。</p>
+<p>当训练样本发生轻微变化时，原本表现接近的几个候选划分可能交换优劣次序，使算法选择不同的划分变量或划分点。若这种变化发生在靠近根节点的位置，大量样本会被重新分配到不同的分支，后续所有划分都可能随之改变，最终形成结构和预测结果差异显著的决策树。因此，单棵决策树对训练数据中的随机扰动较为敏感，通常具有较大的方差。</p>
+<p>为了减小这种不稳定性，可以利用不同的训练样本生成<span class="math inline">\(B\)</span>棵决策树<span class="math inline">\(T_1, T_2, \dots, T_{B}\)</span>，再将它们的预测结果聚合起来。对于回归任务，通常取各棵树预测的平均值： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWZfe1xtYXRocm17YmFnfX0oeCk9XGZyYWN7MX17Qn1cc3VtX3tiPTF9XntCfVRfYih4KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+f_{\mathrm{bag}}(x)=\frac{1}{B}\sum_{b=1}^{B}T_b(x)
+\end{equation*}\]</span></p>
+<p>对于类别集合<span class="math inline">\(Y=\{1,2,\dots,K\}\)</span>上的分类任务，通常采用多数投票： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWZfe1xtYXRocm17YmFnfX0oeCk9XHVuZGVyc2V0ezFcbGVxc2xhbnQga1xsZXFzbGFudCBLfXtcYXJnXG1heH1cOwoJXHN1bV97Yj0xfV57Qn1JW1RfYih4KT1rXQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+f_{\mathrm{bag}}(x)=\underset{1\leqslant k\leqslant K}{\arg\max}\;
+\sum_{b=1}^{B}I[T_b(x)=k]
+\end{equation*}\]</span></p>
+<p>下面的性质说明了这种聚合能够有效地改善预测精度。</p>
+<div id="prop-Ensemble-bf4a483e" class="property theorem-block env-property">
+<p><strong>Property 15.3.3</strong>. 在固定样本点<span class="math inline">\(x\)</span>处，树的集成模型具有如下性质<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>：</p>
+<ol type="1">
+<li><p>若任意一棵树的预测均满足<span class="math inline">\(\operatorname{Var}[T_b(x)]=\sigma^2\)</span>，且任意两棵不同的树均满足<span class="math inline">\(\operatorname{Corr}[T_b(x),T_{b'}(x)]=\rho\)</span>，则平均预测的方差为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXG9wZXJhdG9ybmFtZXtWYXJ9W2Zfe1xtYXRocm17YmFnfX0oeCldPVxzaWdtYV4yXGxlZnQoXHJobytcZnJhY3sxLVxyaG99e0J9XHJpZ2h0KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                \operatorname{Var}[f_{\mathrm{bag}}(x)]=\sigma^2\left(\rho+\frac{1-\rho}{B}\right)
+    \end{equation*}\]</span></p></li>
+<li><p>对于二分类任务，设<span class="math inline">\(B\)</span>为奇数，每棵树在<span class="math inline">\(x\)</span>处出错的概率均为<span class="math inline">\(p&lt;1/2\)</span>。若各棵树的错误事件相互独立，则多数投票出错的概率满足： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJUFtmX3tcbWF0aHJte2JhZ319KHgpXG5lIHldXGxlcXNsYW50XGV4cFxsZWZ0Wy0yQlxsZWZ0KFxmcmFjezF9ezJ9LXBccmlnaHQpXjJccmlnaHRdClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+                P[f_{\mathrm{bag}}(x)\ne y]\leqslant\exp\left[-2B\left(\frac{1}{2}-p\right)^2\right]
+    \end{equation*}\]</span></p></li>
+</ol>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>(1)由<a href="probability-basics--id--e4f15a84.html#prop-CovMat-3a62d09d" class="textbook-cross-reference" data-reference-key="prop:CovMat" data-reference-kind="ref+label" data-reference-title="性质 6.4.3" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.4.3(3)</a>和<a href="probability-basics--id--e4f15a84.html#prop-Variance-c0d6c124" class="textbook-cross-reference" data-reference-key="prop:Variance" data-reference-kind="ref+label" data-reference-title="性质 6.4.2" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 6.4.2(3)</a>可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCQlcb3BlcmF0b3JuYW1le1Zhcn1bZl97XG1hdGhybXtiYWd9fSh4KV0KCQkmPVxmcmFjezF9e0JeMn1cbGVmdFx7XHN1bV97Yj0xfV57Qn1cb3BlcmF0b3JuYW1le1Zhcn1bVF9iKHgpXSsyXHN1bV97MVxsZXFzbGFudCBiPGInXGxlcXNsYW50IEJ9XG9wZXJhdG9ybmFtZXtDb3Z9W1RfYih4KSxUX3tiJ30oeCldXHJpZ2h0XH0gXFwKCQkmPVxmcmFje0Jcc2lnbWFeMitCKEItMSlccmhvXHNpZ21hXjJ9e0JeMn0KCQk9XHNpZ21hXjJcbGVmdChccmhvK1xmcmFjezEtXHJob317Qn1ccmlnaHQpClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+\operatorname{Var}[f_{\mathrm{bag}}(x)]
+&amp;=\frac{1}{B^2}\left\{\sum_{b=1}^{B}\operatorname{Var}[T_b(x)]+2\sum_{1\leqslant b&lt;b'\leqslant B}\operatorname{Cov}[T_b(x),T_{b'}(x)]\right\} \\
+&amp;=\frac{B\sigma^2+B(B-1)\rho\sigma^2}{B^2}
+=\sigma^2\left(\rho+\frac{1-\rho}{B}\right)
+\end{align*}\]</span></p>
+<p>(2)令<span class="math inline">\(I_b=I[T_b(x)\ne y]\)</span>，则多数投票出错时有<span class="math inline">\(B^{-1}\sum\limits_{b=1}^{B}I_b&gt;1/2\)</span>。由<a href="appendix--id--bd198003.html#theo-HoeffdingBound-4a7415de" class="textbook-cross-reference" data-reference-key="theo:HoeffdingBound" data-reference-kind="ref+label" data-reference-title="定理 16.20">定理 16.20</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQW2Zfe1xtYXRocm17YmFnfX0oeClcbmUgeV0KCQlcbGVxc2xhbnQgUFxsZWZ0KFxmcmFjezF9e0J9XHN1bV97Yj0xfV57Qn1JX2ItcFxnZXFzbGFudFxmcmFjezF9ezJ9LXBccmlnaHQpCgkJXGxlcXNsYW50XGV4cFxsZWZ0Wy0yQlxsZWZ0KFxmcmFjezF9ezJ9LXBccmlnaHQpXjJccmlnaHRdClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P[f_{\mathrm{bag}}(x)\ne y]
+\leqslant P\left(\frac{1}{B}\sum_{b=1}^{B}I_b-p\geqslant\frac{1}{2}-p\right)
+\leqslant\exp\left[-2B\left(\frac{1}{2}-p\right)^2\right]
+\end{equation*}\]</span></p>
+<p>◻</p>
+</div>
+<p>第一条性质表明，增加树的数量可以逐渐消除各棵树中互不相关的波动，从而降低预测的方差，但是无法消除它们共同的波动：即使<span class="math inline">\(B\)</span>不断增大，集成预测的方差仍受到<span class="math inline">\(\rho\sigma^2\)</span>的限制。第二条性质则说明，当每棵树的判断优于随机猜测，并且各棵树的错误不易同时发生时，多数投票可以指数级降低分类错误率。因此，有效的树集成既要求单棵树具有一定的预测能力，也要求不同树之间存在足够的差异。</p>
+<p><a href="../chapters/glossary-r.html#term-RF" class="term" title="random forest, RF">随机森林<span class="term-english">（random forest, RF）</span></a>正是依据上述条件构造的。它仍以决策树作为基本模型，以保留决策树拟合复杂关系的能力；同时通过样本与特征两个层面的随机化，降低不同树之间的相关性。</p>
+<p>设训练数据集为<span class="math inline">\(\mathcal{D}=\{(x_i,y_i)\}_{i=1}^{n}\)</span>，其中<span class="math inline">\(x_i\)</span>具有<span class="math inline">\(p\)</span>个特征。训练第<span class="math inline">\(b\)</span>棵树时，先从<span class="math inline">\(\mathcal{D}\)</span>中有放回地抽取<span class="math inline">\(n\)</span>个样本，得到样本集<span class="math inline">\(\mathcal{D}^{(b)}\)</span>。不同的树使用不同的样本集，因而会受到不同样本扰动的影响。</p>
+<div id="note-15-13" class="note theorem-block env-note">
+<p><strong>note 15.13</strong>. 重复采样还可以为模型提供内部验证。对于某棵树，没有被其样本集选中的训练样本称为该树的<a href="../chapters/glossary-o.html#term-OOB" class="term" title="out-of-bag, OOB">袋外样本<span class="term-english">（out-of-bag, OOB）</span></a>。对每个训练样本，只聚合所有未使用该样本进行训练的树所给出的预测，便可得到相应的OOB预测；将OOB预测与真实响应比较，可以在不另外划分验证集的情况下估计模型的真实误差。</p>
+</div>
+<p>仅通过对训练样本进行随机抽样，虽然可以使各棵决策树接触不同的数据，但未必能够充分降低树与树之间的相关性。特别是当少数特征具有显著较强的预测能力时，这些特征可能在不同的训练样本上仍然反复成为靠近根节点的最优划分特征，使不同树形成相似的结构。为进一步增加树之间的差异，随机森林在划分每个节点时，会从全部<span class="math inline">\(p\)</span>个特征中随机抽取<span class="math inline">\(q\)</span>个候选特征，并且只在这些特征上寻找当前节点的最优划分。候选特征集合在每个节点处重新独立抽取，因此，即使某个强特征在全部特征中通常能够产生最优划分，它也并非在每个节点都能参与竞争。这样可以促使不同的树使用不同的特征形成划分，从而降低树之间的相关性，并通过集成平均获得更显著的方差缩减或错误率下降。</p>
+</section>
+<section id="gbdt" class="level3">
+<h3 class="anchored" data-anchor-id="gbdt"><span class="header-section-number">15.3.4</span> GBDT</h3>
+<section id="id--28996841" class="level4">
+<h4 class="anchored" data-anchor-id="id--28996841"><span class="header-section-number">15.3.4.1</span> 逐步修正已有预测</h4>
+<p><a href="../chapters/glossary-g.html#term-GBDT" class="term" title="gradient boosting decision tree, GBDT">梯度提升决策树<span class="term-english">（gradient boosting decision tree, GBDT）</span></a>采用逐步构建加法模型的方式：先给出一个简单的初始预测，再依次加入若干棵回归树，使每棵新树针对当前模型预测不足的部分进行修正。因此，随着回归树逐棵加入，模型的预测结果也不断得到改进。</p>
+<p>在加入任何回归树之前，模型尚未利用样本特征，因而无法对不同样本作出区分。此时，最自然的做法是令所有样本共享同一个常数预测，并选择使训练集经验风险最小的常数作为模型的初始值： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUZfMCh4KVxlcXVpdiBjXzAsXHF1YWQgY18wXGluXHVuZGVyc2V0e2NcaW5cbWF0aGJie1J9fXtcYXJnXG1pbn1cO1xmcmFjezF9e259XHN1bV97aT0xfV57bn1MKHlfaSxjKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+F_0(x)\equiv c_0,\quad c_0\in\underset{c\in\mathbb{R}}{\arg\min}\;\frac{1}{n}\sum_{i=1}^{n}L(y_i,c)
+\end{equation*}\]</span></p>
+<p>设第<span class="math inline">\(b\)</span>轮开始时已有模型为<span class="math inline">\(F_{b-1}\)</span>，新树将特征空间划分为<span class="math inline">\(J_b\)</span>个叶节点区域<span class="math inline">\(\{R_{jb}\}_{j=1}^{J_b}\)</span>。若<span class="math inline">\(x_i\in R_{jb}\)</span>，则新树为样本<span class="math inline">\(x_i\)</span>提供同一个新增值<span class="math inline">\(\gamma_{jb}\)</span>，使其预测由<span class="math inline">\(F_{b-1}(x_i)\)</span>变为<span class="math inline">\(F_{b-1}(x_i)+\gamma_{jb}\)</span>。由于该区域中的所有样本必须共享这个新增值，<span class="math inline">\(\gamma_{jb}\)</span>应当使这些样本更新后的总损失最小，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxnYW1tYV97amJ9XGluXHVuZGVyc2V0e1xnYW1tYVxpblxtYXRoYmJ7Un19e1xhcmdcbWlufVxzdW1fe3hfaVxpbiBSX3tqYn19TFt5X2ksRl97Yi0xfSh4X2kpK1xnYW1tYV0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\gamma_{jb}\in\underset{\gamma\in\mathbb{R}}{\arg\min}\sum_{x_i\in R_{jb}}L[y_i,F_{b-1}(x_i)+\gamma]
+\end{equation*}\]</span></p>
+<p>因此，第<span class="math inline">\(b\)</span>棵树可以写为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWZfYih4KT1cc3VtX3tqPTF9XntKX2J9XGdhbW1hX3tqYn1JKHhcaW4gUl97amJ9KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+f_b(x)=\sum_{j=1}^{J_b}\gamma_{jb}I(x\in R_{jb})
+\end{equation*}\]</span></p>
+</section>
+<section id="id--aab74bc2" class="level4">
+<h4 class="anchored" data-anchor-id="id--aab74bc2"><span class="header-section-number">15.3.4.2</span> 学习率</h4>
+<p>如果将<span class="math inline">\(f_b\)</span>完整地加入当前模型，就相当于完全接受新树在本轮给出的修正。GBDT通常只加入其中的一部分，即采用更新： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUZfYih4KT1GX3tiLTF9KHgpK1xldGEgZl9iKHgpLFxxdWFkMDxcZXRhXGxlcXNsYW50MQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+F_b(x)=F_{b-1}(x)+\eta f_b(x),\quad0&lt;\eta\leqslant1
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\eta\)</span>称为学习率。</p>
+<p>随着迭代不断进行，模型会逐步拟合当前尚未解释的部分。前期的待修正部分主要包含较为稳定的结构，而在模型已经拟合得较好之后，剩余部分中噪声所占的比例会逐渐增大。若每一轮都完整加入新树，模型便会较快地继续追随这些细微波动，最终趋向于对训练数据的近乎完美拟合，从而产生过拟合。较小的学习率限制了每轮修正的幅度，因此可以减缓模型拟合噪声的速度。</p>
+<p>此外，GBDT是一个前向构造的加法模型，已经加入的树不会在后续训练中重新调整。如果某一棵树给出了存在偏差的修正，较大的学习率会使这种偏差对整体模型产生较强影响；较小的学习率则可以限制单棵树造成的偏移，使模型的训练过程更加稳定，并有助于降低预测方差。</p>
+<p>需要注意的是减小<span class="math inline">\(\eta\)</span>意味着每棵树只能完成较小幅度的修正，因此通常需要相应增加回归树的数量。学习率与树的数量共同决定模型的拟合速度和复杂程度，需要配合选择。</p>
+</section>
+<section id="id--7525b668" class="level4">
+<h4 class="anchored" data-anchor-id="id--7525b668"><span class="header-section-number">15.3.4.3</span> 伪残差与树的生长</h4>
+<p>叶节点新增值的计算建立在树的划分结构已经确定的基础上。为了真正生成第<span class="math inline">\(b\)</span>棵树，还需要确定哪些样本应当进入同一个叶节点。GBDT中的新树拟合的不是响应变量本身，而是当前模型需要作出的修正，因此，应当将所需修正方向和修正幅度相近的样本划分到同一叶节点，使它们能够共享一个叶节点新增值。</p>
+<p>设第<span class="math inline">\(b-1\)</span>轮模型对样本<span class="math inline">\(x_i\)</span>的预测为<span class="math inline">\(F_{b-1}(x_i)\)</span>，若在此基础上增加一个较小的修正<span class="math inline">\(\delta_i\)</span>，则由<a href="calculus--id--c28531d5.html#theo-TaylorTheorem-f2dab84a" class="textbook-cross-reference" data-reference-key="theo:TaylorTheorem" data-reference-kind="ref+label" data-reference-title="定理 4.6" data-reference-items="1" data-reference-hint="请查看第 1 项">定理 4.6(1)</a>可得： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUxbeV9pLEZfe2ItMX0oeF9pKStcZGVsdGFfaV1cYXBwcm94IExbeV9pLEZfe2ItMX0oeF9pKV0tcl97aWJ9XGRlbHRhX2kKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+L[y_i,F_{b-1}(x_i)+\delta_i]\approx L[y_i,F_{b-1}(x_i)]-r_{ib}\delta_i
+\end{equation*}\]</span></p>
+<p>其中： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXJfe2lifT0tXGxlZnQuXGZyYWN7XHBhcnRpYWwgTCh5X2ksRih4X2kpKX17XHBhcnRpYWwgRih4X2kpfVxyaWdodHxfe0Y9Rl97Yi0xfX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+r_{ib}=-\left.\frac{\partial L(y_i,F(x_i))}{\partial F(x_i)}\right|_{F=F_{b-1}}
+\end{equation*}\]</span></p>
+<p>称为第<span class="math inline">\(i\)</span>个样本在第<span class="math inline">\(b\)</span>轮的<strong>伪残差</strong>。</p>
+<p>伪残差刻画了当前预测应当修正的局部方向及相对强度。若<span class="math inline">\(r_{ib}&gt;0\)</span>，增大预测值可以使损失下降；若<span class="math inline">\(r_{ib}&lt;0\)</span>，则应减小预测值；而<span class="math inline">\(|r_{ib}|\)</span>越大，说明当前损失对相应方向的修正越敏感。因此，两个样本的伪残差相近，意味着它们在当前模型下需要沿相同方向、以相近的相对强度进行修正。GBDT正是利用这种相似性来组织样本：在第<span class="math inline">\(b\)</span>轮回归树的生长中，<span class="math inline">\(\operatorname{BuildTree}(\mathcal{D},d)\)</span>接收的数据集为<span class="math inline">\(\mathcal{D}=\{(x_i,r_{ib})\}_{i=1}^n\)</span>。对于每个候选划分，算法根据划分后各子节点内伪残差的离散程度评价其优劣，并选择能够使节点内伪残差更加集中的划分。这与普通决策树依据节点不纯度选择划分的思想相同。</p>
+<p>对于分类任务，响应变量<span class="math inline">\(y_i\)</span>虽然是离散类别，由损失函数导数得到的伪残差<span class="math inline">\(r_{ib}\)</span>却是实数，因此每一轮拟合的基学习器仍然是回归树。此时GBDT实际上将分类训练转化成了回归问题：加法模型<span class="math inline">\(F_b(x)\)</span>逐步学习连续的分类得分，再根据该得分与给定阈值确定类别。</p>
+</section>
+<section id="id-3-95db489b" class="level4">
+<h4 class="anchored" data-anchor-id="id-3-95db489b"><span class="header-section-number">15.3.4.4</span> 完整算法</h4>
+<p>综上，GBDT的每一轮训练依次完成三件事：根据当前预测计算伪残差，使用伪残差拟合回归树的划分结构，再根据原损失函数计算各叶节点的最优新增值，最后将经过学习率收缩的新树加入当前模型。完整过程如下。</p>
+<div id="algorithm-15-4" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 15.4</span> <span class="algorithm-title">Gradient Boosting Decision Tree</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> Training set <span class="math inline">\(\mathcal{D}_{\mathrm{train}}=\{(x_i,y_i)\}_{i=1}^n\)</span>, validation set <span class="math inline">\(\mathcal{D}_{\mathrm{val}}=\{(x_i^{(v)},y_i^{(v)})\}_{i=1}^{n_v}\)</span>, loss function <span class="math inline">\(L[y,F(x)]\)</span>, number of boosting iterations <span class="math inline">\(B\)</span>, learning rate <span class="math inline">\(\eta\)</span>, early-stopping patience <span class="math inline">\(P\)</span>, tolerance <span class="math inline">\(\varepsilon\)</span></p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> Additive model <span class="math inline">\(F_{\hat{b}}(x)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="1">
+<p>Initialize the model prediction with an optimal constant <span class="math inline">\(F_0(x)\equiv c_0\)</span> for all samples, which means that <span class="math inline">\(c_0\in\underset{c\in\mathbb{R}}{\arg\min}\;\dfrac{1}{n}\sum\limits_{i=1}^nL(y_i,c)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="2">
+<p><span class="math inline">\(\hat{b}\gets 0\)</span>, <span class="math inline">\(c_{\mathrm{stop}}\gets 0\)</span>, <span class="math inline">\(R_{\mathrm{best}}\gets +\infty\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-0" data-depth="0" data-line="3">
+<p><strong>for</strong> <span class="math inline">\(b=1,2,\dots,B\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="4">
+<p>Compute pseudo-residuals for all training samples <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJcl97aWJ9XGdldHMtXGxlZnQuXGZyYWN7XHBhcnRpYWwgTCh5X2kseil9e1xwYXJ0aWFsIHp9XHJpZ2h0fF97ej1GX3tiLTF9KHhfaSl9CgkJCVxxdWFkIGk9MSwyLFxkb3RzLG4KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+r_{ib}\gets-\left.\frac{\partial L(y_i,z)}{\partial z}\right|_{z=F_{b-1}(x_i)}
+\quad i=1,2,\dots,n
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="5">
+<p>Fit a regression tree <span class="math inline">\(T_b\gets\operatorname{BuildTree}\!\left(\{(x_i,r_{ib})\}_{i=1}^n, 0\right)\)</span>. Let the leaf regions of <span class="math inline">\(T_b\)</span> be <span class="math inline">\(\{R_{jb}\}_{j=1}^{J_b}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-1" data-depth="1" data-line="6">
+<p><strong>for</strong> <span class="math inline">\(j=1,2,\dots,J_b\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="7">
+<p>Compute the optimal leaf output on region <span class="math inline">\(R_{jb}\)</span> <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJXGdhbW1hX3tqYn1cZ2V0cwoJCQlcdW5kZXJzZXR7XGdhbW1hXGluXG1hdGhiYntSfX17XGFyZ1xtaW59CgkJCVxzdW1fe3hfaVxpbiBSX3tqYn19CgkJCUxbeV9pLEZfe2ItMX0oeF9pKStcZ2FtbWFdClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\gamma_{jb}\gets
+\underset{\gamma\in\mathbb{R}}{\arg\min}
+\sum_{x_i\in R_{jb}}
+L[y_i,F_{b-1}(x_i)+\gamma]
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-1" data-depth="1" data-line="8">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="9">
+<p>Define the <span class="math inline">\(b\)</span>-th base learner <span class="math inline">\(f_b(x)\gets\sum\limits_{j=1}^{J_b}\gamma_{jb}I(x\in R_{jb})\)</span> and update the additive model <span class="math inline">\(F_b(x)\gets F_{b-1}(x)+\eta f_b(x)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="10">
+<p>Evaluate the validation risk <span class="math inline">\(R_b\gets
+\dfrac{1}{n_v}\sum\limits_{i=1}^{n_v}L[y_i^{(v)},F_b(x_i^{(v)})]\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="11">
+<p><strong>if</strong> <span class="math inline">\(R_b&lt;R_{\mathrm{best}}-\varepsilon\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="12">
+<p><span class="math inline">\(R_{\mathrm{best}}\gets R_b\)</span>, <span class="math inline">\(\hat b\gets b\)</span>, <span class="math inline">\(c_{\mathrm{stop}}\gets 0\)</span></p>
+</div>
+<div class="algorithm-line algorithm-else algorithm-depth-1" data-depth="1" data-line="13">
+<p><strong>else</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="14">
+<p><span class="math inline">\(c_{\mathrm{stop}}\gets c_{\mathrm{stop}}+1\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="15">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="16">
+<p><strong>if</strong> <span class="math inline">\(c_{\mathrm{stop}}\geqslant P\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="17">
+<p><strong>break</strong></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="18">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-0" data-depth="0" data-line="19">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="20">
+<p><strong>return</strong> <span class="math inline">\(F_{\hat{b}}(x)\)</span></p>
+</div>
+</div>
+</div>
+<p>上述算法引入了<a href="../chapters/glossary-e.html#term-EarlyStopping" class="term" title="early stopping">早停<span class="term-english">（early stopping）</span></a>机制。树的数量<span class="math inline">\(B\)</span>通常无法预先确定，<span class="math inline">\(B\)</span>过小时模型可能尚未充分拟合，<span class="math inline">\(B\)</span>过大时后续树又会逐渐拟合训练数据中的噪声，导致过拟合。实际操作中一般会设定一个比较大的<span class="math inline">\(B\)</span>，将<span class="math inline">\(B\)</span>仅作为最大迭代次数，并根据验证损失决定实际拟合的树数。</p>
+</section>
+</section>
+<section id="xgboost" class="level3">
+<h3 class="anchored" data-anchor-id="xgboost"><span class="header-section-number">15.3.5</span> XGBoost</h3>
+<p>XGBoost继承了GBDT逐步加法优化的基本思想，但进一步对每一轮新增树的学习过程进行了更精细的刻画。</p>
+<section id="id--a7ed9cf4" class="level4">
+<h4 class="anchored" data-anchor-id="id--a7ed9cf4"><span class="header-section-number">15.3.5.1</span> 正则化</h4>
+<p>XGBoost在目标函数中显式加入了对新增树复杂度的正则化惩罚，从而将第<span class="math inline">\(b\)</span>轮的优化目标写为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUxeeyhiKX09XHN1bV97aT0xfV57bn1MW3lfaSxGX3tiLTF9KHhfaSkrZl9iKHhfaSldK1xPbWVnYShmX2IpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+L^{(b)}=\sum_{i=1}^{n}L[y_i,F_{b-1}(x_i)+f_b(x_i)]+\Omega(f_b)
+\end{equation*}\]</span></p>
+<p>其中，<span class="math inline">\(\Omega(f_b)\)</span>表示对第<span class="math inline">\(b\)</span>棵树复杂度的惩罚项，定义为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxPbWVnYShmX2IpPVxnYW1tYXxUX2J8K1xmcmFjezF9ezJ9XGxhbWJkYVxzdW1fe2o9MX1ee0pfYn13X3tqYn1eMgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\Omega(f_b)=\gamma|T_b|+\frac{1}{2}\lambda\sum_{j=1}^{J_b}w_{jb}^2
+\end{equation*}\]</span></p>
+<p>这里，<span class="math inline">\(|T_b|\)</span>表示第<span class="math inline">\(b\)</span>棵树的叶节点个数，<span class="math inline">\(w_{jb}\)</span>表示第<span class="math inline">\(b\)</span>棵树第<span class="math inline">\(j\)</span>个叶节点的输出值，参数<span class="math inline">\(\gamma\)</span>用于惩罚树结构过于复杂的情形，参数<span class="math inline">\(\lambda\)</span>用于约束叶节点输出的大小，避免输出太激进，使得下面的泰勒展开更加精确。</p>
+</section>
+<section id="id--c2ed7d85" class="level4">
+<h4 class="anchored" data-anchor-id="id--c2ed7d85"><span class="header-section-number">15.3.5.2</span> 叶节点输出</h4>
+<p>由于直接对<span class="math inline">\(f_b\)</span>进行优化仍然较困难，XGBoost在<span class="math inline">\(F_{b-1}(x_i)\)</span>附近对损失函数作二阶近似。令： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCWdfe2lifT1cbGVmdC5cZnJhY3tccGFydGlhbCBMKHlfaSxGKX17XHBhcnRpYWwgRn1ccmlnaHR8X3tGPUZfe2ItMX0oeF9pKX0sCglccXVhZAoJaF97aWJ9PVxsZWZ0LlxmcmFje1xwYXJ0aWFsXjIgTCh5X2ksRil9e1xwYXJ0aWFsIEZeMn1ccmlnaHR8X3tGPUZfe2ItMX0oeF9pKX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+g_{ib}=\left.\frac{\partial L(y_i,F)}{\partial F}\right|_{F=F_{b-1}(x_i)},
+\quad
+h_{ib}=\left.\frac{\partial^2 L(y_i,F)}{\partial F^2}\right|_{F=F_{b-1}(x_i)}
+\end{equation*}\]</span></p>
+<p>其中，<span class="math inline">\(g_{ib}\)</span>和<span class="math inline">\(h_{ib}\)</span>分别表示第<span class="math inline">\(i\)</span>个样本在第<span class="math inline">\(b\)</span>轮迭代时损失函数关于当前预测的一阶导数和二阶导数。于是由<a href="calculus--id--c28531d5.html#theo-TaylorTheorem-f2dab84a" class="textbook-cross-reference" data-reference-key="theo:TaylorTheorem" data-reference-kind="ref+label" data-reference-title="定理 4.6" data-reference-items="1" data-reference-hint="请查看第 1 项">定理 4.6(1)</a>有近似展开： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUxbeV9pLEZfe2ItMX0oeF9pKStmX2IoeF9pKV1cYXBwcm94IExbeV9pLEZfe2ItMX0oeF9pKV0rZ197aWJ9Zl9iKHhfaSkrXGZyYWN7MX17Mn1oX3tpYn1mX2JeMih4X2kpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+L[y_i,F_{b-1}(x_i)+f_b(x_i)]\approx L[y_i,F_{b-1}(x_i)]+g_{ib}f_b(x_i)+\frac{1}{2}h_{ib}f_b^2(x_i)
+\end{equation*}\]</span></p>
+<p>将其代入<span class="math inline">\(L^{(b)}\)</span>，得到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUxeeyhiKX1cYXBwcm94XHN1bV97aT0xfV57bn1cbGVmdFx7TFt5X2ksRl97Yi0xfSh4X2kpXStnX3tpYn1mX2IoeF9pKStcZnJhY3sxfXsyfWhfe2lifWZfYl4yKHhfaSlccmlnaHRcfStcT21lZ2EoZl9iKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+L^{(b)}\approx\sum_{i=1}^{n}\left\{L[y_i,F_{b-1}(x_i)]+g_{ib}f_b(x_i)+\frac{1}{2}h_{ib}f_b^2(x_i)\right\}+\Omega(f_b)
+\end{equation*}\]</span></p>
+<p>其中，<span class="math inline">\(\sum\limits_{i=1}^{n}L[y_i,F_{b-1}(x_i)]\)</span>与当前轮新增树<span class="math inline">\(f_b\)</span>无关，于是第<span class="math inline">\(b\)</span>轮真正需要优化的目标可写为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVx0aWxkZXtMfV57KGIpfT1cc3VtX3tpPTF9XntufVxsZWZ0W2dfe2lifWZfYih4X2kpK1xmcmFjezF9ezJ9aF97aWJ9Zl9iXjIoeF9pKVxyaWdodF0rXE9tZWdhKGZfYikKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\tilde{L}^{(b)}=\sum_{i=1}^{n}\left[g_{ib}f_b(x_i)+\frac{1}{2}h_{ib}f_b^2(x_i)\right]+\Omega(f_b)
+\end{equation*}\]</span></p>
+<p>接下来利用树模型的结构来化简目标函数。设第<span class="math inline">\(b\)</span>棵树<span class="math inline">\(f_b\)</span>将样本空间划分为<span class="math inline">\(J_b\)</span>个叶节点区域<span class="math inline">\(R_{1b},R_{2b},\dots,R_{J_bb}\)</span>，并且对落入第<span class="math inline">\(j\)</span>个叶节点的样本统一输出<span class="math inline">\(w_{jb}\)</span>。将样本按叶节点分组，记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUdfe2pifT1cc3VtX3t4X2lcaW4gUl97amJ9fWdfe2lifSwKCVxxdWFkCglIX3tqYn09XHN1bV97eF9pXGluIFJfe2pifX1oX3tpYn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+G_{jb}=\sum_{x_i\in R_{jb}}g_{ib},
+\quad
+H_{jb}=\sum_{x_i\in R_{jb}}h_{ib}
+\end{equation*}\]</span></p>
+<p>则有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCVx0aWxkZXtMfV57KGIpfSY9XHN1bV97aj0xfV57Sl9ifVxsZWZ0KEdfe2pifXdfe2pifStcZnJhY3sxfXsyfUhfe2pifXdfe2pifV4yXHJpZ2h0KStcZ2FtbWF8VF9ifCtcZnJhY3sxfXsyfVxsYW1iZGFcc3VtX3tqPTF9XntKX2J9d197amJ9XjIgXFwKCSY9XHN1bV97aj0xfV57Sl9ifVxsZWZ0W0dfe2pifXdfe2pifStcZnJhY3sxfXsyfShIX3tqYn0rXGxhbWJkYSl3X3tqYn1eMlxyaWdodF0rXGdhbW1hfFRfYnwKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+\tilde{L}^{(b)}&amp;=\sum_{j=1}^{J_b}\left(G_{jb}w_{jb}+\frac{1}{2}H_{jb}w_{jb}^2\right)+\gamma|T_b|+\frac{1}{2}\lambda\sum_{j=1}^{J_b}w_{jb}^2 \\
+&amp;=\sum_{j=1}^{J_b}\left[G_{jb}w_{jb}+\frac{1}{2}(H_{jb}+\lambda)w_{jb}^2\right]+\gamma|T_b|
+\end{align*}\]</span></p>
+<p>因为一般使用的损失函数都是凸函数，由<a href="convex--id--45b0577f.html#prop-ConvexFunction-60c4bc79" class="textbook-cross-reference" data-reference-key="prop:ConvexFunction" data-reference-kind="ref+label" data-reference-title="性质 8.1.10" data-reference-items="3" data-reference-hint="请查看第 3 项">性质 8.1.10(3)</a>可知<span class="math inline">\(h_{ib}\geqslant0\)</span>，于是<span class="math inline">\(H_{jb}+\lambda&gt;0\)</span>，从而上述二次函数一般都是开口向上的，最优叶节点输出和给定树结构下的最优目标值分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXdfe2pifV57XHN0YXJ9PS1cZnJhY3tHX3tqYn19e0hfe2pifStcbGFtYmRhfSxccXVhZFx0aWxkZXtMfV57KGIpXHN0YXJ9PS1cZnJhY3sxfXsyfVxzdW1fe2o9MX1ee0pfYn1cZnJhY3tHX3tqYn1eMn17SF97amJ9K1xsYW1iZGF9K1xnYW1tYXxUX2J8ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+w_{jb}^{\star}=-\frac{G_{jb}}{H_{jb}+\lambda},\quad\tilde{L}^{(b)\star}=-\frac{1}{2}\sum_{j=1}^{J_b}\frac{G_{jb}^2}{H_{jb}+\lambda}+\gamma|T_b|
+\end{equation*}\]</span></p>
+<p>这个式子表明，一旦树的划分结构确定，叶节点权重可以显式求出，而且整棵树的优劣也可以直接由各叶节点上的<span class="math inline">\(G_{jb}\)</span>与<span class="math inline">\(H_{jb}\)</span>来衡量。进一步地，XGBoost在生成树时正是利用这一目标值来计算分裂增益，从而决定最优划分并判断一个结点是否值得继续分裂。</p>
+</section>
+<section id="id--11810be6" class="level4">
+<h4 class="anchored" data-anchor-id="id--11810be6"><span class="header-section-number">15.3.5.3</span> 节点分裂</h4>
+<p>设在第<span class="math inline">\(b\)</span>轮迭代中，当前有某个待分裂叶节点<span class="math inline">\(R\)</span>，其对应的一阶与二阶统计量分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUc9XHN1bV97eF9pXGluIFJ9Z197aWJ9LAoJXHF1YWQKCUg9XHN1bV97eF9pXGluIFJ9aF97aWJ9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+G=\sum_{x_i\in R}g_{ib},
+\quad
+H=\sum_{x_i\in R}h_{ib}
+\end{equation*}\]</span></p>
+<p>如果该结点暂时不分裂，而是作为一个叶节点保留，则根据前述最优目标值公式，这个叶节点对目标函数的贡献为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCS1cZnJhY3sxfXsyfVxmcmFje0deMn17SCtcbGFtYmRhfStcZ2FtbWEKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+-\frac{1}{2}\frac{G^2}{H+\lambda}+\gamma
+\end{equation*}\]</span></p>
+<p>现在考虑将该结点分裂为左、右两个子结点<span class="math inline">\(R_L\)</span>与<span class="math inline">\(R_R\)</span>。记它们各自的一阶与二阶统计量为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUdfTD1cc3VtX3t4X2lcaW4gUl9MfWdfe2lifSwKCVxxdWFkCglIX0w9XHN1bV97eF9pXGluIFJfTH1oX3tpYn0sCglccXVhZAoJR19SPUctR19MLAoJXHF1YWQKCUhfUj1ILUhfTApcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+G_L=\sum_{x_i\in R_L}g_{ib},
+\quad
+H_L=\sum_{x_i\in R_L}h_{ib},
+\quad
+G_R=G-G_L,
+\quad
+H_R=H-H_L
+\end{equation*}\]</span></p>
+<p>显然有<span class="math inline">\(G=G_L+G_R,\;H=H_L+H_R\)</span>。分裂之后，原来的一个叶节点变成两个叶节点，因此这两个子结点对目标函数的贡献之和为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCS1cZnJhY3sxfXsyfVxmcmFje0dfTF4yfXtIX0wrXGxhbWJkYX0tXGZyYWN7MX17Mn1cZnJhY3tHX1JeMn17SF9SK1xsYW1iZGF9KzJcZ2FtbWEKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+-\frac{1}{2}\frac{G_L^2}{H_L+\lambda}-\frac{1}{2}\frac{G_R^2}{H_R+\lambda}+2\gamma
+\end{equation*}\]</span></p>
+<p>因此，分裂前后目标函数的变化量可写为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCVxEZWx0YSY9XGxlZnQoLVxmcmFjezF9ezJ9XGZyYWN7R19MXjJ9e0hfTCtcbGFtYmRhfS1cZnJhY3sxfXsyfVxmcmFje0dfUl4yfXtIX1IrXGxhbWJkYX0rMlxnYW1tYVxyaWdodCktXGxlZnQoLVxmcmFjezF9ezJ9XGZyYWN7R14yfXtIK1xsYW1iZGF9K1xnYW1tYVxyaWdodCkgXFwKCSY9LVxmcmFjezF9ezJ9XGZyYWN7R19MXjJ9e0hfTCtcbGFtYmRhfS1cZnJhY3sxfXsyfVxmcmFje0dfUl4yfXtIX1IrXGxhbWJkYX0rXGZyYWN7MX17Mn1cZnJhY3tHXjJ9e0grXGxhbWJkYX0rXGdhbW1hClxlbmR7YWxpZ24qfQ=="></span></p>
+<p><span class="math display">\[\begin{align*}
+\Delta&amp;=\left(-\frac{1}{2}\frac{G_L^2}{H_L+\lambda}-\frac{1}{2}\frac{G_R^2}{H_R+\lambda}+2\gamma\right)-\left(-\frac{1}{2}\frac{G^2}{H+\lambda}+\gamma\right) \\
+&amp;=-\frac{1}{2}\frac{G_L^2}{H_L+\lambda}-\frac{1}{2}\frac{G_R^2}{H_R+\lambda}+\frac{1}{2}\frac{G^2}{H+\lambda}+\gamma
+\end{align*}\]</span></p>
+<p>由于我们的目标是最小化目标函数，因此需要在所有候选特征<span class="math inline">\(F\)</span>及其分裂阈值<span class="math inline">\(\tau\)</span>中，寻找使<span class="math inline">\(\Delta\)</span>最小的分裂方案。进一步地，只有当最优分裂方案对应的<span class="math inline">\(\Delta&lt;0\)</span>时，分裂才能使目标函数下降，此时才应继续分裂；否则，应当停止分裂，并将当前节点作为叶节点。</p>
+<p>这就是XGBoost中用于评估一个候选分裂是否值得采用的分裂增益公式。XGBoost将树结构的生长过程直接纳入了统一的优化框架之中（GBDT是分开的），使得每一次分裂都具有明确的目标函数解释。</p>
+</section>
+<section id="id-4-74d89824" class="level4">
+<h4 class="anchored" data-anchor-id="id-4-74d89824"><span class="header-section-number">15.3.5.4</span> 完整算法</h4>
+<div id="source-alg-XGBoost-2016132c" class="algorithm-block">
+<div class="algorithm-caption">
+<p><span class="algorithm-number">Algorithm 15.5</span> <span class="algorithm-title">Extreme Gradient Boosting</span></p>
+</div>
+<div class="algorithm-body">
+<div class="algorithm-line algorithm-require algorithm-depth-0" data-depth="0">
+<p><strong>Input:</strong> Training set <span class="math inline">\(\mathcal{D}_{\mathrm{train}}=\{(x_i,y_i)\}_{i=1}^n\)</span>, validation set <span class="math inline">\(\mathcal{D}_{\mathrm{val}}=\{(x_i^{(v)},y_i^{(v)})\}_{i=1}^{n_v}\)</span>, loss function <span class="math inline">\(L(y,\hat y)\)</span>, number of boosting iterations <span class="math inline">\(B\)</span>, learning rate <span class="math inline">\(\eta\)</span>, regularization parameters <span class="math inline">\(\lambda,\gamma\)</span>, early-stopping patience <span class="math inline">\(P\)</span>, tolerance <span class="math inline">\(\varepsilon\)</span></p>
+</div>
+<div class="algorithm-line algorithm-ensure algorithm-depth-0" data-depth="0">
+<p><strong>Output:</strong> Additive model <span class="math inline">\(\hat y_{\hat b}(x)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="1">
+<p>Initialize the model prediction with an optimal constant <span class="math inline">\(F_0(x)\equiv c_0\)</span> for all samples, which means that <span class="math inline">\(c_0\in\underset{c\in\mathbb{R}}{\arg\min}\;\dfrac{1}{n}\sum\limits_{i=1}^nL(y_i,c)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="2">
+<p><span class="math inline">\(\hat b\gets 0\)</span>, <span class="math inline">\(c_{\mathrm{stop}}\gets 0\)</span>, <span class="math inline">\(R_{\mathrm{best}}\gets +\infty\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-0" data-depth="0" data-line="3">
+<p><strong>for</strong> <span class="math inline">\(b=1,2,\dots,B\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="4">
+<p>Compute first- and second-order statistics for all training samples:</p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="5">
+<p><span class="math inline">\(g_{ib}\gets \dfrac{\partial L(y_i,F)}{\partial F}\big|_{F=F_{b-1}(x_i)},\;h_{ib}\gets \dfrac{\partial^2L(y_i,F)}{\partial F^2}\big|_{F=F_{b-1}(x_i)},\;i=1,2,\dots,n\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="6">
+<p>Fit a regression tree structure <span class="math inline">\(T_b\)</span>. Let the leaf regions of <span class="math inline">\(T_b\)</span> be <span class="math inline">\(R_{1b},R_{2b},\dots,R_{J_b b}\)</span></p>
+</div>
+<div class="algorithm-line algorithm-for algorithm-depth-1" data-depth="1" data-line="7">
+<p><strong>for</strong> <span class="math inline">\(j=1,2,\dots,J_b\)</span> <strong>do</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="8">
+<p>Compute aggregated statistics on region <span class="math inline">\(R_{jb}\)</span>: <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJR197amJ9XGdldHNcc3VtXGxpbWl0c197eF9pXGluIFJfe2pifX1nX3tpYn0sXHF1YWQgSF97amJ9XGdldHNcc3VtXGxpbWl0c197eF9pXGluIFJfe2pifX1oX3tpYn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+G_{jb}\gets\sum\limits_{x_i\in R_{jb}}g_{ib},\quad H_{jb}\gets\sum\limits_{x_i\in R_{jb}}h_{ib}
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="9">
+<p>Compute the optimal leaf output <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQkJd197amJ9XGdldHMtXGZyYWN7R197amJ9fXtIX3tqYn0rXGxhbWJkYX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+w_{jb}\gets-\frac{G_{jb}}{H_{jb}+\lambda}
+\end{equation*}\]</span></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-1" data-depth="1" data-line="10">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="11">
+<p>Define the <span class="math inline">\(b\)</span>-th base learner <span class="math inline">\(f_b(x)\gets\sum\limits_{j=1}^{J_b}w_{jb}I(x\in R_{jb})\)</span> and update the additive model <span class="math inline">\(F_b(x)\gets F_{b-1}(x)+\eta f_b(x)\)</span></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-1" data-depth="1" data-line="12">
+<p>Evaluate the validation risk <span class="math inline">\(R_b\gets\dfrac{1}{n_v}\sum\limits_{i=1}^{n_v}L[y_i^{(v)},F_b(x_i^{(v)})]\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="13">
+<p><strong>if</strong> <span class="math inline">\(R_b&lt;R_{\mathrm{best}}-\varepsilon\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="14">
+<p><span class="math inline">\(R_{\mathrm{best}}\gets R_b\)</span>, <span class="math inline">\(\hat b\gets b\)</span>, <span class="math inline">\(c_{\mathrm{stop}}\gets 0\)</span></p>
+</div>
+<div class="algorithm-line algorithm-else algorithm-depth-1" data-depth="1" data-line="15">
+<p><strong>else</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="16">
+<p><span class="math inline">\(c_{\mathrm{stop}}\gets c_{\mathrm{stop}}+1\)</span></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="17">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-if algorithm-depth-1" data-depth="1" data-line="18">
+<p><strong>if</strong> <span class="math inline">\(c_{\mathrm{stop}}\geqslant P\)</span> <strong>then</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-2" data-depth="2" data-line="19">
+<p><strong>break</strong></p>
+</div>
+<div class="algorithm-line algorithm-if-end algorithm-depth-1" data-depth="1" data-line="20">
+<p><strong>end if</strong></p>
+</div>
+<div class="algorithm-line algorithm-for-end algorithm-depth-0" data-depth="0" data-line="21">
+<p><strong>end for</strong></p>
+</div>
+<div class="algorithm-line algorithm-state algorithm-depth-0" data-depth="0" data-line="22">
+<p><strong>return</strong> <span class="math inline">\(F_{\hat b}(x)\)</span></p>
+</div>
+</div>
+</div>
+<p>在实际数据中，一个特征可能仅在部分样本上具有显式记录：一部分位置是真实的缺失值，另一部分则可能由于稀疏存储而被省略，例如One-hot Encoding中大量取值为零的未激活位置。为此，XGBoost采用稀疏感知的划分搜索。</p>
+<p>对于未显式记录的样本，算法无法直接根据特征值与阈值的大小关系确定其所属分支。因此，在评估每个候选划分时，XGBoost分别计算将这些样本全部分配至左子结点和全部分配至右子结点时的划分增益，并将增益较大的方向记录为该划分的默认方向。预测时，若样本在当前划分特征上的取值缺失或未显式记录，便沿所学习的默认方向继续向下传播。</p>
+</section>
+</section>
+<section id="id--a83be2fd" class="level3">
+<h3 class="anchored" data-anchor-id="id--a83be2fd"><span class="header-section-number">15.3.6</span> 树模型补充</h3>
+<p>前文并未专门讨论随机森林与GBDT的正则化方法，这是因为这两种模型主要通过限制单棵决策树的复杂度来控制整个集成模型的复杂度。XGBoost除了对单棵树施加结构约束外，还在目标函数中显式引入正则化项，对叶节点数量及叶节点权重进行惩罚。此外，这三种模型均可以计算特征重要性，其基本思想与单棵决策树类似，但需要综合所有树中特征参与分裂所带来的收益。</p>
+<p>从更一般的角度来看，随机森林、GBDT与XGBoost都属于<a href="../chapters/glossary-e.html#term-EnsembleModel" class="term" title="ensemble model">集成模型<span class="term-english">（ensemble model）</span></a>。集成学习的核心思想是将多个模型的预测结果进行组合，以获得比单个模型更好的预测性能。</p>
+<div id="definition-15-21" class="definition theorem-block env-definition">
+<p><strong>Definition 15.21</strong>. 设集成模型由<span class="math inline">\(B\)</span>个预测模型<span class="math inline">\(f_1, f_2, \dots, f_{B}\)</span>组成，称其中每个<span class="math inline">\(f_b\)</span>为该集成模型的<a href="../chapters/glossary-b.html#term-BaseLearner" class="term" title="base learner">基学习器<span class="term-english">（base learner）</span></a>。</p>
+</div>
+<p>在实际应用中，基学习器并不需要具有很强的预测能力，多个相对简单的弱学习器也可以通过集成构成具有较强预测能力的模型。</p>
+<div id="definition-15-22" class="definition theorem-block env-definition">
+<p><strong>Definition 15.22</strong>. 设训练数据集为<span class="math inline">\(\mathcal{D}\)</span>。对<span class="math inline">\(b=1,2,\dots,B\)</span>，分别从<span class="math inline">\(\mathcal{D}\)</span>中进行有放回的随机抽样得到<span class="math inline">\(\mathcal{D}^{(b)}\)</span>，并在<span class="math inline">\(\mathcal{D}^{(b)}\)</span>上训练基模型<span class="math inline">\(f_b\)</span>。将这些基模型的预测结果进行聚合所得的集成模型<span class="math inline">\(f_{\mathrm{bag}}\)</span>称为<a href="../chapters/glossary-b.html#term-BaggingEnsembleModel" class="term" title="bagging ensemble model">袋装集成模型<span class="term-english">（bagging ensemble model）</span></a>，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlmX3tcbWF0aHJte2JhZ319KHgpXGNvbG9uZXFcb3BlcmF0b3JuYW1le0FnZ31cbGVmdFtmXzEoeCksZl8yKHgpLFxkb3RzLGZfQih4KVxyaWdodF0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+f_{\mathrm{bag}}(x)\coloneq\operatorname{Agg}\left[f_1(x),f_2(x),\dots,f_B(x)\right]
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\operatorname{Agg}\)</span>表示聚合算子：回归任务中通常取平均，分类任务中通常采用多数投票。</p>
+</div>
+<div id="note-15-14" class="note theorem-block env-note">
+<p><strong>note 15.14</strong>. 从<a href="#prop-Ensemble-bf4a483e" class="textbook-cross-reference" data-reference-key="prop:Ensemble" data-reference-kind="ref+label" data-reference-title="性质 15.3.3">性质 15.3.3</a>的证明过程可以看出这个性质并不依赖于树模型，于是只要单个模型具有一定的预测能力，并且能够通过训练样本或模型结构的随机化产生足够异质的基模型，就可以采用Bagging的思想来降低预测方差或者提高预测准确率。</p>
+</div>
+<div id="definition-15-23" class="definition theorem-block env-definition">
+<p><strong>Definition 15.23</strong>. 设训练数据集为<span class="math inline">\(\mathcal{D}\)</span>，给定初始模型<span class="math inline">\(F_0\)</span>。对<span class="math inline">\(b=1,2,\dots,B\)</span>，根据当前集成模型<span class="math inline">\(F_{b-1}\)</span>的预测表现训练新的基模型<span class="math inline">\(f_b\)</span>，并将其加入已有模型，得到： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlGX2IoeCk9Rl97Yi0xfSh4KStcZXRhX2JmX2IoeCkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+F_b(x)=F_{b-1}(x)+\eta_bf_b(x)
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\eta_b\)</span>表示第<span class="math inline">\(b\)</span>个基模型的权重。通过这种顺序训练方式得到的最终集成模型<span class="math inline">\(F_B\)</span>称为<a href="../chapters/glossary-b.html#term-BoostingEnsembleModel" class="term" title="boosting ensemble model">提升集成模型<span class="term-english">（boosting ensemble model）</span></a>，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlGX0IoeCk9Rl8wKHgpK1xzdW1fe2I9MX1ee0J9XGV0YV9iZl9iKHgpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+F_B(x)=F_0(x)+\sum_{b=1}^{B}\eta_bf_b(x)
+\end{equation*}\]</span></p>
+</div>
+</section>
+<section id="id--97465cfd" class="level3">
+<h3 class="anchored" data-anchor-id="id--97465cfd"><span class="header-section-number">15.3.7</span> 加速计算</h3>
+<section id="id--385882bd" class="level4">
+<h4 class="anchored" data-anchor-id="id--385882bd"><span class="header-section-number">15.3.7.1</span> 分箱</h4>
+<p>在连续特征的最优阈值搜索过程中，需要根据样本的特征取值确定候选阈值，并计算各候选阈值对应的划分后纯度。当样本量较大时，连续特征往往具有大量不同的取值，导致需要评估的候选阈值数量较多，而相邻候选阈值所对应的数据划分往往仅存在细微差异。此时算法需要对大量差异较小的划分进行逐一评估，产生较大的计算开销但往往收益甚微。</p>
+<p>为减少上述计算开销，我们可以适当降低阈值搜索的精细程度，不再将每个不同的特征取值作为确定候选阈值的依据，而是预先将特征的取值范围划分为有限个区间，仅在这些区间的边界处考虑划分。这种处理方式称为<a href="../chapters/glossary-b.html#term-Binning" class="term" title="binning">分箱<span class="term-english">（binning）</span></a>，将划分的区间数记为<span class="math inline">\(B\)</span>。经过分箱后，待评估的候选阈值数量不再直接取决于样本量，而是由预先设定的分箱数量控制。</p>
+<p>此外，分箱还能够降低特征数据的存储开销。由于后续的阈值搜索仅在各箱的边界处进行，样本特征的原始浮点数值不再是计算所必需的，算法只需要记录每个样本的特征取值所属的箱编号，并为每个特征额外保存各箱的边界值。由于分箱数量通常远小于连续特征可能具有的不同取值数量，箱编号可以采用占用更少存储空间的整数类型表示。这不仅减少了数据的内存占用，也减少了计算过程中需要从内存读取和传输的数据量，从而进一步提高计算效率。</p>
+<div id="tab:binning_memory" class="textbook-table-scroll textbook-latex-table-scroll" role="region" tabindex="0">
+<table class="textbook-latex-table">
+<caption>
+表 15.3 分箱前后不同数据类型的存储开销比较
+</caption>
+<thead>
+<tr class="latex-table-rule-above">
+<th class="latex-table-align-left">
+存储方式
+</th>
+<th class="latex-table-align-left">
+数据类型
+</th>
+<th class="latex-table-align-center">
+单元素字节数
+</th>
+<th class="latex-table-align-center">
+最大分箱数
+</th>
+<th class="latex-table-align-center">
+特征矩阵开销
+</th>
+<th class="latex-table-align-center">
+箱边界开销
+</th>
+</tr>
+</thead>
+<tbody>
+<tr class="latex-table-rule-above">
+<td class="latex-table-align-left">
+原始存储
+</td>
+<td class="latex-table-align-left">
+Float64
+</td>
+<td class="latex-table-align-center">
+8
+</td>
+<td class="latex-table-align-center">
+–
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(8np\)</span>
+</td>
+<td class="latex-table-align-center">
+–
+</td>
+</tr>
+<tr>
+<td class="latex-table-align-left">
+</td>
+<td class="latex-table-align-left">
+Float32
+</td>
+<td class="latex-table-align-center">
+4
+</td>
+<td class="latex-table-align-center">
+–
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(4np\)</span>
+</td>
+<td class="latex-table-align-center">
+–
+</td>
+</tr>
+<tr>
+<td class="latex-table-align-left">
+</td>
+<td class="latex-table-align-left">
+Float16
+</td>
+<td class="latex-table-align-center">
+2
+</td>
+<td class="latex-table-align-center">
+–
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(2np\)</span>
+</td>
+<td class="latex-table-align-center">
+–
+</td>
+</tr>
+<tr class="latex-table-rule-above">
+<td class="latex-table-align-left">
+分箱存储
+</td>
+<td class="latex-table-align-left">
+UInt32
+</td>
+<td class="latex-table-align-center">
+4
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(2^{32}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(4np\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(4p(B-1)\)</span>
+</td>
+</tr>
+<tr>
+<td class="latex-table-align-left">
+</td>
+<td class="latex-table-align-left">
+UInt16
+</td>
+<td class="latex-table-align-center">
+2
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(2^{16}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(2np\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(4p(B-1)\)</span>
+</td>
+</tr>
+<tr class="latex-table-rule-below">
+<td class="latex-table-align-left">
+</td>
+<td class="latex-table-align-left">
+UInt8
+</td>
+<td class="latex-table-align-center">
+1
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(2^{8}\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(np\)</span>
+</td>
+<td class="latex-table-align-center">
+<span class="math inline">\(4p(B-1)\)</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>考虑到样本在特征取值范围内的分布往往并不均匀，可以根据特征取值的经验分位数确定各区间的边界，使各区间内包含的样本数量大致相等。这样既能在样本分布密集的区域保留较高的搜索精度，又能减少在样本分布稀疏区域内不必要的搜索。</p>
+<figure id="fig-quantile_binning-ce819b4e" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-eb06e2784663891dd9d9.png" class="tikz-image figure-img" style="width:92.0%" width="2432" height="962" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.8</span> 分位数分箱示意图
+</figcaption>
+</figure>
+</section>
+<section id="id--589b2b22" class="level4">
+<h4 class="anchored" data-anchor-id="id--589b2b22"><span class="header-section-number">15.3.7.2</span> 统计量汇总</h4>
+<p>设当前节点对应的样本指标集为<span class="math inline">\(\mathcal{A}\)</span>，对于某一连续特征，记第<span class="math inline">\(b\)</span>个箱对应的样本指标集为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxtYXRoY2Fse0F9X2I9XHtpXGluXG1hdGhjYWx7QX06Yl9pPWJcfSxccXVhZCBiPTEsMixcZG90cyxCClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathcal{A}_b=\{i\in\mathcal{A}:b_i=b\},\quad b=1,2,\dots,B
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(b_i\)</span>表示第<span class="math inline">\(i\)</span>个样本在该特征上的箱编号。对于第<span class="math inline">\(k\)</span>个箱与第<span class="math inline">\(k+1\)</span>个箱之间的候选阈值，记划分后得到的左右子集所对应的样本指标集分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxtYXRoY2Fse0F9X0xeeyhrKX09XHVuZGVyc2V0e2I9MX17XG92ZXJzZXR7a317XGN1cH19XG1hdGhjYWx7QX1fYixccXVhZFxtYXRoY2Fse0F9X1JeeyhrKX09XHVuZGVyc2V0e2I9aysxfXtcb3ZlcnNldHtCfXtcY3VwfX1cbWF0aGNhbHtBfV9iLFxxdWFkIGs9MSwyLFxkb3RzLEItMQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathcal{A}_L^{(k)}=\underset{b=1}{\overset{k}{\cup}}\mathcal{A}_b,\quad\mathcal{A}_R^{(k)}=\underset{b=k+1}{\overset{B}{\cup}}\mathcal{A}_b,\quad k=1,2,\dots,B-1
+\end{equation*}\]</span></p>
+<p>对于任意的非空样本指标集<span class="math inline">\(\mathcal{S}\subseteq\mathcal{A}\)</span>，若其对应的节点不纯度可以表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUkoXG1hdGhjYWx7U30pPWZbVChcbWF0aGNhbHtTfSldLFxxdWFkIFQoXG1hdGhjYWx7U30pPVxzdW1fe2lcaW5cbWF0aGNhbHtTfX10KHlfaSkKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+I(\mathcal{S})=f[T(\mathcal{S})],\quad T(\mathcal{S})=\sum_{i\in\mathcal{S}}t(y_i)
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(t(y_i)\)</span>表示第<span class="math inline">\(i\)</span>个样本对统计量<span class="math inline">\(T(\mathcal{S})\)</span>的贡献，则对于任意两个互不相交的样本指标集<span class="math inline">\(\mathcal{S}_1,\mathcal{S}_2\subseteq\mathcal{A}\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVQoXG1hdGhjYWx7U31fMVxjdXBcbWF0aGNhbHtTfV8yKT1cc3VtX3tpXGluXG1hdGhjYWx7U31fMVxjdXBcbWF0aGNhbHtTfV8yfXQoeV9pKT1cc3VtX3tpXGluXG1hdGhjYWx7U31fMX10KHlfaSkrXHN1bV97aVxpblxtYXRoY2Fse1N9XzJ9dCh5X2kpPVQoXG1hdGhjYWx7U31fMSkrVChcbWF0aGNhbHtTfV8yKQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+T(\mathcal{S}_1\cup\mathcal{S}_2)=\sum_{i\in\mathcal{S}_1\cup\mathcal{S}_2}t(y_i)=\sum_{i\in\mathcal{S}_1}t(y_i)+\sum_{i\in\mathcal{S}_2}t(y_i)=T(\mathcal{S}_1)+T(\mathcal{S}_2)
+\end{equation*}\]</span></p>
+<p>即统计量<span class="math inline">\(T\)</span>具有可加性，合并后子集的统计量可以直接通过各子集的统计量相加得到。由于不同箱所对应的样本指标集互不相交，且任意候选阈值所对应的左右子集均由若干完整的箱构成，因此对于第<span class="math inline">\(k\)</span>个箱与第<span class="math inline">\(k+1\)</span>个箱之间的候选阈值有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVQoXG1hdGhjYWx7QX1fTF57KGspfSk9XHN1bV97Yj0xfV57a31UKFxtYXRoY2Fse0F9X2IpLFxxdWFkIFQoXG1hdGhjYWx7QX1fUl57KGspfSk9XHN1bV97Yj1rKzF9XntCfVQoXG1hdGhjYWx7QX1fYik9VChcbWF0aGNhbHtBfSktVChcbWF0aGNhbHtBfV9MXnsoayl9KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+T(\mathcal{A}_L^{(k)})=\sum_{b=1}^{k}T(\mathcal{A}_b),\quad T(\mathcal{A}_R^{(k)})=\sum_{b=k+1}^{B}T(\mathcal{A}_b)=T(\mathcal{A})-T(\mathcal{A}_L^{(k)})
+\end{equation*}\]</span></p>
+<p>由此可见，只需预先汇总各箱内的统计量： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVRfYj1UKFxtYXRoY2Fse0F9X2IpPVxzdW1fe2lcaW5cbWF0aGNhbHtBfV9ifXQoeV9pKSxccXVhZCBiPTEsMixcZG90cyxCClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+T_b=T(\mathcal{A}_b)=\sum_{i\in\mathcal{A}_b}t(y_i),\quad b=1,2,\dots,B
+\end{equation*}\]</span></p>
+<p>便可以在后续的阈值搜索过程中，通过对各箱统计量进行累加获得左右子节点的统计量，并进一步计算相应的节点不纯度。由此，阈值搜索所需的数据由样本级数据压缩为箱级统计量，无需反复读取样本的响应值，也无需将其载入阈值搜索所使用的工作内存，从而显著缩小工作数据集的规模，减少内存访问与数据传输开销，提高有限内存带宽下的计算效率。</p>
+<p>综上，对于不同的划分准则，问题的关键在于能否找到一组具有可加性且足以计算节点不纯度的统计量。</p>
+<section id="gini-3ae8b79b" class="level5">
+<h5 class="anchored" data-anchor-id="gini-3ae8b79b">Gini系数与信息熵</h5>
+<p>设响应变量的取值空间为<span class="math inline">\(\{1,2,\dots,K\}\)</span>。对任意的非空样本指标集<span class="math inline">\(\mathcal{S}\subseteq\mathcal{A}\)</span>，记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCU5fayhcbWF0aGNhbHtTfSk9XHN1bV97aVxpblxtYXRoY2Fse1N9fUkoeV9pPWspLFxxdWFkIGs9MSwyLFxkb3RzLEsKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+N_k(\mathcal{S})=\sum_{i\in\mathcal{S}}I(y_i=k),\quad k=1,2,\dots,K
+\end{equation*}\]</span></p>
+<p>则<span class="math inline">\(N_k(\mathcal{S})\)</span>表示子集中属于第<span class="math inline">\(k\)</span>个类别的样本数量且： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXxcbWF0aGNhbHtTfXw9XHN1bV97az0xfV57S31OX2soXG1hdGhjYWx7U30pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+|\mathcal{S}|=\sum_{k=1}^{K}N_k(\mathcal{S})
+\end{equation*}\]</span></p>
+<p>因此，基于Gini系数的节点不纯度可以表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCTEtXHN1bV97az0xfV57S31cbGVmdChcZnJhY3tOX2soXG1hdGhjYWx7U30pfXt8XG1hdGhjYWx7U318fVxyaWdodCleMj0xLVxmcmFje1xzdW1cbGltaXRzX3trPTF9XntLfU5fa14yKFxtYXRoY2Fse1N9KX17XGxlZnRbXHN1bVxsaW1pdHNfe2s9MX1ee0t9Tl9rKFxtYXRoY2Fse1N9KVxyaWdodF1eMn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+1-\sum_{k=1}^{K}\left(\frac{N_k(\mathcal{S})}{|\mathcal{S}|}\right)^2=1-\frac{\sum\limits_{k=1}^{K}N_k^2(\mathcal{S})}{\left[\sum\limits_{k=1}^{K}N_k(\mathcal{S})\right]^2}
+\end{equation*}\]</span></p>
+<p>类似地，基于信息熵的节点不纯度可以表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCS1cc3VtX3trPTF9XntLfVxmcmFje05fayhcbWF0aGNhbHtTfSl9e3xcbWF0aGNhbHtTfXx9XGxvZ1xmcmFje05fayhcbWF0aGNhbHtTfSl9e3xcbWF0aGNhbHtTfXx9PVxsb2dcbGVmdFtcc3VtX3trPTF9XntLfU5fayhcbWF0aGNhbHtTfSlccmlnaHRdLVxmcmFjezF9e3xcbWF0aGNhbHtTfXx9XHN1bV97az0xfV57S31OX2soXG1hdGhjYWx7U30pXGxvZyBOX2soXG1hdGhjYWx7U30pClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+-\sum_{k=1}^{K}\frac{N_k(\mathcal{S})}{|\mathcal{S}|}\log\frac{N_k(\mathcal{S})}{|\mathcal{S}|}=\log\left[\sum_{k=1}^{K}N_k(\mathcal{S})\right]-\frac{1}{|\mathcal{S}|}\sum_{k=1}^{K}N_k(\mathcal{S})\log N_k(\mathcal{S})
+\end{equation*}\]</span></p>
+<p>所以对第<span class="math inline">\(b\)</span>个箱只需汇总统计量： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVRfYj1ce05fayhcbWF0aGNhbHtBfV9iKVx9X3trPTF9XntLfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+T_b=\{N_k(\mathcal{A}_b)\}_{k=1}^{K}
+\end{equation*}\]</span></p>
+<p>每个箱均只需存储<span class="math inline">\(K\)</span>个整数计数，而无须保留箱内各样本的类别标签用于后续的阈值评估。</p>
+</section>
+<section id="id--e8516acb" class="level5">
+<h5 class="anchored" data-anchor-id="id--e8516acb">平方误差</h5>
+<p>对任意的非空样本指标集<span class="math inline">\(\mathcal{S}\subseteq\mathcal{A}\)</span>，记<span class="math inline">\(\bar{y}_{\mathcal{S}}\)</span>为<span class="math inline">\(\mathcal{S}\)</span>内样本对应的响应变量的均值，则基于平方误差的节点不纯度可以表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2FsaWduKn0KCSZcZnJhY3sxfXt8XG1hdGhjYWx7U318fVxzdW1fe2lcaW5cbWF0aGNhbHtTfX0oeV9pLVxiYXJ7eX1fe1xtYXRoY2Fse1N9fSleMj1cZnJhY3sxfXt8XG1hdGhjYWx7U318fVxsZWZ0KFxzdW1fe2lcaW5cbWF0aGNhbHtTfX15X2leMi0yXGJhcnt5fV97XG1hdGhjYWx7U319XHN1bV97aVxpblxtYXRoY2Fse1N9fXlfaSt8XG1hdGhjYWx7U318XGJhcnt5fV97XG1hdGhjYWx7U319XjJccmlnaHQpIFxcCgk9JlxmcmFjezF9e3xcbWF0aGNhbHtTfXx9XGxlZnQoXHN1bV97aVxpblxtYXRoY2Fse1N9fXlfaV4yLXxcbWF0aGNhbHtTfXxcYmFye3l9X3tcbWF0aGNhbHtTfX1eMlxyaWdodCk9XGZyYWN7MX17fFxtYXRoY2Fse1N9fH1cc3VtX3tpXGluXG1hdGhjYWx7U319eV9pXjItXGZyYWN7MX17fFxtYXRoY2Fse1N9fF4yfVxsZWZ0KFxzdW1fe2lcaW5cbWF0aGNhbHtTfX15X2lccmlnaHQpXjIKXGVuZHthbGlnbip9"></span></p>
+<p><span class="math display">\[\begin{align*}
+&amp;\frac{1}{|\mathcal{S}|}\sum_{i\in\mathcal{S}}(y_i-\bar{y}_{\mathcal{S}})^2=\frac{1}{|\mathcal{S}|}\left(\sum_{i\in\mathcal{S}}y_i^2-2\bar{y}_{\mathcal{S}}\sum_{i\in\mathcal{S}}y_i+|\mathcal{S}|\bar{y}_{\mathcal{S}}^2\right) \\
+=&amp;\frac{1}{|\mathcal{S}|}\left(\sum_{i\in\mathcal{S}}y_i^2-|\mathcal{S}|\bar{y}_{\mathcal{S}}^2\right)=\frac{1}{|\mathcal{S}|}\sum_{i\in\mathcal{S}}y_i^2-\frac{1}{|\mathcal{S}|^2}\left(\sum_{i\in\mathcal{S}}y_i\right)^2
+\end{align*}\]</span></p>
+<p>定义统计量： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCU4oXG1hdGhjYWx7U30pPXxcbWF0aGNhbHtTfXwsXHF1YWQgUyhcbWF0aGNhbHtTfSk9XHN1bV97aVxpblxtYXRoY2Fse1N9fXlfaSxccXVhZCBRKFxtYXRoY2Fse1N9KT1cc3VtX3tpXGluXG1hdGhjYWx7U319eV9pXjIKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+N(\mathcal{S})=|\mathcal{S}|,\quad S(\mathcal{S})=\sum_{i\in\mathcal{S}}y_i,\quad Q(\mathcal{S})=\sum_{i\in\mathcal{S}}y_i^2
+\end{equation*}\]</span></p>
+<p>则节点不纯度可以表示为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxmcmFje1EoXG1hdGhjYWx7U30pfXtOKFxtYXRoY2Fse1N9KX0tXGZyYWN7U14yKFxtYXRoY2Fse1N9KX17Tl4yKFxtYXRoY2Fse1N9KX0uClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\frac{Q(\mathcal{S})}{N(\mathcal{S})}-\frac{S^2(\mathcal{S})}{N^2(\mathcal{S})}.
+\end{equation*}\]</span></p>
+<p>其完全由节点内的样本数量、响应变量之和以及响应变量的平方和决定。因此，对于第<span class="math inline">\(b\)</span>个箱，只需汇总统计量： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVRfYj0oTihcbWF0aGNhbHtBfV9iKSxTKFxtYXRoY2Fse0F9X2IpLFEoXG1hdGhjYWx7QX1fYikpClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+T_b=(N(\mathcal{A}_b),S(\mathcal{A}_b),Q(\mathcal{A}_b))
+\end{equation*}\]</span></p>
+</section>
+<section id="id--06ef68cb" class="level5">
+<h5 class="anchored" data-anchor-id="id--06ef68cb">绝对误差</h5>
+<p>若采用基于绝对误差的节点不纯度，由于中位数的计算依赖于响应变量的次序信息，精确计算相应的节点不纯度需要保留更多关于响应变量分布的信息，计算复杂度较高，不做介绍。</p>
+</section>
+</section>
+<section id="id--8e4eb70e" class="level4">
+<h4 class="anchored" data-anchor-id="id--8e4eb70e"><span class="header-section-number">15.3.7.3</span> 直方图构建</h4>
+<p>在上述统计量汇总过程中，每个样本对统计量的贡献仅取决于其自身的箱编号与响应变量，而不依赖于其他样本的信息。同时，由于求和运算具有交换性和结合性，统计量的最终结果在数学上也不依赖于样本的访问顺序。因此，可以将不同样本的统计量更新操作分配给不同的GPU线程，使多个线程同时处理不同的样本。这一过程通常称为<a href="../chapters/glossary-h.html#term-HistogramConstruction" class="term" title="histogram construction">直方图构建<span class="term-english">（histogram construction）</span></a>。</p>
+<section id="id--25c9f474" class="level5">
+<h5 class="anchored" data-anchor-id="id--25c9f474">全局直方图构建</h5>
+<p>一种直接的并行计算方式是在全局内存中维护一个包含<span class="math inline">\(B\)</span>个箱的直方图，每个线程读取其所负责样本的箱编号<span class="math inline">\(b_i\)</span>及相应的响应变量<span class="math inline">\(y_i\)</span>，并将<span class="math inline">\(t(y_i)\)</span>累加至第<span class="math inline">\(b_i\)</span>个箱的统计量中。这种计算方式如<a href="#fig-global_histogram-0e6e40a1" class="textbook-cross-reference" data-reference-key="fig:global_histogram" data-reference-kind="ref+label" data-reference-title="图 15.9">图 15.9</a>所示。</p>
+<figure id="fig-global_histogram-0e6e40a1" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-0421e099d923331cad30.png" class="tikz-image figure-img" style="width:92.0%" width="2123" height="1188" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.9</span> 基于全局内存的并行直方图构建
+</figcaption>
+</figure>
+<p>尽管不同样本对统计量的贡献可以独立计算，但不同样本可能属于同一个箱，使得多个线程可能需要同时更新同一个箱内的统计量。为保证统计量累加结果的正确性，针对同一内存地址的更新操作必须按照一定顺序串行完成，而只有针对不同内存地址的更新操作才能独立进行。因此，这种计算方式的并行程度不仅取决于线程数量，还受到样本在各箱内的分布以及各线程访问相同内存地址的频率的限制。当大量线程同时更新同一个箱内的统计量时，线程之间的竞争与等待将限制并行计算的效率。此外，由于各线程均直接在全局内存中进行统计量的更新，频繁的全局内存访问也会产生较大的开销。</p>
+</section>
+<section id="id--39bcc170" class="level5">
+<h5 class="anchored" data-anchor-id="id--39bcc170">局部直方图构建</h5>
+<p>为了减少不同线程对同一个直方图的竞争，可以进一步利用统计量的可加性，将当前节点的样本划分为<span class="math inline">\(M\)</span>个互不相交的子集： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxtYXRoY2Fse0F9PVx1bmRlcnNldHttPTF9e1xvdmVyc2V0e019e1xjdXB9fVxtYXRoY2Fse0F9XnsobSl9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathcal{A}=\underset{m=1}{\overset{M}{\cup}}\mathcal{A}^{(m)}
+\end{equation*}\]</span></p>
+<p>对于每个样本子集<span class="math inline">\(\mathcal{A}^{(m)}\)</span>，分别计算各箱内的统计量： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVRfYl57KG0pfT1cc3VtX3tpXGluXG1hdGhjYWx7QX1eeyhtKX19SShiX2k9Yil0KHlfaSksXHF1YWQgYj0xLDIsXGRvdHMsQgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+T_b^{(m)}=\sum_{i\in\mathcal{A}^{(m)}}I(b_i=b)t(y_i),\quad b=1,2,\dots,B
+\end{equation*}\]</span></p>
+<p>由统计量的可加性可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVRfYj1cc3VtX3tpXGluXG1hdGhjYWx7QX19SShiX2k9Yil0KHlfaSk9XHN1bV97bT0xfV57TX1cc3VtX3tpXGluXG1hdGhjYWx7QX1eeyhtKX19SShiX2k9Yil0KHlfaSk9XHN1bV97bT0xfV57TX1UX2JeeyhtKX0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+T_b=\sum_{i\in\mathcal{A}}I(b_i=b)t(y_i)=\sum_{m=1}^{M}\sum_{i\in\mathcal{A}^{(m)}}I(b_i=b)t(y_i)=\sum_{m=1}^{M}T_b^{(m)}
+\end{equation*}\]</span></p>
+<p>因此，各样本子集对应的直方图可以独立计算，随后通过对各直方图中相同箱编号对应的统计量进行求和，即可得到当前节点的完整直方图。</p>
+<p>在GPU中，可以将不同的样本子集分配给不同的线程块，并利用各线程块的共享内存分别维护一个局部直方图。每个线程块内部的线程首先协作完成局部直方图的构建，随后将各线程块得到的局部直方图汇总为全局直方图。这种计算方式如<a href="#fig-local_histogram-e549096e" class="textbook-cross-reference" data-reference-key="fig:local_histogram" data-reference-kind="ref+label" data-reference-title="图 15.10">图 15.10</a>所示。</p>
+<figure id="fig-local_histogram-e549096e" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-d22f11ab1f39ea45fed2.png" class="tikz-image figure-img" style="width:92.0%" width="1921" height="1706" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.10</span> 基于线程块局部直方图的并行直方图构建
+</figcaption>
+</figure>
+<p>相较于直接构建全局直方图，局部直方图的构建将原本由所有线程共同完成的统计量累加过程分解为多个相互独立的计算过程。尽管同一线程块内的不同线程在更新同一个箱的统计量时仍需串行完成相应的更新操作，但不同线程块维护各自独立的局部直方图，因而可以同时更新相同箱编号所对应的统计量，而无需相互等待。这使得原本集中于全局直方图中的串行更新操作被分散至不同的线程块，从而提高了计算的并行程度。此外，由于局部直方图存储于共享内存中，样本对统计量的累加主要在共享内存中完成，而共享内存的访问延迟通常低于全局内存，因此还可以进一步降低统计量更新过程中的内存访问开销。</p>
+</section>
+</section>
+<section id="id--009bda3a" class="level4">
+<h4 class="anchored" data-anchor-id="id--009bda3a"><span class="header-section-number">15.3.7.4</span> 并行累积统计量计算</h4>
+<p>在完成直方图构建后，需要进一步计算各候选阈值所对应的左右子节点的统计量。记前<span class="math inline">\(k\)</span>个箱的累积统计量为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVBfaz1cc3VtX3tiPTF9XntrfVRfYixccXVhZCBrPTEsMixcZG90cyxCClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P_k=\sum_{b=1}^{k}T_b,\quad k=1,2,\dots,B
+\end{equation*}\]</span></p>
+<p>则第<span class="math inline">\(k\)</span>个箱与第<span class="math inline">\(k+1\)</span>个箱之间的候选阈值所对应的左右子节点的统计量分别为 <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0K77yaCglUKFxtYXRoY2Fse0F9X0xeeyhrKX0pPVBfayxccXVhZCBUKFxtYXRoY2Fse0F9X1JeeyhrKX0pPVBfQi1QX2sKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+：
+T(\mathcal{A}_L^{(k)})=P_k,\quad T(\mathcal{A}_R^{(k)})=P_B-P_k
+\end{equation*}\]</span></p>
+<p>一种自然的计算方式是按照箱编号依次累加各箱的统计量，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVBfMT1UXzEsXHF1YWQgUF9rPVBfe2stMX0rVF9rLFxxdWFkIGs9MiwzLFxkb3RzLEIKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+P_1=T_1,\quad P_k=P_{k-1}+T_k,\quad k=2,3,\dots,B
+\end{equation*}\]</span></p>
+<p>上述计算方式虽然仅需执行<span class="math inline">\(B-1\)</span>次加法，但由于每个累积统计量的计算均依赖于前一个累积统计量的计算结果，各加法操作只能依次执行，无法充分利用并行计算资源。为克服这一限制，Hillis–Steele算法通过重新组织累积统计量的计算过程，将原本串行执行的加法操作转化为多轮可并行执行的加法操作，从而缩短计算时间。</p>
+<div id="theorem-15-1" class="theorem theorem-block env-theorem">
+<p><strong>Theorem 15.1</strong>. <strong>（Hillis–Steele算法）</strong></p>
+<p>设各箱对应的统计量为<span class="math inline">\(T_1, T_2, \dots, T_{B}\)</span>，定义初始条件： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQX2teeygwKX09VF9rLFxxdWFkIGs9MSwyLFxkb3RzLEIKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+P_k^{(0)}=T_k,\quad k=1,2,\dots,B
+\end{equation*}\]</span></p>
+<p>并按照如下递推关系进行计算： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQX2teeyhyKX09CgkJXGJlZ2lue2Nhc2VzfQoJCQlQX2teeyhyLTEpfStQX3trLTJee3ItMX19Xnsoci0xKX0sJms+Ml57ci0xfVxcCgkJCVBfa157KHItMSl9LCZrXGxlcXNsYW50Ml57ci0xfQoJCVxlbmR7Y2FzZXN9ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P_k^{(r)}=
+\begin{cases}
+P_k^{(r-1)}+P_{k-2^{r-1}}^{(r-1)},&amp;k&gt;2^{r-1}\\
+P_k^{(r-1)},&amp;k\leqslant2^{r-1}
+\end{cases}
+\end{equation*}\]</span></p>
+<p>则经过<span class="math inline">\(R=\lceil\log_2B\rceil\)</span>轮关于<span class="math inline">\(k\)</span>的并行计算后有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQX2teeyhSKX09XHN1bV97Yj0xfV57a31UX2IsXHF1YWQgaz0xLDIsXGRvdHMsQgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P_k^{(R)}=\sum_{b=1}^{k}T_b,\quad k=1,2,\dots,B
+\end{equation*}\]</span></p>
+<p>若单次统计量累加具有常数计算开销，则该算法的时间复杂度为<span class="math inline">\(\operatorname{O}(B\log B)\)</span>，并行计算深度为<span class="math inline">\(\operatorname{O}(\log B)\)</span>。</p>
+</div>
+<div class="proof-block proof">
+<p><span class="proof-title"><em>证明</em>. </span>首先通过数学归纳法证明，对于任意<span class="math inline">\(r\geqslant0\)</span>有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQX2teeyhyKX09XHN1bV97Yj1cbWF4XHsxLGstMl5yKzFcfX1ee2t9VF9iLFxxdWFkIGs9MSwyLFxkb3RzLEIKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+P_k^{(r)}=\sum_{b=\max\{1,k-2^r+1\}}^{k}T_b,\quad k=1,2,\dots,B
+\end{equation*}\]</span></p>
+<p>当<span class="math inline">\(r=0\)</span>时，由初始条件可知上述等式成立。假设上述等式对<span class="math inline">\(r-1\)</span>成立。当<span class="math inline">\(k&gt;2^{r-1}\)</span>时，由递推关系及归纳假设可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQX2teeyhyKX09UF9rXnsoci0xKX0rUF97ay0yXntyLTF9fV57KHItMSl9PVxzdW1fe2I9ay0yXntyLTF9KzF9XntrfVRfYitcc3VtX3tiPVxtYXhcezEsay0yXnIrMVx9fV57ay0yXntyLTF9fVRfYj1cc3VtX3tiPVxtYXhcezEsay0yXnIrMVx9fV57a31UX2IKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+P_k^{(r)}=P_k^{(r-1)}+P_{k-2^{r-1}}^{(r-1)}=\sum_{b=k-2^{r-1}+1}^{k}T_b+\sum_{b=\max\{1,k-2^r+1\}}^{k-2^{r-1}}T_b=\sum_{b=\max\{1,k-2^r+1\}}^{k}T_b
+\end{equation*}\]</span></p>
+<p>当<span class="math inline">\(k\leqslant2^{r-1}\)</span>时，由于<span class="math inline">\(k-2^r+1\leqslant k-2^{r-1}+1\leqslant1\)</span>，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQX2teeyhyKX09UF9rXnsoci0xKX09XHN1bV97Yj0xfV57a31UX2I9XHN1bV97Yj1cbWF4XHsxLGstMl5yKzFcfX1ee2t9VF9iClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P_k^{(r)}=P_k^{(r-1)}=\sum_{b=1}^{k}T_b=\sum_{b=\max\{1,k-2^r+1\}}^{k}T_b
+\end{equation*}\]</span></p>
+<p>于是上述等式对于任意的<span class="math inline">\(r\geqslant0\)</span>均成立。因为<span class="math inline">\(2^R\geqslant B\geqslant k\)</span>，所以： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlQX2teeyhSKX09XHN1bV97Yj1cbWF4XHsxLGstMl5SKzFcfX1ee2t9VF9iPVxzdW1fe2I9MX1ee2t9VF9iClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+P_k^{(R)}=\sum_{b=\max\{1,k-2^R+1\}}^{k}T_b=\sum_{b=1}^{k}T_b
+\end{equation*}\]</span></p>
+<p>因为第<span class="math inline">\(r\)</span>轮计算仅在<span class="math inline">\(k&gt;2^{r-1}\)</span>时执行加法操作，所以整个算法所需执行的加法次数为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCQlXPVxzdW1fe3I9MX1ee1J9KEItMl57ci0xfSk9QlItMl5SKzE9QlxsY2VpbFxsb2dfMkJccmNlaWwtMl57XGxjZWlsXGxvZ18yQlxyY2VpbH0rMQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+W=\sum_{r=1}^{R}(B-2^{r-1})=BR-2^R+1=B\lceil\log_2B\rceil-2^{\lceil\log_2B\rceil}+1
+\end{equation*}\]</span></p>
+<p>算法时间复杂度为<span class="math inline">\(\operatorname{O}(B\log B)\)</span>。</p>
+<p>由于同一轮中各位置的计算均仅依赖于上一轮的计算结果，彼此之间不存在计算依赖关系，因此同一轮中的所有加法操作均可以并行完成。整个算法仅存在<span class="math inline">\(R=\lceil\log_2B\rceil\)</span>轮依次执行的计算，所以并行计算深度为<span class="math inline">\(\operatorname{O}(\log B)\)</span>。&nbsp;◻</p>
+</div>
+<figure id="fig-hillis_steele-5c564950" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-339fa818458466abce94.png" class="tikz-image figure-img" style="width:92.0%" width="2030" height="1479" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.11</span> Hillis–Steele算法的累积统计量计算过程
+</figcaption>
+</figure>
+</section>
+<section id="id--d82d9c2a" class="level4">
+<h4 class="anchored" data-anchor-id="id--d82d9c2a"><span class="header-section-number">15.3.7.5</span> 并行评估划分优劣</h4>
+<p>在完成各特征的累积统计量计算后，每个特征在各候选阈值下所对应的左右子节点的统计量均已获得。由于不同特征及不同候选阈值所对应的划分后不纯度的计算相互独立，因此可以将这些计算任务分配至不同线程，并行完成所有候选划分的评估。</p>
+<p>为加速最优划分的搜索，可以将候选划分两两分组，并行比较各组内的不纯度，保留不纯度较小的候选划分。重复上述过程，直至仅剩一个候选划分，即可得到全局最优划分。这种计算方式称为<a href="../chapters/glossary-p.html#term-ParallelReduction" class="term" title="parallel reduction">并行归约<span class="term-english">（parallel reduction）</span></a>，其计算过程如<a href="#fig-parallel_reduction-6b1e864b" class="textbook-cross-reference" data-reference-key="fig:parallel_reduction" data-reference-kind="ref+label" data-reference-title="图 15.12">图 15.12</a>所示。</p>
+<figure id="fig-parallel_reduction-6b1e864b" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-66f88a44663317b52dd0.png" class="tikz-image figure-img" style="width:92.0%" width="2373" height="1373" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.12</span> 基于并行归约的最优划分搜索，其中<span class="math inline"><em>ℓ</em></span>表示候选划分编号
+</figcaption>
+</figure>
+<p>设有效候选划分的总数为<span class="math inline">\(M\)</span>，由于每次比较均淘汰一个候选划分，因此整个计算过程仍需执行<span class="math inline">\(M-1\)</span>次比较，但原本需要串行完成的<span class="math inline">\(M-1\)</span>次比较被转化为了<span class="math inline">\(\lceil\log_2M\rceil\)</span>轮并行比较，从而使得并行归约在不增加总计算量的情况下实现了加速。</p>
+</section>
+<section id="id--249f77d8" class="level4">
+<h4 class="anchored" data-anchor-id="id--249f77d8"><span class="header-section-number">15.3.7.6</span> 样本划分</h4>
+<p>在确定当前节点的最优划分特征与阈值后，需要进一步确定各样本所属的子节点，以便在后续的树生长过程中构建各子节点的直方图。</p>
+<p>若仅记录各样本所属的子节点，则不同子节点的样本索引仍然交错分布，在构建某一子节点的直方图时，仍需遍历父节点的样本索引并筛选属于该子节点的样本。为避免这种重复筛选，可以在每次划分后重新排列当前节点对应的样本索引，使左右子节点分别对应索引数组中的两个连续区间。这样，只需记录各节点对应区间的起始位置与样本数量，即可直接访问该节点所包含的全部样本，而无须为不同节点分别维护样本索引数组。</p>
+<p>设当前节点包含<span class="math inline">\(n_t\)</span>个样本，其对应的样本索引数组为<span class="math inline">\(\boldsymbol{\pi}=(\pi_1,\pi_2,\dots,\pi_{n_t})\)</span>，最优划分特征及阈值对应的编号分别为<span class="math inline">\(j^*\)</span>与<span class="math inline">\(\tau^*\)</span>。记第<span class="math inline">\(i\)</span>个样本在第<span class="math inline">\(j\)</span>个特征上的箱编号为<span class="math inline">\(b_{ij}\)</span>，定义划分标记： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXpfaT1JKGJfe1xwaV9pal4qfVxsZXFzbGFudFx0YXVeKiksXHF1YWQgaT0xLDIsXGRvdHMsbl90ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+z_i=I(b_{\pi_ij^*}\leqslant\tau^*),\quad i=1,2,\dots,n_t
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(z_i=1\)</span>表示样本进入左子节点，<span class="math inline">\(z_i=0\)</span>表示样本进入右子节点。由于各样本所属子节点的判断相互独立，因此可以并行完成所有划分标记的计算。</p>
+<p>在重新排列样本索引时，还需要确定各样本在索引数组中的写入位置。为此，可以利用前述并行累积求和算法计算划分标记的累积和： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCUNfaT1cc3VtX3toPTF9XntpfXpfaCxccXVhZCBpPTEsMixcZG90cyxuX3QKXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+C_i=\sum_{h=1}^{i}z_h,\quad i=1,2,\dots,n_t
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(C_i\)</span>表示前<span class="math inline">\(i\)</span>个位置中进入左子节点的样本数量，而<span class="math inline">\(i-C_i\)</span>表示前<span class="math inline">\(i\)</span>个位置中进入右子节点的样本数量。因此，左右子节点的样本数量分别为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCW5fTD1DX3tuX3R9LFxxdWFkIG5fUj1uX3QtQ197bl90fQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+n_L=C_{n_t},\quad n_R=n_t-C_{n_t}
+\end{equation*}\]</span></p>
+<p>若将左子节点的样本索引存储于数组的前<span class="math inline">\(n_L\)</span>个位置，将右子节点的样本索引存储于其余位置，则第<span class="math inline">\(i\)</span>个位置对应的样本在重排后的索引数组中的位置为： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCXFfaT0KCVxiZWdpbntjYXNlc30KCQlDX2ksJnpfaT0xXFwKCQluX0wraS1DX2ksJnpfaT0wCglcZW5ke2Nhc2VzfQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+q_i=
+\begin{cases}
+C_i,&amp;z_i=1\\
+n_L+i-C_i,&amp;z_i=0
+\end{cases}
+\end{equation*}\]</span></p>
+<p>由此可以得到重排后的样本索引数组<span class="math inline">\(\boldsymbol{\pi}'\)</span>： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxwaV97cV9pfSc9XHBpX2ksXHF1YWQgaT0xLDIsXGRvdHMsbl90ClxlbmR7ZXF1YXRpb24qfQ=="></span></p>
+<p><span class="math display">\[\begin{equation*}
+\pi_{q_i}'=\pi_i,\quad i=1,2,\dots,n_t
+\end{equation*}\]</span></p>
+<p>由于不同样本所对应的写入位置互不相同，因此上述索引重排过程可以并行完成。重排完成后，左右子节点分别对应索引数组中的两个连续区间，只需记录各节点对应区间的起始与终止位置，即可确定各节点所包含的样本，无须单独存储各节点的特征数据。</p>
+<figure id="fig-parallel_partition-0d7fe9c9" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-e29ce008284b5f9572db.png" class="tikz-image figure-img" style="width:92.0%" width="1923" height="1297" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.13</span> 基于并行累积求和的样本索引划分
+</figcaption>
+</figure>
+</section>
+<section id="id--ee9cae2e" class="level4">
+<h4 class="anchored" data-anchor-id="id--ee9cae2e"><span class="header-section-number">15.3.7.7</span> 直方图相减</h4>
+<p>在全局分箱的条件下，各特征的分箱边界在树的生长过程中保持不变。设父节点及其左右子节点对应的样本指标集分别为<span class="math inline">\(\mathcal{A}\)</span>、<span class="math inline">\(\mathcal{A}_L\)</span>与<span class="math inline">\(\mathcal{A}_R\)</span>，则对于任意特征的第<span class="math inline">\(b\)</span>个箱有： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVxtYXRoY2Fse0F9X2I9XG1hdGhjYWx7QX1fe0wsYn1cY3VwXG1hdGhjYWx7QX1fe1IsYn0KXGVuZHtlcXVhdGlvbip9"></span></p>
+<p><span class="math display">\[\begin{equation*}
+\mathcal{A}_b=\mathcal{A}_{L,b}\cup\mathcal{A}_{R,b}
+\end{equation*}\]</span></p>
+<p>其中<span class="math inline">\(\mathcal{A}_{L,b}\)</span>与<span class="math inline">\(\mathcal{A}_{R,b}\)</span>分别表示左右子节点中属于第<span class="math inline">\(b\)</span>个箱的样本指标集。由统计量的可加性可知： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVQoXG1hdGhjYWx7QX1fYik9XHN1bV97aVxpblxtYXRoY2Fse0F9X2J9dCh5X2kpPVxzdW1fe2lcaW5cbWF0aGNhbHtBfV97TCxifX10KHlfaSkrXHN1bV97aVxpblxtYXRoY2Fse0F9X3tSLGJ9fXQoeV9pKT1UKFxtYXRoY2Fse0F9X3tMLGJ9KStUKFxtYXRoY2Fse0F9X3tSLGJ9KQpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+T(\mathcal{A}_b)=\sum_{i\in\mathcal{A}_b}t(y_i)=\sum_{i\in\mathcal{A}_{L,b}}t(y_i)+\sum_{i\in\mathcal{A}_{R,b}}t(y_i)=T(\mathcal{A}_{L,b})+T(\mathcal{A}_{R,b})
+\end{equation*}\]</span></p>
+<p>因此，若父节点的直方图已经构建完成，则只需构建其中一个子节点的直方图，另一个子节点的直方图便可以通过逐箱相减得到，即： <span class="display-math-copy-marker" data-source-tex="XGJlZ2lue2VxdWF0aW9uKn0KCVQoXG1hdGhjYWx7QX1fe1IsYn0pPVQoXG1hdGhjYWx7QX1fYiktVChcbWF0aGNhbHtBfV97TCxifSksXHF1YWQgYj0xLDIsXGRvdHMsQgpcZW5ke2VxdWF0aW9uKn0="></span></p>
+<p><span class="math display">\[\begin{equation*}
+T(\mathcal{A}_{R,b})=T(\mathcal{A}_b)-T(\mathcal{A}_{L,b}),\quad b=1,2,\dots,B
+\end{equation*}\]</span></p>
+<p>这种利用父节点与一个子节点的直方图获得另一个子节点直方图的方法称为直方图相减，其计算过程如<a href="#fig-histogram_subtraction-bb7b0558" class="textbook-cross-reference" data-reference-key="fig:histogram_subtraction" data-reference-kind="ref+label" data-reference-title="图 15.14">图 15.14</a>所示。</p>
+<figure id="fig-histogram_subtraction-bb7b0558" class="textbook-figure figure" data-latex-placement="H">
+<img src="../_tikz/tikz-d7948c8c7a12db7c404e.png" class="tikz-image figure-img" style="width:92.0%" width="2123" height="1835" alt="TikZ 数学图示" loading="lazy" decoding="async">
+<figcaption>
+<span class="figure-number">图 15.14</span> 直方图相减示意图
+</figcaption>
+</figure>
+<p>由于直方图的构建需要遍历节点内的样本，因此通常选择样本数量较少的子节点进行直方图构建，并通过直方图相减获得样本数量较多的子节点的直方图，从而尽可能减少需要访问的样本数量。</p>
+</section>
+</section>
+</section><section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes"><hr><ol><li value="1" id="fn1"><p>从证明可以看出下面两条性质没有用到任何有关树模型的知识，因此它们适用于所有类似的集成方法。<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li></ol></section></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "切换深色模式");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "切换深色模式");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/expectorpatro\.github\.io\/math\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"可滚动的代码","output":"可滚动的输出"};
+  </script>
+<nav class="page-navigation section-turns" aria-label="翻页"><a rel="prev" href="machine-learning--id--1fcf7e8d.html"><span class="section-turn-label"><span aria-hidden="true">←</span>前一节</span><span class="section-turn-title">15.2 模型训练</span></a><a rel="next" href="machine-learning--k-84fe4a86.html"><span class="section-turn-label"><span aria-hidden="true">→</span>后一节</span><span class="section-turn-title">15.4 K近邻模型</span></a></nav>
+</div> <!-- /content -->
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
